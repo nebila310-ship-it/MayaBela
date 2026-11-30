@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mayabela/content/training_manuals.dart';
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/announcement.dart';
+import 'package:mayabela/models/attendance_intelligence_models.dart';
+import 'package:mayabela/services/attendance_intelligence_service.dart';
 import 'package:mayabela/models/curriculum_models.dart';
 import 'package:mayabela/models/golive_models.dart';
 import 'package:mayabela/models/qa_monitor_models.dart';
@@ -28,6 +30,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    AttendanceIntelligenceService.resetForTests();
     CurriculumService.resetForTests();
     QaMonitorService.resetForTests();
     GoliveService.resetForTests();
@@ -78,6 +81,17 @@ void main() {
           ],
         ),
     ]);
+    AttendanceIntelligenceService.resetForTests();
+    AttendanceIntelligenceService.instance.saveAssessment(
+      AtRiskAssessment(
+        studentName: student.fullName,
+        className: student.className,
+        scores: {
+          AtRiskFactorIds.participation: 40,
+          AtRiskFactorIds.behaviour: 40,
+        },
+      ),
+    );
 
     final rows =
         SchoolReportExportService.instance.rowsFor(SchoolReportKind.academic);
