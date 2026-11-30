@@ -61,7 +61,6 @@ class _LessonPlanApprovalBody extends StatelessWidget {
       _catalog.currentUserCanReviewLessonPlans(schoolId: schoolId);
   bool get _canApprove =>
       _catalog.currentUserCanApproveLessonPlans(schoolId: schoolId);
-  bool get _canConfigure => _catalog.currentUserCanConfigureLessonPlanWorkflow;
 
   String _decisionLabel(LessonPlanReviewDecision decision) {
     return switch (decision) {
@@ -117,16 +116,15 @@ class _LessonPlanApprovalBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Teachers submit a draft. ${_catalog.lessonPlanReviewerLabel(schoolId: schoolId)} '
-          'reviews it, then ${_catalog.lessonPlanApproverLabel(schoolId: schoolId)} '
-          'approves it. Parents see the plan only after approval.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        if (showSettings && _canConfigure) ...[
-          const SizedBox(height: 12),
-          const LessonPlanWorkflowConfigCard(compact: true),
-        ],
+        if (showSettings)
+          const LessonPlanWorkflowConfigCard(compact: true)
+        else
+          Text(
+            'Teachers submit a draft. ${_catalog.lessonPlanReviewerLabel(schoolId: schoolId)} '
+            'reviews it, then ${_catalog.lessonPlanApproverLabel(schoolId: schoolId)} '
+            'approves it. Parents see the plan only after approval.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         const SizedBox(height: 16),
         Text(
           'Waiting for review (${awaitingReview.length})',

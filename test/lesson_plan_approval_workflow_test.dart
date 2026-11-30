@@ -325,8 +325,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Lesson plan workflow'), findsOneWidget);
+    expect(find.text('Teacher prepares'), findsOneWidget);
+    expect(find.text('Reviewed by'), findsOneWidget);
+    expect(find.text('Approved by'), findsOneWidget);
+    expect(find.text('Parents see it'), findsOneWidget);
     expect(find.text('Department Head'), findsWidgets);
     expect(find.text('Vice Principal'), findsWidgets);
     expect(find.text('Save workflow'), findsOneWidget);
+
+    await tester.tap(find.text('Save workflow'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lesson plan workflow saved.'), findsOneWidget);
   });
 }

@@ -137,21 +137,24 @@ void main() {
 
     expect(find.text('Lesson plans'), findsWidgets);
     expect(find.text('Grade approval'), findsOneWidget);
-    expect(find.text('Waiting for review (0)'), findsNothing);
-
-    await tester.tap(find.text('Lesson plans').first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-
     expect(find.text('Waiting for review (0)'), findsOneWidget);
+    expect(find.text('Lesson plan workflow'), findsOneWidget);
+    expect(find.text('Reviewed by'), findsWidgets);
+    expect(find.text('Approved by'), findsWidgets);
+    expect(find.text('Teacher prepares'), findsWidgets);
+    expect(find.text('Parents see it'), findsOneWidget);
     expect(find.textContaining('Department Head'), findsWidgets);
     expect(find.textContaining('Vice Principal'), findsWidgets);
+    expect(find.text('Save workflow'), findsOneWidget);
 
     await tester.tap(find.text('Grade approval'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Grade approval workflow'), findsOneWidget);
+    expect(find.text('Teacher enters marks'), findsOneWidget);
+    expect(find.text('Reviewed and approved by'), findsOneWidget);
+    expect(find.text('Parents see grades'), findsOneWidget);
     expect(find.text('Who reviewed and who approved'), findsOneWidget);
     expect(find.text('Save workflow'), findsOneWidget);
   });
