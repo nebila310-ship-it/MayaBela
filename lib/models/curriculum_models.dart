@@ -7,7 +7,7 @@ enum CurriculumUnitStatus { draft, published, archived }
 
 enum CurriculumFeedbackStatus { open, acknowledged, resolved }
 
-enum LessonPlanReviewDecision { approved, changesRequested }
+enum LessonPlanReviewDecision { reviewed, approved, changesRequested }
 
 class CurriculumUnitVersion {
   const CurriculumUnitVersion({
@@ -474,6 +474,7 @@ class AcademicMeeting {
 abstract final class AcademicMeetingRoles {
   static const choices = <(String, String)>[
     ('vice_president', 'Vice Principal'),
+    ('department_head', 'Department Head'),
     ('section_director', 'Section Director'),
     ('quality_assurance', 'Quality Assurance'),
     ('principal', 'Principal'),

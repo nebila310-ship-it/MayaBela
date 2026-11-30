@@ -9,6 +9,7 @@ import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/persistence/curriculum_persistence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
@@ -387,13 +388,20 @@ class CurriculumService extends ChangeNotifier {
     String? curriculumUnitId,
     String? schoolId,
   }) async {
+    final plan = LessonPlanService.instance.planById(lessonPlanId);
+    if (plan == null) {
+      throw StateError('unknown_plan');
+    }
+    final catalog = SchoolRoleCatalogService.instance;
+    await catalog.ensureLoaded(plan.schoolId);
+    _assertLessonPlanDecisionAllowed(plan, decision, catalog);
+
     final now = DateTime.now();
     final review = LessonPlanReview(
       id: _id('LR', _reviews.map((r) => r.id)),
-      schoolId: (schoolId ?? _schoolId).toUpperCase(),
+      schoolId: (schoolId ?? plan.schoolId).toUpperCase(),
       lessonPlanId: lessonPlanId,
-      curriculumUnitId: curriculumUnitId ??
-          LessonPlanService.instance.planById(lessonPlanId)?.curriculumUnitId,
+      curriculumUnitId: curriculumUnitId ?? plan.curriculumUnitId,
       decision: decision,
       reviewerUsername: _username,
       reviewerRole: _firstStaffRole,
@@ -403,34 +411,120 @@ class CurriculumService extends ChangeNotifier {
     _reviews.add(review);
     await LessonPlanService.instance.applyReview(
       id: lessonPlanId,
-      reviewStatus: decision == LessonPlanReviewDecision.approved
-          ? LessonPlanReviewStatus.approved
-          : LessonPlanReviewStatus.changesRequested,
+      reviewStatus: switch (decision) {
+        LessonPlanReviewDecision.reviewed => LessonPlanReviewStatus.reviewed,
+        LessonPlanReviewDecision.approved => LessonPlanReviewStatus.approved,
+        LessonPlanReviewDecision.changesRequested =>
+          LessonPlanReviewStatus.changesRequested,
+      },
       latestReviewId: review.id,
     );
     _notifyTeacherOfReview(review);
+    if (decision == LessonPlanReviewDecision.reviewed) {
+      _notifyApproverOfReview(review);
+    }
     await _persist();
     return review;
+  }
+
+  void _assertLessonPlanDecisionAllowed(
+    LessonPlan plan,
+    LessonPlanReviewDecision decision,
+    SchoolRoleCatalogService catalog,
+  ) {
+    final awaitingReview = plan.isAwaitingReview;
+    final awaitingApproval = plan.isAwaitingApproval;
+    switch (decision) {
+      case LessonPlanReviewDecision.reviewed:
+        if (!awaitingReview) {
+          throw StateError('not_pending');
+        }
+        if (!catalog.currentUserCanReviewLessonPlans(schoolId: plan.schoolId)) {
+          throw StateError('not_reviewer');
+        }
+      case LessonPlanReviewDecision.approved:
+        if (!catalog.currentUserCanApproveLessonPlans(schoolId: plan.schoolId)) {
+          throw StateError('not_approver');
+        }
+        if (awaitingApproval) return;
+        if (!awaitingReview) {
+          throw StateError('not_awaiting_approval');
+        }
+        final owner = AuthService.currentUser?.roleKey == AuthService.roleAdmin;
+        final sameRole = catalog.lessonPlanReviewerRoleKey(
+              schoolId: plan.schoolId,
+            ) ==
+            catalog.lessonPlanApproverRoleKey(schoolId: plan.schoolId);
+        if (!owner && !sameRole) {
+          throw StateError('needs_review_first');
+        }
+      case LessonPlanReviewDecision.changesRequested:
+        if (awaitingReview) {
+          if (!catalog.currentUserCanReviewLessonPlans(
+            schoolId: plan.schoolId,
+          )) {
+            throw StateError('not_reviewer');
+          }
+          return;
+        }
+        if (awaitingApproval) {
+          if (!catalog.currentUserCanApproveLessonPlans(
+            schoolId: plan.schoolId,
+          )) {
+            throw StateError('not_approver');
+          }
+          return;
+        }
+        throw StateError('not_in_queue');
+    }
   }
 
   void _notifyTeacherOfReview(LessonPlanReview review) {
     final plan = LessonPlanService.instance.planById(review.lessonPlanId);
     final teacher = (plan?.createdBy ?? '').trim();
     if (teacher.isEmpty) return;
-    final approved = review.decision == LessonPlanReviewDecision.approved;
+    final title = switch (review.decision) {
+      LessonPlanReviewDecision.approved => 'Lesson plan approved',
+      LessonPlanReviewDecision.reviewed =>
+        'Lesson plan reviewed — waiting for approval',
+      LessonPlanReviewDecision.changesRequested => 'Lesson plan needs changes',
+    };
+    final body = switch (review.decision) {
+      LessonPlanReviewDecision.approved =>
+        '${plan?.title ?? 'A lesson plan'} was approved and is now visible to parents.',
+      LessonPlanReviewDecision.reviewed =>
+        '${plan?.title ?? 'A lesson plan'} was reviewed and is waiting for approval.',
+      LessonPlanReviewDecision.changesRequested =>
+        '${plan?.title ?? 'A lesson plan'} needs changes'
+            '${review.notes.isEmpty ? '.' : ': ${review.notes}'}',
+    };
     NotificationService.instance.push(
-      title: approved
-          ? 'Lesson plan approved'
-          : 'Lesson plan needs changes',
-      body: approved
-          ? '${plan?.title ?? 'A lesson plan'} was approved by academic leadership.'
-          : '${plan?.title ?? 'A lesson plan'} needs changes'
-              '${review.notes.isEmpty ? '.' : ': ${review.notes}'}',
+      title: title,
+      body: body,
       type: NotificationType.general,
       fromRole: AuthService.roleAdmin,
       fromName: AuthService.currentUser?.fullName ?? 'Academic leadership',
       recipientRole: AuthService.roleTeacher,
       recipientUsername: teacher,
+      targetClassName: plan?.className,
+      showOnMessagesBadge: false,
+    );
+  }
+
+  void _notifyApproverOfReview(LessonPlanReview review) {
+    final plan = LessonPlanService.instance.planById(review.lessonPlanId);
+    final approver = SchoolRoleCatalogService.instance.lessonPlanApproverRoleKey(
+      schoolId: plan?.schoolId,
+    );
+    NotificationService.instance.push(
+      title: 'Lesson plan ready for approval',
+      body: '${plan?.title ?? 'A lesson plan'} for ${plan?.className ?? 'a class'} '
+          'was reviewed and is waiting for approval.',
+      type: NotificationType.lessonPlan,
+      fromRole: AuthService.currentUser?.roleKey ?? AuthService.roleAdmin,
+      fromName: AuthService.currentUser?.fullName ?? 'Academic leadership',
+      recipientRole: AuthService.roleTeacher,
+      recipientStaffRole: approver,
       targetClassName: plan?.className,
       showOnMessagesBadge: false,
     );
