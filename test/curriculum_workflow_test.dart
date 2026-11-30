@@ -10,6 +10,7 @@ import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
 
@@ -21,6 +22,8 @@ void main() {
     CurriculumService.resetForTests();
     LessonPlanService.resetForTests();
     ExamService.resetForTests();
+    SchoolRoleCatalogService.instance.resetForTests();
+    SchoolRoleCatalogService.instance.putEmptyForTests('TB-001');
     AuthService.currentUser = RegisteredUser(
       username: 'vp.curric',
       password: 'x',
@@ -136,29 +139,53 @@ void main() {
     expect(visible.first.title, 'Draft map');
   });
 
-  test('DH review updates reviewStatus without changing LessonPlanStatus', () async {
+  test('DH review then VP approval publishes the plan', () async {
+    AuthService.currentUser = RegisteredUser(
+      username: 'teacher.sci',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+    );
     final plan = await LessonPlanService.instance.createPlan(
       title: 'Week 1 plants',
       className: 'Grade 4A',
       subject: 'Science',
       schoolId: 'TB-001',
     );
-    await LessonPlanService.instance.setStatus(
-      plan.id,
-      LessonPlanStatus.published,
-    );
-    expect(plan.status, LessonPlanStatus.published);
+    await LessonPlanService.instance.submitForReview(plan.id);
+    expect(plan.status, LessonPlanStatus.draft);
     expect(plan.reviewStatus, LessonPlanReviewStatus.pending);
 
+    AuthService.currentUser = RegisteredUser(
+      username: 'dh.curric',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+      staffRoles: const [StaffRoles.departmentHead],
+    );
+    await CurriculumService.instance.reviewLessonPlan(
+      lessonPlanId: plan.id,
+      decision: LessonPlanReviewDecision.reviewed,
+      notes: 'Clear objectives',
+    );
+    expect(plan.status, LessonPlanStatus.draft);
+    expect(plan.reviewStatus, LessonPlanReviewStatus.reviewed);
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'vp.curric',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+      staffRoles: const [StaffRoles.vicePresident],
+    );
     await CurriculumService.instance.reviewLessonPlan(
       lessonPlanId: plan.id,
       decision: LessonPlanReviewDecision.approved,
-      notes: 'Clear objectives',
     );
     expect(plan.status, LessonPlanStatus.published);
     expect(plan.reviewStatus, LessonPlanReviewStatus.approved);
     expect(plan.latestReviewId, isNotNull);
-    expect(CurriculumService.instance.reviewsForSchool('TB-001'), hasLength(1));
+    expect(CurriculumService.instance.reviewsForSchool('TB-001'), hasLength(2));
   });
 
   test('students and parents never see evaluation files or meetings', () async {

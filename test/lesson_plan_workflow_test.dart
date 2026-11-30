@@ -11,7 +11,10 @@ import 'package:mayabela/services/cloud/app_collections.dart';
 import 'package:mayabela/services/cloud/cloud_sync_engine.dart';
 import 'package:mayabela/services/dashboard_registry.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
+import 'package:mayabela/models/curriculum_models.dart';
+import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
@@ -26,6 +29,9 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     LessonPlanService.resetForTests();
+    CurriculumService.resetForTests();
+    SchoolRoleCatalogService.instance.resetForTests();
+    SchoolRoleCatalogService.instance.putEmptyForTests('TB-001');
   });
 
   test('lesson plan serializes with linked homework, paper, and material ids', () {
@@ -626,6 +632,42 @@ void main() {
       schoolId: 'TB-001',
     );
     await LessonPlanService.instance.submitForReview(plan.id);
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'parent.lp.eval',
+      password: 'x',
+      roleKey: AuthService.roleParent,
+      schoolId: 'TB-001',
+    );
+    expect(
+      LessonPlanService.instance
+          .publishedForClass('Grade 4A', schoolId: 'TB-001')
+          .map((p) => p.title),
+      isEmpty,
+    );
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'dh.lp.eval',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+      staffRoles: const [StaffRoles.departmentHead],
+    );
+    await CurriculumService.instance.reviewLessonPlan(
+      lessonPlanId: plan.id,
+      decision: LessonPlanReviewDecision.reviewed,
+    );
+    AuthService.currentUser = RegisteredUser(
+      username: 'vp.lp.eval',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+      staffRoles: const [StaffRoles.vicePresident],
+    );
+    await CurriculumService.instance.reviewLessonPlan(
+      lessonPlanId: plan.id,
+      decision: LessonPlanReviewDecision.approved,
+    );
 
     AuthService.currentUser = RegisteredUser(
       username: 'parent.lp.eval',

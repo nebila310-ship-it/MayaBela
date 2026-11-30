@@ -8,6 +8,7 @@ import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_dashboard_modules.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_workflow_config_card.dart';
 import 'package:mayabela/widgets/staff_roles_dialog.dart';
 
 /// Role-permissions screen: grant none / read / edit on every ERP module and
@@ -313,22 +314,31 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
 
     return Padding(
       padding: EdgeInsets.all(narrow ? 12 : 20),
-      child: narrow
-          ? ListView(
-              children: [
-                SizedBox(height: 280, child: roleList),
-                const SizedBox(height: 12),
-                SizedBox(height: 720, child: modulesPane),
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 280, child: roleList),
-                const SizedBox(width: 16),
-                Expanded(child: modulesPane),
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const LessonPlanWorkflowConfigCard(),
+          const SizedBox(height: 12),
+          Expanded(
+            child: narrow
+                ? ListView(
+                    children: [
+                      SizedBox(height: 280, child: roleList),
+                      const SizedBox(height: 12),
+                      SizedBox(height: 720, child: modulesPane),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 280, child: roleList),
+                      const SizedBox(width: 16),
+                      Expanded(child: modulesPane),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 

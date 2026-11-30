@@ -107,7 +107,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen> {
                   child: Text(
                     subjects.isEmpty
                         ? 'No subjects are assigned to you in this class, so you cannot prepare a lesson plan here.'
-                        : 'Prepare weekly plans for ${subjects.join(', ')} only. Other subjects stay hidden. Submit sends the plan to parents of this class (read-only).',
+                        : 'Prepare weekly plans for ${subjects.join(', ')} only. Other subjects stay hidden. Submit sends the plan for review. Parents see it only after it is approved.',
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -134,10 +134,18 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen> {
                               actions: [
                                 TextButton(
                                   onPressed: () {
-                                    if (plan.isPublished &&
-                                        plan.reviewStatus !=
-                                            LessonPlanReviewStatus
-                                                .changesRequested) {
+                                    if (plan.reviewStatus ==
+                                        LessonPlanReviewStatus
+                                            .changesRequested) {
+                                      _plans.submitForReview(plan.id);
+                                      return;
+                                    }
+                                    if (plan.isAwaitingReview ||
+                                        plan.isAwaitingApproval) {
+                                      _plans.withdrawFromReview(plan.id);
+                                      return;
+                                    }
+                                    if (plan.isPublished) {
                                       _plans.setStatus(
                                         plan.id,
                                         LessonPlanStatus.draft,
@@ -151,9 +159,12 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen> {
                                             LessonPlanReviewStatus
                                                 .changesRequested
                                         ? 'Resubmit'
-                                        : plan.isPublished
-                                            ? 'Unpublish'
-                                            : 'Submit',
+                                        : plan.isAwaitingReview ||
+                                                plan.isAwaitingApproval
+                                            ? 'Withdraw'
+                                            : plan.isPublished
+                                                ? 'Unpublish'
+                                                : 'Submit',
                                   ),
                                 ),
                                 FilledButton.tonalIcon(

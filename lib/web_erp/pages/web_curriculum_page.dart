@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:mayabela/constants/school_subjects.dart';
 import 'package:mayabela/models/curriculum_models.dart';
-import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/qa_monitor_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_approval_desk.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
@@ -86,13 +86,23 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                   const SizedBox(height: 4),
                   Text(
                     'Map units to national or international standards, keep version '
-                    'history, and align lesson plans with assessments. Department '
-                    'heads review plans and record academic-only teacher evaluations. '
+                    'history, and align lesson plans with assessments. The configured '
+                    'reviewer checks plans, then the approver publishes them to parents. '
                     'This does not enter grades.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
+                  const SizedBox(height: 12),
+                  if (widget.onNavigate != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.icon(
+                        onPressed: () => widget.onNavigate!('approvals'),
+                        icon: const Icon(Icons.verified_outlined),
+                        label: const Text('Open Approvals & workflow'),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   TabBar(
                     controller: _tabs,
@@ -286,27 +296,19 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
   }
 
   Widget _reviewsTab() {
-    final pending = _plans.forSchool(_schoolId).where((p) {
-      return p.isPublished &&
-          (p.reviewStatus == LessonPlanReviewStatus.none ||
-              p.reviewStatus == LessonPlanReviewStatus.pending ||
-              p.reviewStatus == LessonPlanReviewStatus.changesRequested);
-    }).toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final done = _curriculum.reviewsForSchool(_schoolId);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Department-head review of published lesson plans. Approval does not '
-          'change the plan publish state or write any grades.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 12),
-        if (pending.isEmpty)
-          _empty('No published plans waiting for review.')
-        else
-          for (final plan in pending) _reviewPlanCard(plan),
+        if (widget.onNavigate != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => widget.onNavigate!('approvals'),
+              icon: const Icon(Icons.verified_outlined),
+              label: const Text('Open Approvals'),
+            ),
+          ),
+        const LessonPlanApprovalDesk(showSettings: false),
         if (_curriculum.alignmentForSchool(_schoolId).unlinkedPublishedPlanCount >
             0) ...[
           const SizedBox(height: 12),
@@ -315,49 +317,16 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
             'published plans are not linked to a curriculum unit.',
           ),
         ],
-        if (done.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('Recent decisions', style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
-          for (final review in done.take(20))
-            ListTile(
-              dense: true,
-              title: Text(
-                '${review.decision == LessonPlanReviewDecision.approved ? 'Approved' : 'Changes requested'} · ${review.lessonPlanId}',
-              ),
-              subtitle: Text(
-                '${review.reviewerUsername}'
-                '${review.notes.isEmpty ? '' : ' — ${review.notes}'}',
-              ),
-            ),
-        ],
       ],
     );
   }
 
-  Widget _reviewPlanCard(LessonPlan plan) {
-    final unit = plan.curriculumUnitId == null
-        ? null
-        : _curriculum.unitById(plan.curriculumUnitId!);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: DecoratedBox(
-        decoration: WebErpTheme.cardDecoration(context),
-        child: ListTile(
-          title: Text(plan.title),
-          subtitle: Text(
-            '${plan.className} · ${plan.subject} · ${plan.reviewStatus.name}'
-            '${unit == null ? ' · not linked to a unit' : ' · ${unit.title}'}',
-          ),
-          trailing: _canLead
-              ? TextButton(
-                  onPressed: () => _reviewPlan(plan),
-                  child: const Text('Review'),
-                )
-              : null,
-        ),
-      ),
-    );
+  String _decisionLabel(LessonPlanReviewDecision decision) {
+    return switch (decision) {
+      LessonPlanReviewDecision.reviewed => 'Reviewed',
+      LessonPlanReviewDecision.approved => 'Approved',
+      LessonPlanReviewDecision.changesRequested => 'Changes requested',
+    };
   }
 
   Widget _evaluationsTab() {
@@ -531,50 +500,6 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
     );
   }
 
-  Future<void> _reviewPlan(LessonPlan plan) async {
-    final notes = TextEditingController();
-    final decision = await showDialog<LessonPlanReviewDecision>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Review ${plan.title}'),
-        content: TextField(
-          controller: notes,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Notes for the teacher',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(
-              context,
-              LessonPlanReviewDecision.changesRequested,
-            ),
-            child: const Text('Request changes'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, LessonPlanReviewDecision.approved),
-            child: const Text('Approve'),
-          ),
-        ],
-      ),
-    );
-    final text = notes.text;
-    notes.dispose();
-    if (decision == null) return;
-    await _curriculum.reviewLessonPlan(
-      lessonPlanId: plan.id,
-      decision: decision,
-      notes: text,
-      curriculumUnitId: plan.curriculumUnitId,
-    );
-  }
-
   Future<void> _recordEvaluation() async {
     final teachers = TeacherRegistryService.instance.teachersForSchool(_schoolId);
     if (teachers.isEmpty) {
@@ -645,7 +570,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                         contentPadding: EdgeInsets.zero,
                         value: linkedReviews.contains(review.id),
                         title: Text(
-                          '${review.decision == LessonPlanReviewDecision.approved ? 'Approved' : 'Changes'} · ${review.lessonPlanId}',
+                          '${_decisionLabel(review.decision)} · ${review.lessonPlanId}',
                         ),
                         onChanged: (v) => setLocal(() {
                           if (v == true) {

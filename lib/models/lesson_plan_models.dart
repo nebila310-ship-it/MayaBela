@@ -1,7 +1,13 @@
 /// Weekly lesson plans (LIA Phase D). Planning/content only — never a grade store.
 enum LessonPlanStatus { draft, published }
 
-enum LessonPlanReviewStatus { none, pending, approved, changesRequested }
+enum LessonPlanReviewStatus {
+  none,
+  pending,
+  reviewed,
+  approved,
+  changesRequested,
+}
 
 class LessonPlan {
   LessonPlan({
@@ -101,10 +107,18 @@ class LessonPlan {
 
   String get reviewLabel => switch (reviewStatus) {
         LessonPlanReviewStatus.none => '',
-        LessonPlanReviewStatus.pending => 'Review pending',
+        LessonPlanReviewStatus.pending => 'Waiting for review',
+        LessonPlanReviewStatus.reviewed => 'Reviewed — waiting for approval',
         LessonPlanReviewStatus.approved => 'Approved',
         LessonPlanReviewStatus.changesRequested => 'Changes requested',
       };
+
+  bool get isAwaitingReview =>
+      reviewStatus == LessonPlanReviewStatus.pending ||
+      (reviewStatus == LessonPlanReviewStatus.none && isPublished);
+
+  bool get isAwaitingApproval =>
+      reviewStatus == LessonPlanReviewStatus.reviewed;
 
   bool get hasAchievement => achievementPercent != null;
 

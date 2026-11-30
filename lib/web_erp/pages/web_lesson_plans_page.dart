@@ -9,6 +9,8 @@ import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
+import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
@@ -36,6 +38,12 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
   bool get _teacherScoped =>
       AuthService.currentUser?.roleKey == AuthService.roleTeacher &&
       !_canManage;
+  bool get _canForcePublish =>
+      AuthService.currentUser?.roleKey == AuthService.roleAdmin ||
+      StaffRoles.holds(
+        AuthService.currentUser?.staffRoles ?? const <String>[],
+        StaffRoles.fullAccess,
+      );
   String get _schoolId => AuthService.activeSchoolId ?? '';
 
   List<String> get _classes {
@@ -111,13 +119,21 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
             Text(
               _teacherScoped
                   ? 'Prepare weekly plans for the subjects you teach. Other '
-                      'subjects stay hidden. Submit a plan to send it to the '
-                      'parents of that class. Parents can read it only.'
+                      'subjects stay hidden. Submit a plan for review. Parents '
+                      'see it only after the configured approver publishes it.'
                   : 'Teachers write a weekly plan for their own subject. '
-                      'Publishing sends it to parents of that class (read-only). '
-                      'Record an achievement % so leadership can evaluate delivery. '
-                      'This does not enter grades.',
+                      'Parents see it only after the configured reviewer and '
+                      'approver finish the workflow. Record an achievement % so '
+                      'leadership can evaluate delivery. This does not enter grades.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Reviewer: ${SchoolRoleCatalogService.instance.lessonPlanReviewerLabel(schoolId: _schoolId)}'
+              ' · Approver: ${SchoolRoleCatalogService.instance.lessonPlanApproverLabel(schoolId: _schoolId)}',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
             ),
@@ -222,7 +238,34 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
               plan.hasAchievement ? 'Update achievement' : 'Evaluate',
             ),
           ),
-        if (_canManage || _teacherScoped) ...[
+        if (_teacherScoped) ...[
+          TextButton(
+            onPressed: () {
+              if (plan.reviewStatus == LessonPlanReviewStatus.changesRequested) {
+                _plans.submitForReview(plan.id);
+                return;
+              }
+              if (plan.isAwaitingReview || plan.isAwaitingApproval) {
+                _plans.withdrawFromReview(plan.id);
+                return;
+              }
+              if (plan.isPublished) {
+                _plans.setStatus(plan.id, LessonPlanStatus.draft);
+                return;
+              }
+              _plans.submitForReview(plan.id);
+            },
+            child: Text(
+              plan.reviewStatus == LessonPlanReviewStatus.changesRequested
+                  ? 'Resubmit'
+                  : plan.isAwaitingReview || plan.isAwaitingApproval
+                      ? 'Withdraw'
+                      : plan.isPublished
+                          ? 'Unpublish'
+                          : 'Submit',
+            ),
+          ),
+        ] else if (_canForcePublish) ...[
           if (!plan.isPublished)
             TextButton(
               onPressed: () =>
@@ -235,12 +278,13 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
                   _plans.setStatus(plan.id, LessonPlanStatus.draft),
               child: const Text('Unpublish'),
             ),
+        ],
+        if (_canManage || _teacherScoped)
           FilledButton.tonalIcon(
             onPressed: () => _edit(plan),
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: const Text('Edit'),
           ),
-        ],
       ],
     );
   }
