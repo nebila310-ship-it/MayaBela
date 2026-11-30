@@ -80,8 +80,8 @@ class _TeacherAttendanceInsightsScreenState
                     padding: listPagePadding(context),
                     children: [
                       const Text(
-                        'At-risk means low marks and high absence together. '
-                        'This does not change grades.',
+                        'At-risk uses weighted grades (below 75%), attendance, '
+                        'participation, and behaviour. This does not change grades.',
                       ),
                       const SizedBox(height: 10),
                       for (final insight in insights)
@@ -127,10 +127,5 @@ class _TeacherAttendanceInsightsScreenState
     );
   }
 
-  static String _level(RiskLevel level) => switch (level) {
-        RiskLevel.atRisk => 'At-risk',
-        RiskLevel.attendanceWatch => 'Attendance watch',
-        RiskLevel.academicWatch => 'Academic watch',
-        RiskLevel.clear => 'Clear',
-      };
+  static String _level(RiskLevel level) => level.label;
 }
