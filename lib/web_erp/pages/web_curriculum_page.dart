@@ -94,6 +94,16 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                         ),
                   ),
                   const SizedBox(height: 12),
+                  if (widget.onNavigate != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.icon(
+                        onPressed: () => widget.onNavigate!('approvals'),
+                        icon: const Icon(Icons.verified_outlined),
+                        label: const Text('Open Approvals & workflow'),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
                   TabBar(
                     controller: _tabs,
                     isScrollable: true,

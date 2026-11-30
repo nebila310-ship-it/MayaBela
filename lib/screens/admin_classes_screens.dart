@@ -17,7 +17,10 @@ import 'package:mayabela/web_erp/widgets/web_erp_related_tools.dart';
 
 /// Admin: Classes → Grades → Sections → roster.
 class AdminGradesScreen extends StatelessWidget {
-  const AdminGradesScreen({super.key});
+  const AdminGradesScreen({super.key, this.embedded = false});
+
+  /// When true, skip the inner Classes app bar (Academic Management hub).
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -27,17 +30,18 @@ class AdminGradesScreen extends StatelessWidget {
       listenable: AppLocale.instance,
       builder: (context, _) {
         final s = AppLocale.instance.strings;
-        return AdminClassesPage(
-          appBar: AdminClassesAppBar(
-            title: s.dashboardTitle('classes', roleKey: 'admin'),
-            subtitle: s.allClasses,
-          ),
-          body: Column(
+        final body = Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: WebErpRelatedToolsCard(
                   tools: [
+                    WebErpRelatedTool(
+                      routeId: 'approvals',
+                      label: s.dashboardTitle('approvals', roleKey: 'admin'),
+                      icon: Icons.verified_outlined,
+                      subtitle: 'Lesson plans, grades, and other workflows',
+                    ),
                     WebErpRelatedTool(
                       routeId: 'timetable',
                       label: s.timetableAdminTitle,
@@ -89,7 +93,16 @@ class AdminGradesScreen extends StatelessWidget {
                       ),
               ),
             ],
+          );
+
+        if (embedded) return body;
+
+        return AdminClassesPage(
+          appBar: AdminClassesAppBar(
+            title: s.dashboardTitle('classes', roleKey: 'admin'),
+            subtitle: s.allClasses,
           ),
+          body: body,
         );
       },
     );

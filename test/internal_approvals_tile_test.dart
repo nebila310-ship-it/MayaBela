@@ -15,6 +15,8 @@ import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
+import 'package:mayabela/services/rbac/school_module_catalog.dart';
+import 'package:mayabela/web_erp/pages/web_academic_hub_page.dart';
 import 'package:mayabela/web_erp/pages/web_approvals_page.dart';
 import 'package:mayabela/web_erp/router/web_erp_router.dart';
 import 'package:mayabela/web_erp/widgets/lesson_plan_approval_desk.dart';
@@ -65,6 +67,12 @@ void main() {
       contains('approvals'),
     );
     expect(WebErpRouter.pageFor('approvals'), isA<WebApprovalsPage>());
+    expect(WebErpRouter.pageFor('academic'), isA<WebAcademicHubPage>());
+    final academics = webErpAllNavItems
+        .where((item) => item.section == 'Academics')
+        .map((item) => item.id)
+        .toList();
+    expect(academics.take(2).toList(), ['academic', 'approvals']);
   });
 
   test('Department Head and VP see Approvals; a classroom teacher does not', () {
@@ -202,5 +210,42 @@ void main() {
     expect(find.textContaining('Approved by vp.approve'), findsWidgets);
     expect(find.textContaining('Plant parts'), findsWidgets);
     expect(plan.reviewStatus, LessonPlanReviewStatus.approved);
+  });
+
+  test('school pack with Academic Management still shows Approvals', () {
+    expect(
+      SchoolModuleCatalog.isEnabledFor({'academic', 'students'}, 'approvals'),
+      isTrue,
+    );
+    expect(
+      SchoolModuleCatalog.isEnabledFor({'examinations'}, 'approvals'),
+      isTrue,
+    );
+    expect(
+      SchoolModuleCatalog.isEnabledFor({'finance'}, 'approvals'),
+      isFalse,
+    );
+  });
+
+  testWidgets('Academic Management opens on Approvals & workflow',
+      (tester) async {
+    await AppLocale.instance.load();
+    signIn(username: 'owner', roleKey: AuthService.roleAdmin);
+    tester.view.physicalSize = const Size(1400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: WebAcademicHubPage())),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Academic Management'), findsOneWidget);
+    expect(find.text('Approvals & workflow'), findsWidgets);
+    expect(find.text('Lesson plans'), findsWidgets);
+    expect(find.text('Grade approval'), findsOneWidget);
+    expect(find.text('Classes'), findsOneWidget);
   });
 }
