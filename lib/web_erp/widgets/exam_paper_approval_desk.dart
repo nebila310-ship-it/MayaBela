@@ -8,6 +8,7 @@ import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/widgets/exam_draft_board.dart';
+import 'package:mayabela/web_erp/widgets/exam_paper_staff_preview.dart';
 import 'package:mayabela/web_erp/widgets/exam_paper_workflow_config_card.dart';
 import 'package:mayabela/widgets/staff_role_labels.dart';
 import 'package:mayabela/l10n/app_strings.dart';
@@ -39,7 +40,7 @@ class ExamPaperApprovalDesk extends StatelessWidget {
   }
 }
 
-class _ExamPaperApprovalBody extends StatelessWidget {
+class _ExamPaperApprovalBody extends StatefulWidget {
   const _ExamPaperApprovalBody({
     required this.schoolId,
     required this.showSettings,
@@ -50,13 +51,22 @@ class _ExamPaperApprovalBody extends StatelessWidget {
   final bool showSettings;
   final bool showHistory;
 
+  @override
+  State<_ExamPaperApprovalBody> createState() => _ExamPaperApprovalBodyState();
+}
+
+class _ExamPaperApprovalBodyState extends State<_ExamPaperApprovalBody> {
+  String? _className;
+  String? _subject;
+
   SchoolRoleCatalogService get _catalog => SchoolRoleCatalogService.instance;
   ExamService get _exams => ExamService.instance;
+  String get _schoolId => widget.schoolId;
 
   bool get _canReview =>
-      _catalog.currentUserCanReviewExamPapers(schoolId: schoolId);
+      _catalog.currentUserCanReviewExamPapers(schoolId: _schoolId);
   bool get _canApprove =>
-      _catalog.currentUserCanApproveExamPapers(schoolId: schoolId);
+      _catalog.currentUserCanApproveExamPapers(schoolId: _schoolId);
 
   String _decisionLabel(ExamPaperReviewDecision decision) {
     return switch (decision) {
@@ -78,34 +88,56 @@ class _ExamPaperApprovalBody extends StatelessWidget {
     return '$who ($roleName)';
   }
 
+  bool _matchesFilter(ExamPaper paper) {
+    if (_className != null && paper.className != _className) return false;
+    if (_subject != null && paper.subject != _subject) return false;
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final awaitingReview = _exams
-        .papersVisibleToCurrentUser(schoolId)
-        .where((p) => p.isAwaitingReview)
+        .papersVisibleToCurrentUser(_schoolId)
+        .where((p) => p.isAwaitingReview && _matchesFilter(p))
         .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     final awaitingApproval = _exams
-        .papersVisibleToCurrentUser(schoolId)
-        .where((p) => p.isAwaitingApproval)
+        .papersVisibleToCurrentUser(_schoolId)
+        .where((p) => p.isAwaitingApproval && _matchesFilter(p))
         .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final history = _exams.reviewsForSchool(schoolId);
+    final history = _exams.reviewsForSchool(_schoolId);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showSettings)
+        if (widget.showSettings)
           const ExamPaperWorkflowConfigCard(compact: true)
         else
           Text(
-            'Teachers submit a draft exam. ${_catalog.examPaperReviewerLabel(schoolId: schoolId)} '
-            'reviews it, then ${_catalog.examPaperApproverLabel(schoolId: schoolId)} '
+            'Teachers submit a draft exam. ${_catalog.examPaperReviewerLabel(schoolId: _schoolId)} '
+            'reviews it, then ${_catalog.examPaperApproverLabel(schoolId: _schoolId)} '
             'marks it ready for print. Parents never see the paper.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         const SizedBox(height: 16),
-        ExamDraftBoard(groups: _exams.draftGroups(schoolId)),
+        ExamDraftBoard(
+          groups: _exams.draftGroups(_schoolId),
+          onOpenGroup: (group) => setState(() {
+            _className = group.className;
+            _subject = group.subject;
+          }),
+        ),
+        if (_className != null || _subject != null) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => setState(() {
+              _className = null;
+              _subject = null;
+            }),
+            child: const Text('Show all classes and subjects'),
+          ),
+        ],
         const SizedBox(height: 16),
         Text(
           'Waiting for review (${awaitingReview.length})',
@@ -128,7 +160,7 @@ class _ExamPaperApprovalBody extends StatelessWidget {
         else
           for (final paper in awaitingApproval)
             _paperCard(context, paper, approvalStage: true),
-        if (showHistory && history.isNotEmpty) ...[
+        if (widget.showHistory && history.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
             'Who reviewed and who approved',
@@ -173,38 +205,63 @@ class _ExamPaperApprovalBody extends StatelessWidget {
     required bool approvalStage,
   }) {
     final canAct = approvalStage ? _canApprove : _canReview;
+    final questionCount = paper.questionIds.length;
+    final fileCount = paper.attachmentPaths.length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: DecoratedBox(
         decoration: WebErpTheme.cardDecoration(context),
-        child: ListTile(
-          title: Text(paper.title),
-          subtitle: Text(
-            [
-              paper.className,
-              paper.subject,
-              paper.reviewLabel,
-              if (paper.createdBy != null && paper.createdBy!.trim().isNotEmpty)
-                paper.createdBy!.trim(),
-            ].join(' · '),
-          ),
-          trailing: Wrap(
-            spacing: 4,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (paper.isPrintReady)
-                TextButton(
-                  onPressed: () => _print(context, paper),
-                  child: const Text('Print'),
-                ),
-              if (canAct)
-                TextButton(
-                  onPressed: () => showExamPaperReviewDialog(
-                    context,
-                    paper,
-                    approvalStage: approvalStage,
+              Text(
+                paper.title,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                [
+                  paper.className,
+                  paper.subject,
+                  paper.reviewLabel,
+                  if (paper.createdBy != null &&
+                      paper.createdBy!.trim().isNotEmpty)
+                    paper.createdBy!.trim(),
+                  '$questionCount question${questionCount == 1 ? '' : 's'}',
+                  if (fileCount > 0)
+                    '$fileCount file${fileCount == 1 ? '' : 's'}',
+                ].join(' · '),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
+                children: [
+                  TextButton(
+                    onPressed: () => showExamPaperStaffPreview(
+                      context,
+                      paper,
+                    ),
+                    child: const Text('Open'),
                   ),
-                  child: Text(approvalStage ? 'Approve' : 'Review'),
-                ),
+                  if (paper.isPrintReady)
+                    TextButton(
+                      onPressed: () => _print(context, paper),
+                      child: const Text('Print'),
+                    ),
+                  if (canAct)
+                    TextButton(
+                      onPressed: () => showExamPaperReviewDialog(
+                        context,
+                        paper,
+                        approvalStage: approvalStage,
+                      ),
+                      child: Text(approvalStage ? 'Approve' : 'Review'),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -224,62 +281,16 @@ class _ExamPaperApprovalBody extends StatelessWidget {
   }
 }
 
+/// Opens the filled draft, then records the review or approval.
 Future<void> showExamPaperReviewDialog(
   BuildContext context,
   ExamPaper paper, {
   required bool approvalStage,
-}) async {
-  final notes = TextEditingController();
-  final decision = await showDialog<ExamPaperReviewDecision>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(
-        approvalStage ? 'Approve ${paper.title}' : 'Review ${paper.title}',
-      ),
-      content: TextField(
-        controller: notes,
-        maxLines: 4,
-        decoration: const InputDecoration(
-          labelText: 'Notes for the teacher',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(
-            context,
-            ExamPaperReviewDecision.changesRequested,
-          ),
-          child: const Text('Request changes'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            approvalStage
-                ? ExamPaperReviewDecision.approved
-                : ExamPaperReviewDecision.reviewed,
-          ),
-          child: Text(approvalStage ? 'Approve for print' : 'Mark reviewed'),
-        ),
-      ],
-    ),
+}) {
+  return showExamPaperStaffPreview(
+    context,
+    paper,
+    approvalStage: approvalStage,
+    allowDecision: true,
   );
-  final text = notes.text;
-  notes.dispose();
-  if (decision == null) return;
-  try {
-    await ExamService.instance.reviewPaper(
-      paperId: paper.id,
-      decision: decision,
-      notes: text,
-    );
-  } on StateError catch (e) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Could not record that decision (${e.message}).')),
-    );
-  }
 }
