@@ -211,6 +211,126 @@ class SchoolRoleCatalogService {
     return out;
   }
 
+  /// Default first gate: Department Head reviews the teacher's plan.
+  static const defaultLessonPlanReviewerRoleKey = StaffRoles.departmentHead;
+
+  /// Default second gate: Vice Principal approves it for parents.
+  static const defaultLessonPlanApproverRoleKey = StaffRoles.vicePresident;
+
+  String lessonPlanReviewerRoleKey({String? schoolId}) {
+    return _workflowRole(
+      schoolId: schoolId,
+      stored: _catalogFor(schoolId)?.lessonPlanReviewerRoleKey,
+      fallback: defaultLessonPlanReviewerRoleKey,
+    );
+  }
+
+  String lessonPlanApproverRoleKey({String? schoolId}) {
+    return _workflowRole(
+      schoolId: schoolId,
+      stored: _catalogFor(schoolId)?.lessonPlanApproverRoleKey,
+      fallback: defaultLessonPlanApproverRoleKey,
+    );
+  }
+
+  String lessonPlanReviewerLabel({String? schoolId}) =>
+      _workflowRoleLabel(lessonPlanReviewerRoleKey(schoolId: schoolId), schoolId);
+
+  String lessonPlanApproverLabel({String? schoolId}) =>
+      _workflowRoleLabel(lessonPlanApproverRoleKey(schoolId: schoolId), schoolId);
+
+  /// Roles the owner can pick as reviewer or approver (built-in + custom).
+  List<StaffRole> lessonPlanWorkflowRoleChoices({String? schoolId}) {
+    return [
+      for (final role in rolesForAssign(schoolId: schoolId))
+        if (!role.ownerOnly) role,
+    ];
+  }
+
+  bool get currentUserCanConfigureLessonPlanWorkflow {
+    if (AuthService.currentUser?.roleKey == AuthService.roleAdmin) return true;
+    return StaffRoles.holds(
+      AuthService.currentUser?.staffRoles ?? const <String>[],
+      StaffRoles.fullAccess,
+    );
+  }
+
+  bool currentUserCanReviewLessonPlans({String? schoolId}) =>
+      _currentUserHoldsWorkflowRole(
+        lessonPlanReviewerRoleKey(schoolId: schoolId),
+      );
+
+  bool currentUserCanApproveLessonPlans({String? schoolId}) =>
+      _currentUserHoldsWorkflowRole(
+        lessonPlanApproverRoleKey(schoolId: schoolId),
+      );
+
+  Future<String?> setLessonPlanWorkflow({
+    required String reviewerRoleKey,
+    required String approverRoleKey,
+    String? schoolId,
+  }) async {
+    if (!currentUserCanConfigureLessonPlanWorkflow) return 'not_allowed';
+    final sid = (schoolId ?? _activeSchoolId ?? '').trim();
+    if (sid.isEmpty) return 'no_school';
+    final reviewer = _canonicalWorkflowRole(reviewerRoleKey, schoolId: sid);
+    final approver = _canonicalWorkflowRole(approverRoleKey, schoolId: sid);
+    if (reviewer == null || approver == null) return 'unknown_role';
+
+    await ensureLoaded(sid);
+    final catalog = _bySchool.putIfAbsent(sid, _SchoolRoleCatalog.new);
+    catalog.lessonPlanReviewerRoleKey = reviewer;
+    catalog.lessonPlanApproverRoleKey = approver;
+    final cloudErr = await _persist(sid, catalog);
+    await SchoolAuditLogService.instance.log(
+      action: 'lesson_plan_workflow_updated',
+      schoolId: sid,
+      entityType: 'staff_role',
+      entityId: sid,
+      detail: 'Lesson plan reviewer=$reviewer approver=$approver',
+      after: {
+        'lessonPlanReviewerRoleKey': reviewer,
+        'lessonPlanApproverRoleKey': approver,
+      },
+    );
+    return cloudErr;
+  }
+
+  _SchoolRoleCatalog? _catalogFor(String? schoolId) {
+    final sid = (schoolId ?? _activeSchoolId ?? '').trim();
+    if (sid.isEmpty) return null;
+    return _bySchool[sid];
+  }
+
+  String _workflowRole({
+    required String? schoolId,
+    required String? stored,
+    required String fallback,
+  }) {
+    final raw = (stored ?? '').trim();
+    if (raw.isEmpty) return fallback;
+    return _canonicalWorkflowRole(raw, schoolId: schoolId) ?? fallback;
+  }
+
+  String _workflowRoleLabel(String roleKey, String? schoolId) {
+    return lookup(roleKey, schoolId: schoolId)?.labelEn ?? roleKey;
+  }
+
+  String? _canonicalWorkflowRole(String raw, {String? schoolId}) {
+    final key = StaffRoles.canonicalize(raw);
+    final role = lookup(key, schoolId: schoolId);
+    if (role == null || role.ownerOnly) return null;
+    return role.key;
+  }
+
+  bool _currentUserHoldsWorkflowRole(String roleKey) {
+    if (AuthService.currentUser?.roleKey == AuthService.roleAdmin) return true;
+    return StaffRoles.holds(
+      AuthService.currentUser?.staffRoles ?? const <String>[],
+      roleKey,
+    );
+  }
+
   StaffRole? lookup(String key, {String? schoolId}) {
     final canonical = StaffRoles.canonicalize(key);
     for (final role in rolesForAssign(schoolId: schoolId)) {
@@ -811,6 +931,23 @@ class SchoolRoleCatalogService {
   }
 
   @visibleForTesting
+  void seedLessonPlanWorkflowForTests({
+    required String schoolId,
+    required String reviewerRoleKey,
+    required String approverRoleKey,
+  }) {
+    final sid = schoolId.trim();
+    if (sid.isEmpty) return;
+    final catalog = _bySchool.putIfAbsent(sid, _SchoolRoleCatalog.new);
+    catalog.lessonPlanReviewerRoleKey =
+        _canonicalWorkflowRole(reviewerRoleKey, schoolId: sid) ??
+        reviewerRoleKey.trim().toLowerCase();
+    catalog.lessonPlanApproverRoleKey =
+        _canonicalWorkflowRole(approverRoleKey, schoolId: sid) ??
+        approverRoleKey.trim().toLowerCase();
+  }
+
+  @visibleForTesting
   void seedModuleRightsForTests({
     required String schoolId,
     required String roleKey,
@@ -837,6 +974,8 @@ class _SchoolRoleCatalog {
     List<StaffRole>? customRoles,
     Map<String, Map<String, String>>? moduleRights,
     List<String>? rolePermissionDelegates,
+    this.lessonPlanReviewerRoleKey,
+    this.lessonPlanApproverRoleKey,
   }) : overrides = overrides ?? {},
        labelOverrides = labelOverrides ?? {},
        customRoles = customRoles ?? [],
@@ -853,6 +992,9 @@ class _SchoolRoleCatalog {
 
   /// Built-in role keys allowed to open Role Permissions (besides admin).
   final List<String> rolePermissionDelegates;
+
+  String? lessonPlanReviewerRoleKey;
+  String? lessonPlanApproverRoleKey;
 
   Map<String, dynamic> toJson() => {
     'overrides': {
@@ -876,6 +1018,12 @@ class _SchoolRoleCatalog {
           if (r.basedOn != null && r.basedOn!.isNotEmpty) 'basedOn': r.basedOn,
         },
     ],
+    if (lessonPlanReviewerRoleKey != null &&
+        lessonPlanReviewerRoleKey!.trim().isNotEmpty)
+      'lessonPlanReviewerRoleKey': lessonPlanReviewerRoleKey,
+    if (lessonPlanApproverRoleKey != null &&
+        lessonPlanApproverRoleKey!.trim().isNotEmpty)
+      'lessonPlanApproverRoleKey': lessonPlanApproverRoleKey,
   };
 
   factory _SchoolRoleCatalog.fromJson(Map<String, dynamic> json) {
@@ -957,6 +1105,10 @@ class _SchoolRoleCatalog {
       customRoles: custom,
       moduleRights: moduleRights,
       rolePermissionDelegates: delegates,
+      lessonPlanReviewerRoleKey:
+          (json['lessonPlanReviewerRoleKey'] as String?)?.trim(),
+      lessonPlanApproverRoleKey:
+          (json['lessonPlanApproverRoleKey'] as String?)?.trim(),
     );
   }
 }

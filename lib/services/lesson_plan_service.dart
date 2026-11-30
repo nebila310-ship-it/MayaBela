@@ -6,6 +6,7 @@ import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/persistence/lesson_plan_persistence_service.dart';
 import 'package:mayabela/services/profile_photo_codec.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 import 'package:mayabela/utils/short_registry_id.dart';
@@ -371,22 +372,34 @@ class LessonPlanService extends ChangeNotifier {
   }) async {
     final plan = planById(id);
     if (plan == null) return null;
+    final wasPublished = plan.isPublished;
     plan.reviewStatus = reviewStatus;
     if (latestReviewId != null) plan.latestReviewId = latestReviewId;
     plan.updatedAt = DateTime.now();
+    if (reviewStatus == LessonPlanReviewStatus.approved) {
+      plan.status = LessonPlanStatus.published;
+      plan.publishedAt = plan.updatedAt;
+    } else if (reviewStatus == LessonPlanReviewStatus.reviewed ||
+        reviewStatus == LessonPlanReviewStatus.changesRequested) {
+      plan.status = LessonPlanStatus.draft;
+      plan.publishedAt = null;
+    }
     await _persist();
+    if (!wasPublished && plan.isPublished) {
+      _notifyPublished(plan);
+    }
     return plan;
   }
 
-  int pendingReviewCount([String? schoolId]) => forSchool(schoolId)
-      .where(
-        (p) =>
-            p.isPublished &&
-            (p.reviewStatus == LessonPlanReviewStatus.none ||
-                p.reviewStatus == LessonPlanReviewStatus.pending ||
-                p.reviewStatus == LessonPlanReviewStatus.changesRequested),
-      )
-      .length;
+  int awaitingReviewCount([String? schoolId]) =>
+      forSchool(schoolId).where((p) => p.isAwaitingReview).length;
+
+  int awaitingApprovalCount([String? schoolId]) =>
+      forSchool(schoolId).where((p) => p.isAwaitingApproval).length;
+
+  /// Plans waiting on the reviewer or the approver.
+  int pendingReviewCount([String? schoolId]) =>
+      awaitingReviewCount(schoolId) + awaitingApprovalCount(schoolId);
 
   Future<LessonPlan?> setStatus(String id, LessonPlanStatus status) async {
     final plan = planById(id);
@@ -407,20 +420,54 @@ class LessonPlanService extends ChangeNotifier {
     return plan;
   }
 
-  /// Publish and queue department-head review. Does not write grades.
+  /// Queue the plan for the configured reviewer. Parents do not see it yet.
   Future<LessonPlan?> submitForReview(String id) async {
     final plan = planById(id);
     if (plan == null) return null;
-    final wasPublished = plan.isPublished;
-    plan.status = LessonPlanStatus.published;
+    plan.status = LessonPlanStatus.draft;
     plan.reviewStatus = LessonPlanReviewStatus.pending;
     plan.updatedAt = DateTime.now();
-    plan.publishedAt = plan.updatedAt;
+    plan.publishedAt = null;
     await _persist();
-    if (!wasPublished) {
-      _notifyPublished(plan);
-    }
+    _notifySubmitted(plan);
     return plan;
+  }
+
+  /// Teacher pulls a queued plan back to draft, or unpublishes an approved one.
+  Future<LessonPlan?> withdrawFromReview(String id) async {
+    final plan = planById(id);
+    if (plan == null) return null;
+    plan.status = LessonPlanStatus.draft;
+    if (plan.reviewStatus != LessonPlanReviewStatus.approved) {
+      plan.reviewStatus = LessonPlanReviewStatus.none;
+    }
+    plan.updatedAt = DateTime.now();
+    plan.publishedAt = null;
+    await _persist();
+    return plan;
+  }
+
+  void _notifySubmitted(LessonPlan plan) {
+    final fromRole =
+        AuthService.currentUser?.roleKey ?? AuthService.roleTeacher;
+    final fullName = AuthService.currentUser?.fullName?.trim() ?? '';
+    final fromName = fullName.isNotEmpty
+        ? fullName
+        : AuthService.displayNameForRole(fromRole);
+    final reviewer = SchoolRoleCatalogService.instance.lessonPlanReviewerRoleKey(
+      schoolId: plan.schoolId,
+    );
+    NotificationService.instance.push(
+      title: 'Lesson plan ready for review',
+      body: '${plan.title} for ${plan.className} is waiting for review.',
+      type: NotificationType.lessonPlan,
+      fromRole: fromRole,
+      fromName: fromName,
+      recipientRole: AuthService.roleTeacher,
+      recipientStaffRole: reviewer,
+      targetClassName: plan.className,
+      showOnMessagesBadge: false,
+    );
   }
 
   void _notifyPublished(LessonPlan plan) {

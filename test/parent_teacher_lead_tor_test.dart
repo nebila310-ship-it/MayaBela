@@ -9,6 +9,7 @@ import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/qa_monitor_service.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_data_service.dart';
 
@@ -20,6 +21,9 @@ void main() {
     CurriculumService.resetForTests();
     LessonPlanService.resetForTests();
     QaMonitorService.resetForTests();
+    NotificationService.instance.resetForTests();
+    SchoolRoleCatalogService.instance.resetForTests();
+    SchoolRoleCatalogService.instance.putEmptyForTests('TB-001');
     AuthService.currentUser = RegisteredUser(
       username: 'vp.lead',
       password: 'x',
@@ -68,24 +72,22 @@ void main() {
     expect(CurriculumService.instance.feedbackForSchool('TB-001'), hasLength(1));
   });
 
-  test('5.16 publish and submitForReview queue DH review', () async {
+  test('5.16 submitForReview queues DH review without publishing', () async {
     AuthService.currentUser = RegisteredUser(
       username: 'teacher.sci',
       password: 'x',
       roleKey: AuthService.roleTeacher,
       schoolId: 'TB-001',
     );
-    final published = await LessonPlanService.instance.createPlan(
+    final pending = await LessonPlanService.instance.createPlan(
       title: 'Plants week 1',
       className: 'Grade 4A',
       subject: 'Science',
       schoolId: 'TB-001',
     );
-    await LessonPlanService.instance.setStatus(
-      published.id,
-      LessonPlanStatus.published,
-    );
-    expect(published.reviewStatus, LessonPlanReviewStatus.pending);
+    await LessonPlanService.instance.submitForReview(pending.id);
+    expect(pending.status, LessonPlanStatus.draft);
+    expect(pending.reviewStatus, LessonPlanReviewStatus.pending);
 
     final resubmit = await LessonPlanService.instance.createPlan(
       title: 'Forces week 1',
@@ -98,7 +100,7 @@ void main() {
       reviewStatus: LessonPlanReviewStatus.changesRequested,
     );
     await LessonPlanService.instance.submitForReview(resubmit.id);
-    expect(resubmit.status, LessonPlanStatus.published);
+    expect(resubmit.status, LessonPlanStatus.draft);
     expect(resubmit.reviewStatus, LessonPlanReviewStatus.pending);
     expect(LessonPlanService.instance.pendingReviewCount('TB-001'), 2);
   });
@@ -162,6 +164,21 @@ void main() {
     await LessonPlanService.instance.submitForReview(plan.id);
 
     AuthService.currentUser = RegisteredUser(
+      username: 'dh.lead',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+      fullName: 'Department Head',
+      staffRoles: const [StaffRoles.departmentHead],
+    );
+    await CurriculumService.instance.reviewLessonPlan(
+      lessonPlanId: plan.id,
+      decision: LessonPlanReviewDecision.reviewed,
+      notes: 'Clear objectives',
+    );
+    expect(plan.reviewStatus, LessonPlanReviewStatus.reviewed);
+
+    AuthService.currentUser = RegisteredUser(
       username: 'vp.lead',
       password: 'x',
       roleKey: AuthService.roleTeacher,
@@ -175,6 +192,7 @@ void main() {
       notes: 'Clear objectives',
     );
     expect(plan.reviewStatus, LessonPlanReviewStatus.approved);
+    expect(plan.status, LessonPlanStatus.published);
     expect(
       NotificationService.instance.itemsForTests().any(
             (n) =>
@@ -264,6 +282,20 @@ void main() {
     );
     await LessonPlanService.instance.submitForReview(linked.id);
     await LessonPlanService.instance.submitForReview(unlinked.id);
+    AuthService.currentUser = RegisteredUser(
+      username: 'admin.align',
+      password: 'x',
+      roleKey: AuthService.roleAdmin,
+      schoolId: 'TB-001',
+    );
+    await LessonPlanService.instance.setStatus(
+      linked.id,
+      LessonPlanStatus.published,
+    );
+    await LessonPlanService.instance.setStatus(
+      unlinked.id,
+      LessonPlanStatus.published,
+    );
 
     final alignment = CurriculumService.instance.alignmentForSchool('TB-001');
     expect(alignment.publishedPlanCount, 2);

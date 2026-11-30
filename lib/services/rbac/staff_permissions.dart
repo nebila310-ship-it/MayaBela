@@ -209,6 +209,7 @@ abstract final class StaffRoles {
   static const vicePresident = 'vice_president'; // Vice Principal (legacy key)
   static const qualityAssurance = 'quality_assurance';
   static const sectionDirector = 'section_director';
+  static const departmentHead = 'department_head';
   static const studentAffairs = 'student_affairs';
   static const registrar = 'registrar';
   static const accountant = 'accountant'; // Finance Manager (legacy key)
@@ -386,6 +387,28 @@ abstract final class StaffRoles {
         SchoolPermissions.assignStudentTransport,
         SchoolPermissions.manageQaFindings,
         SchoolPermissions.manageDigitalOps,
+      }),
+    ),
+    StaffRole(
+      key: departmentHead,
+      labelEn: 'Department Head',
+      labelAm: 'የዲፓርትመንት ኃላፊ',
+      labelOm: 'Hooggana Damee',
+      permissions: _withBaseline({
+        SchoolPermissions.manageClasses,
+        SchoolPermissions.manageSubjects,
+        SchoolPermissions.assignTeachers,
+        SchoolPermissions.manageTimetables,
+        SchoolPermissions.viewAllGrades,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.approveGrades,
+        SchoolPermissions.manageLearningMaterials,
+        SchoolPermissions.manageMaterialAccess,
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewStaff,
+        SchoolPermissions.accessSupport,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.sendAnnouncements,
       }),
     ),
     StaffRole(
@@ -603,6 +626,7 @@ abstract final class StaffRoles {
     principal: 'PRI',
     vicePresident: 'VP',
     qualityAssurance: 'QA',
+    departmentHead: 'DH',
     sectionDirector: 'SD',
     studentAffairs: 'SA',
     registrar: 'REG',

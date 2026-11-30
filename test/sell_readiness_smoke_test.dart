@@ -128,6 +128,7 @@ void main() {
       StaffRoles.principal,
       StaffRoles.vicePresident,
       StaffRoles.qualityAssurance,
+      StaffRoles.departmentHead,
       StaffRoles.sectionDirector,
       StaffRoles.studentAffairs,
       StaffRoles.registrar,
@@ -155,6 +156,7 @@ void main() {
       expect(StaffRoles.idPrefixFor(StaffRoles.humanResource), 'HR');
       expect(StaffRoles.idPrefixFor(StaffRoles.vicePresident), 'VP');
       expect(StaffRoles.idPrefixFor(StaffRoles.sectionDirector), 'SD');
+      expect(StaffRoles.idPrefixFor(StaffRoles.departmentHead), 'DH');
       expect(StaffRoles.idPrefixFor(StaffRoles.registrar), 'REG');
       expect(StaffRoles.idPrefixFor(StaffRoles.accountant), 'FM');
       expect(StaffRoles.idPrefixFor(StaffRoles.transportAdmin), 'TH');

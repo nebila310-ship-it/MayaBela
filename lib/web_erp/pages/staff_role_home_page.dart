@@ -644,7 +644,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
     add(
       'curriculum',
       Icons.rate_review_outlined,
-      'Lesson plans waiting for department-head review',
+      'Lesson plans waiting for review or approval',
       LessonPlanService.instance.pendingReviewCount(sid),
     );
     add(
