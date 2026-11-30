@@ -294,9 +294,6 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
     await _bootstrap();
   }
 
-  bool get _isSchoolOwner =>
-      AuthService.currentUser?.roleKey == AuthService.roleAdmin;
-
   @override
   Widget build(BuildContext context) {
     if (!AuthService.canConfigureRolePermissions) {
