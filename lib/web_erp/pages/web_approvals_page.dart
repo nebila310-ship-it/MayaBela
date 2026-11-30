@@ -21,9 +21,10 @@ enum _ApprovalWorkflow { lessonPlans, grades }
 
 /// Internal approvals hub: pick a workflow, then queue, history, and settings.
 class WebApprovalsPage extends StatefulWidget {
-  const WebApprovalsPage({super.key, this.onNavigate});
+  const WebApprovalsPage({super.key, this.onNavigate, this.embedded = false});
 
   final ValueChanged<String>? onNavigate;
+  final bool embedded;
 
   @override
   State<WebApprovalsPage> createState() => _WebApprovalsPageState();
@@ -61,8 +62,13 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
         return ListView(
           padding: EdgeInsets.all(narrow ? 12 : 20),
           children: [
-            Text('Approvals', style: WebErpTheme.sectionTitle(context)),
+            if (!widget.embedded) ...[
+            Text(
+              'Approvals & workflow',
+              style: WebErpTheme.sectionTitle(context),
+            ),
             const SizedBox(height: 4),
+            ],
             Text(
               'Internal review and approval. Open a workflow to see who is '
               'waiting, who already reviewed or approved, and to set the offices '

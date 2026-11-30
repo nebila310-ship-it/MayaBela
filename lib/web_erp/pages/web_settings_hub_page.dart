@@ -136,6 +136,8 @@ class WebSettingsHubPage extends StatelessWidget {
                   _jump(context, 'system_health', 'System health'),
                 if (ModuleAccess.canView('staff_roles'))
                   _jump(context, 'staff_roles', 'Role permissions'),
+                if (ModuleAccess.canView('approvals'))
+                  _jump(context, 'approvals', 'Approvals & workflow'),
                 if (ModuleAccess.canView('grade_workflow_settings'))
                   _jump(context, 'grade_workflow_settings', 'Grade workflow'),
                 if (ModuleAccess.canView('student_portal_settings'))
