@@ -353,6 +353,18 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
       ));
     }
 
+    if (ModuleAccess.canView('approvals')) {
+      final pending = DashboardBadgeService.instance.countFor('approvals');
+      out.add(_StatCard(
+        moduleId: 'approvals',
+        icon: Icons.verified_outlined,
+        color: const Color(0xFF4527A0),
+        value: '$pending',
+        label: 'Internal approvals waiting',
+        sub: 'Lesson plans and grades',
+      ));
+    }
+
     if (ModuleAccess.canView('examinations')) {
       final pending = SchoolDataService.instance
           .pendingGradeApprovalCount(schoolId: sid);
@@ -616,6 +628,12 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
       Icons.quiz_outlined,
       'Exam attempts waiting to be scored',
       ExamService.instance.unscoredCount(sid),
+    );
+    add(
+      'approvals',
+      Icons.verified_outlined,
+      'Lesson plans and grades waiting for approval',
+      DashboardBadgeService.instance.countFor('approvals'),
     );
     add(
       'lesson_plans',

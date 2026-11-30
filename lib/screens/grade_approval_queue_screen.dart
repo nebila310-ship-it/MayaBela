@@ -13,7 +13,10 @@ import 'package:mayabela/widgets/admin_form_ui.dart';
 import 'package:mayabela/web_erp/widgets/web_erp_related_tools.dart';
 
 class GradeApprovalQueueScreen extends StatefulWidget {
-  const GradeApprovalQueueScreen({super.key});
+  const GradeApprovalQueueScreen({super.key, this.embedded = false});
+
+  /// When true, skip the ERP-nested Scaffold so the Approvals hub can scroll it.
+  final bool embedded;
 
   @override
   State<GradeApprovalQueueScreen> createState() =>
@@ -151,48 +154,23 @@ class _GradeApprovalQueueScreenState extends State<GradeApprovalQueueScreen> {
       listenable: SchoolContentSyncService.instance,
       builder: (context, _) {
         final s = AppLocale.instance.strings;
-        const accent = Color(0xFF4527A0);
         final items = _items;
-
-        return Scaffold(
-          backgroundColor: const Color(0xFFF3E5F5),
-          appBar: AppBar(
-            backgroundColor: accent,
-            foregroundColor: Colors.white,
-            title: Text(s.gradeApprovalsTitle),
-          ),
-          body: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: WebErpRelatedToolsCard(
-                  tools: [
-                    WebErpRelatedTool(
-                      routeId: 'grades',
-                      label: 'Grade overview',
-                      icon: Icons.analytics_outlined,
-                      subtitle: 'Marks, reports, and class performance',
-                    ),
-                    WebErpRelatedTool(
-                      routeId: 'grade_workflow_settings',
-                      label: s.dashboardTitle(
-                        'grade_workflow_settings',
-                        roleKey: 'admin',
-                      ),
-                      icon: Icons.rule_outlined,
-                      subtitle: 'Approve, publish, and lock policy',
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: items.isEmpty
-                    ? Center(child: Text(s.noGradeApprovalsPending))
-                    : ListView.separated(
-                        padding: listPagePadding(context),
-                        itemCount: items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
+        final list = items.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(s.noGradeApprovalsPending),
+              )
+            : ListView.separated(
+                shrinkWrap: widget.embedded,
+                physics: widget.embedded
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                padding: widget.embedded
+                    ? EdgeInsets.zero
+                    : listPagePadding(context),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
                     final item = items[index];
                     final grade = item.subjectGrade;
                     final status = grade.status;
@@ -339,8 +317,49 @@ class _GradeApprovalQueueScreenState extends State<GradeApprovalQueueScreen> {
                       ),
                     );
                   },
+                );
+
+        if (widget.embedded) return list;
+
+        const accent = Color(0xFF4527A0);
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3E5F5),
+          appBar: AppBar(
+            backgroundColor: accent,
+            foregroundColor: Colors.white,
+            title: Text(s.gradeApprovalsTitle),
+          ),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: WebErpRelatedToolsCard(
+                  tools: [
+                    WebErpRelatedTool(
+                      routeId: 'grades',
+                      label: 'Grade overview',
+                      icon: Icons.analytics_outlined,
+                      subtitle: 'Marks, reports, and class performance',
+                    ),
+                    WebErpRelatedTool(
+                      routeId: 'grade_workflow_settings',
+                      label: s.dashboardTitle(
+                        'grade_workflow_settings',
+                        roleKey: 'admin',
+                      ),
+                      icon: Icons.rule_outlined,
+                      subtitle: 'Approve, publish, and lock policy',
+                    ),
+                    WebErpRelatedTool(
+                      routeId: 'approvals',
+                      label: 'Approvals',
+                      icon: Icons.verified_outlined,
+                      subtitle: 'Lesson plans, grades, and other workflows',
+                    ),
+                  ],
                 ),
               ),
+              Expanded(child: list),
             ],
           ),
         );

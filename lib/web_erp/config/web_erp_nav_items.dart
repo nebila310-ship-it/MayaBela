@@ -129,6 +129,13 @@ const List<WebErpNavItem> webErpAllNavItems = [
       section: 'Academics',
     ),
     WebErpNavItem(
+      id: 'approvals',
+      label: 'Approvals',
+      icon: Icons.verified_outlined,
+      section: 'Academics',
+      badgeId: 'approvals',
+    ),
+    WebErpNavItem(
       id: 'grade_workflow_settings',
       label: 'Grade Workflow',
       icon: Icons.rule_outlined,
