@@ -4,6 +4,7 @@ Public marketing and demo-request site for **Majo Bridge OS**. It does **not** r
 
 - Marketing host: `https://smartschool.majobridge.com`
 - Demo and pricing CTAs open WhatsApp `+251 912 798 279` (also listed: `+251 939 288 539`)
+- About us: company facts plus the three co-founders (Nabil Ahmed, Desaalegn Hailu, Yared H/Micheal)
 
 ## Local preview
 
