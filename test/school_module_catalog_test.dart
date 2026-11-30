@@ -120,6 +120,21 @@ void main() {
     );
   });
 
+  test('approvals follows academic or examinations in a saved pack', () {
+    expect(
+      SchoolModuleCatalog.isEnabledFor({'academic'}, 'approvals'),
+      isTrue,
+    );
+    expect(
+      SchoolModuleCatalog.isEnabledFor({'examinations', 'attendance'}, 'approvals'),
+      isTrue,
+    );
+    expect(
+      SchoolModuleCatalog.isEnabledFor({'attendance'}, 'approvals'),
+      isFalse,
+    );
+  });
+
   test('unknown teacher chrome such as QR stays on', () {
     expect(
       SchoolModuleCatalog.isEnabledFor({'attendance'}, 'qr'),

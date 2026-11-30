@@ -59,6 +59,7 @@ abstract final class SchoolModuleCatalog {
     'exams': 'examinations',
     'parent_approvals': 'parents',
     'conferences': 'academic',
+    'approvals': 'academic',
     'clinic_reports': 'student_support',
     'feedback': 'quality_assurance',
     'passengers': 'transport',
@@ -109,6 +110,18 @@ abstract final class SchoolModuleCatalog {
     if (enabledModules == null) return true;
 
     if (enabledModules.contains(raw) || enabledModules.contains(mapped)) {
+      return true;
+    }
+    const inheritFrom = <String, List<String>>{
+      'approvals': [
+        'academic',
+        'curriculum',
+        'lesson_plans',
+        'examinations',
+      ],
+    };
+    final parents = inheritFrom[raw] ?? inheritFrom[mapped];
+    if (parents != null && parents.any(enabledModules.contains)) {
       return true;
     }
 
