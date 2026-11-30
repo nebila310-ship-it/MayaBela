@@ -25,6 +25,7 @@ import 'package:mayabela/web_erp/pages/web_exam_desk_page.dart';
 import 'package:mayabela/web_erp/pages/web_lesson_plans_page.dart';
 import 'package:mayabela/web_erp/pages/web_lms_hub_page.dart';
 import 'package:mayabela/web_erp/pages/web_curriculum_page.dart';
+import 'package:mayabela/web_erp/pages/web_approvals_page.dart';
 import 'package:mayabela/web_erp/pages/web_attendance_intelligence_page.dart';
 import 'package:mayabela/web_erp/pages/web_academic_analytics_page.dart';
 import 'package:mayabela/web_erp/pages/web_homework_page.dart';
@@ -273,6 +274,8 @@ class WebErpRouter {
       case 'curriculum':
       case 'academic_meetings':
         return WebCurriculumPage(onNavigate: onNavigate);
+      case 'approvals':
+        return WebApprovalsPage(onNavigate: onNavigate);
       default:
         return WebErpPlaceholderPage(
           title: routeId,
