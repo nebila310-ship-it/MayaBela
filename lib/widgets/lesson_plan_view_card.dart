@@ -4,6 +4,8 @@ import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/announcement_attachment_service.dart';
+import 'package:mayabela/services/lesson_plan_pace_service.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_pace_chip.dart';
 import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
@@ -47,7 +49,6 @@ class _LessonPlanViewCardState extends State<LessonPlanViewCard> {
   @override
   Widget build(BuildContext context) {
     final plan = widget.plan;
-    final accent = widget.accent;
     final homework = SchoolDataService.instance
         .getHomeworkForClass(plan.className)
         .where((h) => plan.homeworkIds.contains(h.id))
@@ -64,15 +65,19 @@ class _LessonPlanViewCardState extends State<LessonPlanViewCard> {
     final unit = plan.curriculumUnitId == null
         ? null
         : CurriculumService.instance.unitById(plan.curriculumUnitId!);
+    final pace = LessonPlanPace.forPlan(plan);
     final meta = [
       plan.className,
       plan.subject,
+      if (plan.weekNumber != null) 'Week ${plan.weekNumber}',
       'Week ${plan.weekLabel}',
+      if (plan.termLabel.trim().isNotEmpty) plan.termLabel.trim(),
       if (plan.periodLabel.trim().isNotEmpty) plan.periodLabel.trim(),
       if (plan.durationMinutes != null) '${plan.durationMinutes} min',
       plan.isPublished ? 'Published' : 'Draft',
       if (plan.reviewLabel.isNotEmpty) plan.reviewLabel,
       if (plan.hasAchievement) plan.achievementLabel,
+      if (plan.parsedFromTemplate) 'Read from file',
     ].where((part) => part.trim().isNotEmpty).join(' · ');
 
     return Card(
@@ -88,14 +93,22 @@ class _LessonPlanViewCardState extends State<LessonPlanViewCard> {
             if (!mounted) return;
             setState(() => _expanded = value);
           },
-          leading: Icon(Icons.menu_book_outlined, color: accent),
+          leading: Icon(Icons.menu_book_outlined, color: LessonPlanPace.colorOf(pace)),
           title: Text(
             plan.title,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(meta, style: TextStyle(color: Colors.grey.shade800)),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                LessonPlanPaceChip(status: pace),
+                Text(meta, style: TextStyle(color: Colors.grey.shade800)),
+              ],
+            ),
           ),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [

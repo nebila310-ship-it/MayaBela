@@ -9,6 +9,7 @@ import 'package:mayabela/services/teacher_access_service.dart';
 import 'package:mayabela/theme/teacher_theme.dart';
 import 'package:mayabela/utils/scroll_safe_area.dart';
 import 'package:mayabela/web_erp/pages/web_lesson_plans_page.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_template_actions.dart';
 import 'package:mayabela/widgets/class_picker_bar.dart';
 import 'package:mayabela/widgets/lesson_plan_view_card.dart';
 
@@ -77,7 +78,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen> {
                   onPressed: () => _openEditor(),
                   backgroundColor: accent,
                   icon: const Icon(Icons.add),
-                  label: const Text('New plan'),
+                  label: const Text('New weekly plan'),
                 ),
           body: Column(
             children: [
@@ -101,13 +102,21 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen> {
                     ),
                   ),
                 ),
+              if (_classOptions.isNotEmpty && subjects.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: LessonPlanTemplateActions(
+                    className: className ?? '',
+                    subject: subjects.first,
+                  ),
+                ),
               if (_classOptions.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Text(
                     subjects.isEmpty
                         ? 'No subjects are assigned to you in this class, so you cannot prepare a lesson plan here.'
-                        : 'Prepare weekly plans for ${subjects.join(', ')} only. Other subjects stay hidden. Submit sends the plan for review. Parents see it only after it is approved.',
+                        : 'Prepare weekly, or download the year/term template, fill it, and upload. The system reads the file. Submit sends it for review.',
                     textAlign: TextAlign.center,
                   ),
                 ),
