@@ -225,6 +225,8 @@ class _ExamPaperApprovalBodyState extends State<_ExamPaperApprovalBody> {
                 [
                   paper.className,
                   paper.subject,
+                  if (_exams.coverageFor(paper).isNotEmpty)
+                    'Covers ${_exams.coverageFor(paper)}',
                   paper.reviewLabel,
                   if (paper.createdBy != null &&
                       paper.createdBy!.trim().isNotEmpty)

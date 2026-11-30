@@ -50,6 +50,8 @@ void main() {
         markbookCategoryId: 'midterm',
         status: ExamPaperStatus.published,
         attachmentPaths: const ['exam_paper_attachments/cover.pdf'],
+        coverageLabel: 'Unit 3 Photosynthesis',
+        curriculumUnitId: 'CU-0001',
         createdAt: now,
         updatedAt: now,
       );
@@ -83,6 +85,11 @@ void main() {
         ExamVaultAccess.private,
       );
       expect(ExamPaper.fromMap(paper.toMap()).vaultAccess, ExamVaultAccess.private);
+      expect(
+        ExamPaper.fromMap(paper.toMap()).coverageLabel,
+        'Unit 3 Photosynthesis',
+      );
+      expect(ExamPaper.fromMap(paper.toMap()).curriculumUnitId, 'CU-0001');
       expect(ExamAttempt.fromMap(attempt.toMap()).percent, 100);
       expect(
         ExamQuestion.fromMap({'id': 'Q-LEG', 'schoolId': 'TB-001'}).vaultAccess,
