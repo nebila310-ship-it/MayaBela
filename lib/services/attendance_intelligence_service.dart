@@ -1,21 +1,117 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:mayabela/models/announcement.dart';
 import 'package:mayabela/models/attendance_intelligence_models.dart';
+import 'package:mayabela/models/student_conduct.dart';
 import 'package:mayabela/models/teacher_features.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/discipline_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 
 /// Rule-based attendance intelligence on top of live sessions + Phase B grades.
 /// Does not write attendance, markbook scores, or admissions fields.
-class AttendanceIntelligenceService {
+class AttendanceIntelligenceService extends ChangeNotifier {
   AttendanceIntelligenceService._();
   static final instance = AttendanceIntelligenceService._();
 
   final _data = SchoolDataService.instance;
+  AtRiskPolicy _policy = AtRiskPolicy.defaults;
+  final Map<String, AtRiskAssessment> _assessments = {};
+  bool _hydrated = false;
+
+  AtRiskPolicy get policy => _policy;
+
+  String get _schoolId =>
+      (AuthService.activeSchoolId ?? AuthService.currentUser?.schoolId ?? '')
+          .trim()
+          .toUpperCase();
+
+  String _policyKey([String? schoolId]) =>
+      'at_risk_policy_${(schoolId ?? _schoolId).trim().toUpperCase()}';
+
+  String _assessmentsKey([String? schoolId]) =>
+      'at_risk_assessments_${(schoolId ?? _schoolId).trim().toUpperCase()}';
+
+  String _assessmentId(String className, String studentName) =>
+      '${className.trim()}\u0000${studentName.trim()}';
 
   bool get _isPublicReader {
     final role = AuthService.currentUser?.roleKey;
     return role == AuthService.roleStudent || role == AuthService.roleParent;
+  }
+
+  @visibleForTesting
+  static void resetForTests() {
+    instance._policy = AtRiskPolicy.defaults;
+    instance._assessments.clear();
+    instance._hydrated = true;
+  }
+
+  Future<void> ensureLoaded() async {
+    if (_hydrated) return;
+    _hydrated = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final policyRaw = prefs.getString(_policyKey());
+      if (policyRaw != null && policyRaw.trim().isNotEmpty) {
+        final decoded = jsonDecode(policyRaw);
+        if (decoded is Map) {
+          _policy = AtRiskPolicy.fromMap(Map<String, dynamic>.from(decoded));
+        }
+      }
+      final assessmentRaw = prefs.getString(_assessmentsKey());
+      if (assessmentRaw != null && assessmentRaw.trim().isNotEmpty) {
+        final decoded = jsonDecode(assessmentRaw);
+        if (decoded is List) {
+          _assessments.clear();
+          for (final item in decoded.whereType<Map>()) {
+            final assessment = AtRiskAssessment.fromMap(
+              Map<String, dynamic>.from(item),
+            );
+            _assessments[_assessmentId(
+              assessment.className,
+              assessment.studentName,
+            )] = assessment;
+          }
+        }
+      }
+    } catch (_) {
+      // Keep in-memory defaults if local storage is unavailable.
+    }
+    notifyListeners();
+  }
+
+  Future<void> savePolicy(AtRiskPolicy policy) async {
+    _policy = policy;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_policyKey(), jsonEncode(policy.toMap()));
+    } catch (_) {}
+  }
+
+  Future<void> saveAssessment(AtRiskAssessment assessment) async {
+    _assessments[_assessmentId(assessment.className, assessment.studentName)] =
+        assessment;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _assessmentsKey(),
+        jsonEncode(_assessments.values.map((a) => a.toMap()).toList()),
+      );
+    } catch (_) {}
+  }
+
+  AtRiskAssessment? assessmentFor({
+    required String className,
+    required String studentName,
+  }) {
+    return _assessments[_assessmentId(className, studentName)];
   }
 
   Set<String>? _scopeClasses({
@@ -146,16 +242,17 @@ class AttendanceIntelligenceService {
     gradeReport ??= _data.getGradeReportForStudent(studentName);
     final hasGrades = gradeReport != null && gradeReport.subjects.isNotEmpty;
     final gradeAvg = hasGrades ? gradeReport.average : null;
+    final studentId = gradeReport?.studentId ??
+        _data
+            .findStudentInClass(className: className, studentName: studentName)
+            ?.id;
+    final assessment = assessmentFor(
+      className: className,
+      studentName: studentName,
+    );
 
     final enoughSessions =
         sessions >= AttendanceIntelligenceThresholds.minSessionsForRate;
-    final highAbsence = enoughSessions &&
-        (absenceRate >= AttendanceIntelligenceThresholds.highAbsenceRate ||
-            consecutive >=
-                AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold);
-    final lowGrades = hasGrades &&
-        (gradeAvg ?? 100) < AttendanceIntelligenceThresholds.lowGradeThreshold;
-
     final patterns = <AbsencePattern>[];
     if (consecutive >=
         AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold) {
@@ -190,22 +287,30 @@ class AttendanceIntelligenceService {
       patterns.add(weekday);
     }
 
-    final RiskLevel level;
-    if (highAbsence && lowGrades) {
-      level = RiskLevel.atRisk;
-    } else if (highAbsence) {
-      level = RiskLevel.attendanceWatch;
-    } else if (lowGrades) {
-      level = RiskLevel.academicWatch;
-    } else {
-      level = RiskLevel.clear;
+    final scores = <AtRiskFactorScore>[];
+    for (final factor in _policy.enabledFactors) {
+      scores.add(
+        _scoreFactor(
+          factor: factor,
+          className: className,
+          studentName: studentName,
+          studentId: studentId,
+          gradeAverage: gradeAvg,
+          hasGrades: hasGrades,
+          attendancePercent: sessions == 0 ? null : snap.rate * 100,
+          sessions: sessions,
+          consecutiveAbsences: consecutive,
+          gradeReport: gradeReport,
+          assessment: assessment,
+        ),
+      );
     }
 
     return StudentRiskProfile(
       studentName: studentName,
       className: className,
-      studentId: gradeReport?.studentId,
-      level: level,
+      studentId: studentId,
+      level: _policy.classify(scores),
       present: snap.present,
       late: snap.late,
       absent: snap.absent,
@@ -217,7 +322,186 @@ class AttendanceIntelligenceService {
       gradeAverage: gradeAvg,
       hasGrades: hasGrades,
       patterns: patterns,
+      factorScores: scores,
+      standing: _policy.compositeStanding(scores),
+      failingWeightShare: _policy.failingWeightShare(scores),
+      assessment: assessment,
     );
+  }
+
+  AtRiskFactorScore _scoreFactor({
+    required AtRiskFactor factor,
+    required String className,
+    required String studentName,
+    required String? studentId,
+    required double? gradeAverage,
+    required bool hasGrades,
+    required double? attendancePercent,
+    required int sessions,
+    required int consecutiveAbsences,
+    required StudentGradeReport? gradeReport,
+    required AtRiskAssessment? assessment,
+  }) {
+    final override = assessment?.scores[factor.id];
+    if (override != null) {
+      return AtRiskFactorScore(
+        id: factor.id,
+        label: factor.label,
+        weight: factor.weight,
+        threshold: factor.threshold,
+        score: override.clamp(0, 100),
+        detail: 'Entered by staff',
+        overridden: true,
+      );
+    }
+
+    switch (factor.id) {
+      case AtRiskFactorIds.grade:
+        return AtRiskFactorScore(
+          id: factor.id,
+          label: factor.label,
+          weight: factor.weight,
+          threshold: factor.threshold,
+          score: hasGrades ? gradeAverage : null,
+          detail: hasGrades
+              ? 'Markbook average vs ${factor.threshold.toStringAsFixed(0)}%'
+              : 'No marks yet',
+        );
+      case AtRiskFactorIds.attendance:
+        final enough =
+            sessions >= AttendanceIntelligenceThresholds.minSessionsForRate;
+        final rateFail =
+            enough && attendancePercent != null && attendancePercent < factor.threshold;
+        final streakFail = consecutiveAbsences >=
+            AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold;
+        return AtRiskFactorScore(
+          id: factor.id,
+          label: factor.label,
+          weight: factor.weight,
+          threshold: factor.threshold,
+          score: attendancePercent,
+          detail: attendancePercent == null
+              ? 'No attendance sessions yet'
+              : streakFail
+                  ? '$consecutiveAbsences consecutive absences'
+                  : 'Present ${attendancePercent.toStringAsFixed(0)}% vs ${factor.threshold.toStringAsFixed(0)}%',
+          failOverride: (rateFail || streakFail) ? true : (attendancePercent == null ? false : null),
+        );
+      case AtRiskFactorIds.participation:
+        final participation = _participationScore(gradeReport);
+        return AtRiskFactorScore(
+          id: factor.id,
+          label: factor.label,
+          weight: factor.weight,
+          threshold: factor.threshold,
+          score: participation,
+          detail: participation == null
+              ? 'No classwork, homework, or participation marks yet'
+              : 'Classwork / homework / participation average',
+        );
+      case AtRiskFactorIds.behaviour:
+        final behaviour = _behaviourScore(
+          className: className,
+          studentName: studentName,
+          studentId: studentId,
+        );
+        return AtRiskFactorScore(
+          id: factor.id,
+          label: factor.label,
+          weight: factor.weight,
+          threshold: factor.threshold,
+          score: behaviour?.$1,
+          detail: behaviour?.$2 ?? 'No conduct rating or open cases yet',
+        );
+      default:
+        return AtRiskFactorScore(
+          id: factor.id,
+          label: factor.label,
+          weight: factor.weight,
+          threshold: factor.threshold,
+          detail: 'Enter a staff score to include this factor',
+        );
+    }
+  }
+
+  double? _participationScore(StudentGradeReport? report) {
+    if (report == null) return null;
+    final marks = <double>[];
+    for (final subject in report.subjects) {
+      for (final mark in subject.assessments) {
+        if (!mark.isEntered) continue;
+        final id = mark.categoryId.toLowerCase();
+        final label = mark.label.toLowerCase();
+        if (_isParticipationMark(id, label)) {
+          marks.add(mark.percentage);
+        }
+      }
+    }
+    if (marks.isEmpty) return null;
+    return marks.reduce((a, b) => a + b) / marks.length;
+  }
+
+  bool _isParticipationMark(String id, String label) {
+    bool hit(String value) =>
+        value.contains('classwork') ||
+        value.contains('homework') ||
+        value.contains('participat') ||
+        value.contains('engagement') ||
+        value.contains('effort');
+    return hit(id) || hit(label);
+  }
+
+  (double, String)? _behaviourScore({
+    required String className,
+    required String studentName,
+    required String? studentId,
+  }) {
+    final id = (studentId ??
+            _data
+                .findStudentInClass(
+                  className: className,
+                  studentName: studentName,
+                )
+                ?.id)
+        ?.trim();
+    StudentConductRating? conduct;
+    if (id != null && id.isNotEmpty) {
+      conduct = _data.getStudentConduct(className: className, studentId: id);
+    }
+    final openCases = DisciplineService.instance.allCases.where((c) {
+      if (c.isClosed) return false;
+      if (id != null &&
+          id.isNotEmpty &&
+          c.studentId.trim().toUpperCase() == id.toUpperCase()) {
+        return true;
+      }
+      return c.studentName == studentName && c.className == className;
+    }).toList();
+
+    if (conduct == null && openCases.isEmpty) return null;
+
+    final base = switch (conduct) {
+      StudentConductRating.excellent => 100.0,
+      StudentConductRating.satisfactory => 80.0,
+      StudentConductRating.needsAttention => 40.0,
+      null => 80.0,
+    };
+    final penalty = openCases.length * 15.0;
+    final score = (base - penalty).clamp(0.0, 100.0);
+    final parts = <String>[];
+    if (conduct != null) {
+      parts.add(switch (conduct) {
+        StudentConductRating.excellent => 'Conduct: excellent',
+        StudentConductRating.satisfactory => 'Conduct: satisfactory',
+        StudentConductRating.needsAttention => 'Conduct: needs attention',
+      });
+    }
+    if (openCases.isNotEmpty) {
+      parts.add(
+        '${openCases.length} open ${openCases.length == 1 ? 'case' : 'cases'}',
+      );
+    }
+    return (score, parts.join(' · '));
   }
 
   TeacherClassInsight _insightForClass(
@@ -263,10 +547,18 @@ class AttendanceIntelligenceService {
             AttendanceIntelligenceThresholds.lowGradeThreshold &&
         absenceRate >= AttendanceIntelligenceThresholds.highAbsenceRate) {
       note = 'Class marks and attendance are both weak.';
-    } else if (withSessions.isEmpty) {
-      note = 'Grades are on file; take attendance so absence can be compared.';
     } else {
-      note = 'Rule-based snapshot from existing attendance and markbook data.';
+      final atRisk = students.where((s) => s.isAtRisk).length;
+      if (withSessions.isEmpty) {
+        note = 'Grades are on file; take attendance so absence can be compared.';
+      } else if (atRisk > 0) {
+        note =
+            'Weighted snapshot from grades, attendance, participation, and behaviour. '
+            '$atRisk student${atRisk == 1 ? '' : 's'} currently at-risk.';
+      } else {
+        note =
+            'Weighted snapshot from grades, attendance, participation, and behaviour.';
+      }
     }
 
     return TeacherClassInsight(

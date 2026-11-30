@@ -1,15 +1,22 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mayabela/models/announcement.dart';
 import 'package:mayabela/models/attendance_intelligence_models.dart';
+import 'package:mayabela/models/discipline_case.dart';
+import 'package:mayabela/models/markbook.dart';
+import 'package:mayabela/models/student_conduct.dart';
 import 'package:mayabela/models/teacher_features.dart';
 import 'package:mayabela/services/attendance_intelligence_service.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/discipline_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
+import 'package:mayabela/web_erp/widgets/at_risk_policy_panel.dart';
+import 'package:mayabela/web_erp/widgets/at_risk_student_card.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +28,8 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    AttendanceIntelligenceService.resetForTests();
+    DisciplineService.instance.resetForTests();
     AuthService.currentUser = RegisteredUser(
       username: 'vp.intel',
       password: 'x',
@@ -63,7 +72,7 @@ void main() {
     expect(copy.isAtRisk, isTrue);
   });
 
-  test('at-risk requires low grades AND high absence', () {
+  test('at-risk still flags low grades with high absence', () {
     final monday = DateTime.utc(2026, 8, 3);
     _seedSessions(
       className: andClass,
@@ -233,6 +242,391 @@ void main() {
     AttendanceIntelligenceService.instance.profiles(className: insightClass);
     AttendanceIntelligenceService.instance.teacherInsights(className: insightClass);
     expect(SchoolDataService.instance.getAllGradeReports(), hasLength(before));
+  });
+
+  test('weighted policy uses 75% grade cutoff and extra factors', () {
+    final policy = AtRiskPolicy.defaults;
+    expect(
+      policy.factor(AtRiskFactorIds.grade)!.threshold,
+      AttendanceIntelligenceThresholds.lowGradeThreshold,
+    );
+    expect(AttendanceIntelligenceThresholds.lowGradeThreshold, 75);
+
+    AtRiskFactorScore score(String id, double value) {
+      final factor = policy.factor(id)!;
+      return AtRiskFactorScore(
+        id: factor.id,
+        label: factor.label,
+        weight: factor.weight,
+        threshold: factor.threshold,
+        score: value,
+      );
+    }
+
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 38),
+        score(AtRiskFactorIds.attendance, 0),
+      ]),
+      RiskLevel.atRisk,
+    );
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 82),
+        score(AtRiskFactorIds.attendance, 0),
+      ]),
+      RiskLevel.attendanceWatch,
+    );
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 36),
+        score(AtRiskFactorIds.attendance, 100),
+      ]),
+      RiskLevel.academicWatch,
+    );
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 60),
+        score(AtRiskFactorIds.attendance, 100),
+      ]),
+      RiskLevel.academicWatch,
+    );
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 80),
+        score(AtRiskFactorIds.attendance, 100),
+      ]),
+      RiskLevel.clear,
+    );
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 80),
+        score(AtRiskFactorIds.attendance, 100),
+        score(AtRiskFactorIds.participation, 40),
+      ]),
+      RiskLevel.supportWatch,
+    );
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 60),
+        score(AtRiskFactorIds.attendance, 100),
+        score(AtRiskFactorIds.participation, 40),
+      ]),
+      RiskLevel.atRisk,
+    );
+    expect(
+      policy.classify([
+        score(AtRiskFactorIds.grade, 80),
+        score(AtRiskFactorIds.attendance, 100),
+        score(AtRiskFactorIds.behaviour, 40),
+      ]),
+      RiskLevel.supportWatch,
+    );
+  });
+
+  test('grades between 50 and 75 become an academic watch', () {
+    const className = 'Grade 9Z-CUT';
+    _seedSessions(
+      className: className,
+      students: {
+        'Hana Sixty': [
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+        ],
+      },
+      start: DateTime.utc(2026, 8, 3),
+    );
+    _seedGrades(className, {'Hana Sixty': 60});
+
+    final profile = AttendanceIntelligenceService.instance
+        .profiles(className: className)
+        .firstWhere((p) => p.studentName == 'Hana Sixty');
+    expect(profile.lowGrades, isTrue);
+    expect(profile.level, RiskLevel.academicWatch);
+    expect(profile.isAtRisk, isFalse);
+  });
+
+  test('low participation with weak grades flags at-risk', () {
+    const className = 'Grade 9Z-PAR';
+    _seedSessions(
+      className: className,
+      students: {
+        'Lidya Work': [
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+        ],
+      },
+      start: DateTime.utc(2026, 8, 3),
+    );
+    SchoolDataService.instance.applyPersistedGradeReports([
+      StudentGradeReport(
+        studentName: 'Lidya Work',
+        className: className,
+        term: 'Term 1',
+        subjects: [
+          SubjectGrade(
+            subject: 'Science',
+            score: 60,
+            maxScore: 100,
+            assessments: [
+              AssessmentMark(
+                categoryId: 'classwork',
+                label: 'Classwork',
+                weightPercent: 15,
+                score: 40,
+              ),
+              AssessmentMark(
+                categoryId: 'homework',
+                label: 'Homework',
+                weightPercent: 10,
+                score: 35,
+              ),
+            ],
+          ),
+        ],
+      ),
+    ]);
+
+    final profile = AttendanceIntelligenceService.instance
+        .profiles(className: className)
+        .firstWhere((p) => p.studentName == 'Lidya Work');
+    expect(profile.factor(AtRiskFactorIds.participation)?.fails, isTrue);
+    expect(profile.lowGrades, isTrue);
+    expect(profile.level, RiskLevel.atRisk);
+  });
+
+  test('needs-attention behaviour with weak grades flags at-risk', () {
+    const className = 'Grade 9Z-BEH';
+    _seedSessions(
+      className: className,
+      students: {
+        'Yonas Quiet': [
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+        ],
+      },
+      start: DateTime.utc(2026, 8, 3),
+    );
+    SchoolDataService.instance.applyPersistedGradeReports([
+      StudentGradeReport(
+        studentId: 'STU-BEH-1',
+        studentName: 'Yonas Quiet',
+        className: className,
+        term: 'Term 1',
+        subjects: [
+          SubjectGrade(subject: 'Science', score: 60, maxScore: 100),
+        ],
+      ),
+    ]);
+    SchoolDataService.instance.setStudentConduct(
+      className: className,
+      studentId: 'STU-BEH-1',
+      rating: StudentConductRating.needsAttention,
+    );
+
+    final profile = AttendanceIntelligenceService.instance
+        .profiles(className: className)
+        .firstWhere((p) => p.studentName == 'Yonas Quiet');
+    expect(profile.factor(AtRiskFactorIds.behaviour)?.fails, isTrue);
+    expect(profile.level, RiskLevel.atRisk);
+  });
+
+  test('open discipline case lowers behaviour when there is no conduct rating', () {
+    const className = 'Grade 9Z-DC';
+    _seedSessions(
+      className: className,
+      students: {
+        'Marta Case': [
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+        ],
+      },
+      start: DateTime.utc(2026, 8, 3),
+    );
+    _seedGrades(className, {'Marta Case': 88});
+    DisciplineService.instance.applyPersistedData([
+      DisciplineCase(
+        id: 'dc-marta',
+        schoolId: 'TB-001',
+        studentId: 'STU-DC-1',
+        studentName: 'Marta Case',
+        className: className,
+        reporterId: 'vp.intel',
+        reporterName: 'VP',
+        reporterRole: AuthService.roleTeacher,
+        kind: DisciplineCaseKind.behaviour,
+        title: 'Disruption',
+        description: 'Talking over the lesson',
+        createdAt: DateTime.utc(2026, 8, 1),
+        updatedAt: DateTime.utc(2026, 8, 1),
+      ),
+    ]);
+
+    final profile = AttendanceIntelligenceService.instance
+        .profiles(className: className)
+        .firstWhere((p) => p.studentName == 'Marta Case');
+    expect(profile.factor(AtRiskFactorIds.behaviour)?.hasScore, isTrue);
+    expect(profile.factor(AtRiskFactorIds.behaviour)!.score, 65);
+    expect(profile.level, RiskLevel.supportWatch);
+  });
+
+  test('admin custom factor and staff score expand the at-risk rule', () async {
+    const className = 'Grade 9Z-CUS';
+    _seedSessions(
+      className: className,
+      students: {
+        'Sara Home': [
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+          AttendanceStatus.present,
+        ],
+      },
+      start: DateTime.utc(2026, 8, 3),
+    );
+    _seedGrades(className, {'Sara Home': 88});
+
+    final intel = AttendanceIntelligenceService.instance;
+    await intel.savePolicy(
+      AtRiskPolicy.defaults.withFactor(
+        const AtRiskFactor(
+          id: 'home_support',
+          label: 'Home support',
+          weight: 60,
+          threshold: 75,
+          custom: true,
+        ),
+      ),
+    );
+    await intel.saveAssessment(
+      const AtRiskAssessment(
+        studentName: 'Sara Home',
+        className: className,
+        status: AtRiskAssessmentStatus.watching,
+        notes: 'Parents missed two check-ins.',
+        scores: {
+          'home_support': 20,
+          AtRiskFactorIds.participation: 20,
+        },
+      ),
+    );
+
+    final profile = intel
+        .profiles(className: className)
+        .firstWhere((p) => p.studentName == 'Sara Home');
+    expect(profile.factor('home_support')?.fails, isTrue);
+    expect(profile.level, RiskLevel.atRisk);
+    expect(profile.assessment?.notes, contains('Parents missed'));
+  });
+
+  testWidgets('staff can expand a student card and save an assessment',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const profile = StudentRiskProfile(
+      studentName: 'Abel Review',
+      className: 'Grade 9Z-UI',
+      level: RiskLevel.atRisk,
+      present: 0,
+      late: 0,
+      absent: 4,
+      sessions: 4,
+      absenceRate: 1,
+      lateRate: 0,
+      attendanceRate: 0,
+      consecutiveAbsences: 4,
+      gradeAverage: 40,
+      hasGrades: true,
+      patterns: [],
+      factorScores: [
+        AtRiskFactorScore(
+          id: AtRiskFactorIds.grade,
+          label: 'Grades',
+          weight: 40,
+          threshold: 75,
+          score: 40,
+          detail: 'Markbook average vs 75%',
+        ),
+        AtRiskFactorScore(
+          id: AtRiskFactorIds.attendance,
+          label: 'Attendance',
+          weight: 30,
+          threshold: 85,
+          score: 0,
+          detail: 'Present 0% vs 85%',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AtRiskStudentCard(
+              profile: profile,
+              canAssess: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Abel Review'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Evaluate and assess'), findsOneWidget);
+    expect(find.text('Save assessment'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('at-risk-assessment-notes')),
+      'Called the family.',
+    );
+    await tester.ensureVisible(find.text('Save assessment'));
+    await tester.tap(find.text('Save assessment'));
+    await tester.pumpAndSettle();
+
+    expect(
+      AttendanceIntelligenceService.instance
+          .assessmentFor(className: 'Grade 9Z-UI', studentName: 'Abel Review')
+          ?.notes,
+      'Called the family.',
+    );
+  });
+
+  testWidgets('admins get an expandable rules panel with extra factors',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AtRiskPolicyPanel(canManage: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('At-risk rules'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Grades'), findsOneWidget);
+    expect(find.text('Participation'), findsOneWidget);
+    expect(find.text('Behaviour'), findsOneWidget);
+    expect(find.text('Add a custom factor'), findsOneWidget);
+    expect(find.text('Save rules'), findsOneWidget);
   });
 
   test('at-risk rides the attendance module', () {

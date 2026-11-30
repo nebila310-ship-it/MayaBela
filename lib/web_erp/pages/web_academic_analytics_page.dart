@@ -71,9 +71,10 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
               ),
               const SizedBox(height: 4),
               Text(
-                'Exports and rule-based at-risk flags. A student is at-risk when '
-                'low marks combine with high absence. This is not a replacement '
-                'for Excel BI and it does not run predictive ML.',
+                'Exports and rule-based at-risk flags. A student is at-risk from '
+                'weighted grades (below 75%), attendance, participation, and '
+                'behaviour. This is not a replacement for Excel BI and it does '
+                'not run predictive ML.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

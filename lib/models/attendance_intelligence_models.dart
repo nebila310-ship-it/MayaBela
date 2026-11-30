@@ -1,14 +1,46 @@
 /// LIA Phase F — attendance intelligence and rule-based at-risk flags.
-/// Computed from existing attendance_sessions + Phase B grade reports.
-/// Not a grade store and not a second attendance ledger.
+/// Computed from existing attendance_sessions + Phase B grade reports,
+/// plus participation (markbook classwork/homework) and behaviour
+/// (conduct rating + open discipline cases). Not a grade store.
 
-enum RiskLevel { clear, academicWatch, attendanceWatch, atRisk }
+enum RiskLevel { clear, academicWatch, attendanceWatch, supportWatch, atRisk }
+
+extension RiskLevelX on RiskLevel {
+  String get label => switch (this) {
+        RiskLevel.atRisk => 'At-risk',
+        RiskLevel.attendanceWatch => 'Attendance watch',
+        RiskLevel.academicWatch => 'Academic watch',
+        RiskLevel.supportWatch => 'Support watch',
+        RiskLevel.clear => 'Clear',
+      };
+
+  String get detail => switch (this) {
+        RiskLevel.atRisk =>
+          'At-risk (failing weighted factors reach the school cutoff)',
+        RiskLevel.attendanceWatch => 'Attendance watch',
+        RiskLevel.academicWatch => 'Academic watch (grades below cutoff)',
+        RiskLevel.supportWatch =>
+          'Support watch (participation, behaviour, or a custom factor)',
+        RiskLevel.clear => 'Clear',
+      };
+}
 
 enum AbsencePatternKind {
   consecutiveAbsences,
   chronicAbsence,
   frequentLate,
   weekdayCluster,
+}
+
+enum AtRiskAssessmentStatus { none, watching, intervention, cleared }
+
+abstract final class AtRiskFactorIds {
+  static const grade = 'grade';
+  static const attendance = 'attendance';
+  static const participation = 'participation';
+  static const behaviour = 'behaviour';
+
+  static const builtIn = {grade, attendance, participation, behaviour};
 }
 
 class AbsencePattern {
@@ -40,6 +72,347 @@ class AbsencePattern {
   }
 }
 
+/// One weighted criterion in the at-risk policy. Built-in ids are grade,
+/// attendance, participation, and behaviour; schools can add custom ones.
+class AtRiskFactor {
+  const AtRiskFactor({
+    required this.id,
+    required this.label,
+    required this.weight,
+    required this.threshold,
+    this.enabled = true,
+    this.custom = false,
+  });
+
+  final String id;
+  final String label;
+  final double weight;
+  final double threshold;
+  final bool enabled;
+  final bool custom;
+
+  bool get isBuiltIn => AtRiskFactorIds.builtIn.contains(id);
+
+  AtRiskFactor copyWith({
+    String? id,
+    String? label,
+    double? weight,
+    double? threshold,
+    bool? enabled,
+    bool? custom,
+  }) {
+    return AtRiskFactor(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      weight: weight ?? this.weight,
+      threshold: threshold ?? this.threshold,
+      enabled: enabled ?? this.enabled,
+      custom: custom ?? this.custom,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'label': label,
+        'weight': weight,
+        'threshold': threshold,
+        'enabled': enabled,
+        'custom': custom,
+      };
+
+  factory AtRiskFactor.fromMap(Map<String, dynamic> map) {
+    return AtRiskFactor(
+      id: (map['id'] as String? ?? '').trim(),
+      label: (map['label'] as String? ?? '').trim(),
+      weight: (map['weight'] as num?)?.toDouble() ?? 0,
+      threshold: (map['threshold'] as num?)?.toDouble() ??
+          AttendanceIntelligenceThresholds.lowGradeThreshold,
+      enabled: map['enabled'] as bool? ?? true,
+      custom: map['custom'] as bool? ?? false,
+    );
+  }
+}
+
+/// School-owned weights and cutoffs. Admins can add factors without a
+/// code change; scoring renormalizes to the enabled weight total.
+class AtRiskPolicy {
+  const AtRiskPolicy({
+    required this.factors,
+    this.standingThreshold = 75,
+    this.atRiskFailingShare = 0.5,
+  });
+
+  final List<AtRiskFactor> factors;
+  final double standingThreshold;
+
+  /// Flag at-risk when the share of enabled weight on failing factors
+  /// reaches this value (default 50%). Two failing factors also flag.
+  final double atRiskFailingShare;
+
+  static AtRiskPolicy get defaults => AtRiskPolicy(
+        factors: const [
+          AtRiskFactor(
+            id: AtRiskFactorIds.grade,
+            label: 'Grades',
+            weight: 40,
+            threshold: AttendanceIntelligenceThresholds.lowGradeThreshold,
+          ),
+          AtRiskFactor(
+            id: AtRiskFactorIds.attendance,
+            label: 'Attendance',
+            weight: 30,
+            threshold: AttendanceIntelligenceThresholds.attendancePresentThreshold,
+          ),
+          AtRiskFactor(
+            id: AtRiskFactorIds.participation,
+            label: 'Participation',
+            weight: 15,
+            threshold: AttendanceIntelligenceThresholds.lowGradeThreshold,
+          ),
+          AtRiskFactor(
+            id: AtRiskFactorIds.behaviour,
+            label: 'Behaviour',
+            weight: 15,
+            threshold: AttendanceIntelligenceThresholds.lowGradeThreshold,
+          ),
+        ],
+      );
+
+  List<AtRiskFactor> get enabledFactors =>
+      factors.where((f) => f.enabled && f.weight > 0).toList();
+
+  double get enabledWeightTotal =>
+      enabledFactors.fold(0, (sum, f) => sum + f.weight);
+
+  AtRiskFactor? factor(String id) {
+    for (final item in factors) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  double failingWeightShare(List<AtRiskFactorScore> scores) {
+    final total = enabledWeightTotal;
+    if (total <= 0) return 0;
+    final failing = scores.where((s) => s.fails).fold<double>(
+          0,
+          (sum, s) => sum + s.weight,
+        );
+    return failing / total;
+  }
+
+  double? compositeStanding(List<AtRiskFactorScore> scores) {
+    var weight = 0.0;
+    var total = 0.0;
+    for (final item in scores) {
+      if (!item.hasScore || item.weight <= 0) continue;
+      weight += item.weight;
+      total += item.score! * item.weight;
+    }
+    if (weight <= 0) return null;
+    return total / weight;
+  }
+
+  RiskLevel classify(List<AtRiskFactorScore> scores) {
+    final failing = scores.where((s) => s.fails).toList();
+    final share = failingWeightShare(scores);
+    final gradeFails = failing.any((s) => s.id == AtRiskFactorIds.grade);
+    final attendanceFails =
+        failing.any((s) => s.id == AtRiskFactorIds.attendance);
+    if (share + 1e-9 >= atRiskFailingShare ||
+        failing.length >= 2 ||
+        (gradeFails && attendanceFails)) {
+      return RiskLevel.atRisk;
+    }
+    if (attendanceFails) return RiskLevel.attendanceWatch;
+    if (gradeFails) return RiskLevel.academicWatch;
+    if (failing.isNotEmpty) return RiskLevel.supportWatch;
+    return RiskLevel.clear;
+  }
+
+  AtRiskPolicy copyWith({
+    List<AtRiskFactor>? factors,
+    double? standingThreshold,
+    double? atRiskFailingShare,
+  }) {
+    return AtRiskPolicy(
+      factors: factors ?? this.factors,
+      standingThreshold: standingThreshold ?? this.standingThreshold,
+      atRiskFailingShare: atRiskFailingShare ?? this.atRiskFailingShare,
+    );
+  }
+
+  AtRiskPolicy withFactor(AtRiskFactor next) {
+    final list = [...factors];
+    final index = list.indexWhere((f) => f.id == next.id);
+    if (index >= 0) {
+      list[index] = next;
+    } else {
+      list.add(next);
+    }
+    return copyWith(factors: list);
+  }
+
+  AtRiskPolicy withoutFactor(String id) {
+    return copyWith(
+      factors: factors.where((f) => f.id != id).toList(),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'factors': factors.map((f) => f.toMap()).toList(),
+        'standingThreshold': standingThreshold,
+        'atRiskFailingShare': atRiskFailingShare,
+      };
+
+  factory AtRiskPolicy.fromMap(Map<String, dynamic> map) {
+    final raw = (map['factors'] as List?)
+            ?.whereType<Map>()
+            .map((e) => AtRiskFactor.fromMap(Map<String, dynamic>.from(e)))
+            .where((f) => f.id.isNotEmpty)
+            .toList() ??
+        const <AtRiskFactor>[];
+    return AtRiskPolicy(
+      factors: raw.isEmpty ? AtRiskPolicy.defaults.factors : raw,
+      standingThreshold: (map['standingThreshold'] as num?)?.toDouble() ?? 75,
+      atRiskFailingShare:
+          (map['atRiskFailingShare'] as num?)?.toDouble() ?? 0.5,
+    );
+  }
+}
+
+class AtRiskFactorScore {
+  const AtRiskFactorScore({
+    required this.id,
+    required this.label,
+    required this.weight,
+    required this.threshold,
+    this.score,
+    this.detail,
+    this.overridden = false,
+    this.failOverride,
+  });
+
+  final String id;
+  final String label;
+  final double weight;
+  final double threshold;
+  final double? score;
+  final String? detail;
+  final bool overridden;
+  final bool? failOverride;
+
+  bool get hasScore => score != null;
+
+  bool get fails {
+    if (failOverride != null) return failOverride!;
+    return hasScore && score! < threshold;
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'label': label,
+        'weight': weight,
+        'threshold': threshold,
+        if (score != null) 'score': score,
+        if (detail != null) 'detail': detail,
+        'overridden': overridden,
+        if (failOverride != null) 'failOverride': failOverride,
+      };
+
+  factory AtRiskFactorScore.fromMap(Map<String, dynamic> map) {
+    return AtRiskFactorScore(
+      id: map['id'] as String? ?? '',
+      label: map['label'] as String? ?? '',
+      weight: (map['weight'] as num?)?.toDouble() ?? 0,
+      threshold: (map['threshold'] as num?)?.toDouble() ?? 0,
+      score: (map['score'] as num?)?.toDouble(),
+      detail: map['detail'] as String?,
+      overridden: map['overridden'] as bool? ?? false,
+      failOverride: map['failOverride'] as bool?,
+    );
+  }
+}
+
+/// Staff evaluation overlay: notes, watch/intervention status, and optional
+/// scores for factors the live registers do not yet cover.
+class AtRiskAssessment {
+  const AtRiskAssessment({
+    required this.studentName,
+    required this.className,
+    this.status = AtRiskAssessmentStatus.none,
+    this.notes = '',
+    this.scores = const {},
+    this.updatedBy,
+    this.updatedAt,
+  });
+
+  final String studentName;
+  final String className;
+  final AtRiskAssessmentStatus status;
+  final String notes;
+  final Map<String, double> scores;
+  final String? updatedBy;
+  final DateTime? updatedAt;
+
+  bool get hasContent =>
+      status != AtRiskAssessmentStatus.none ||
+      notes.trim().isNotEmpty ||
+      scores.isNotEmpty;
+
+  AtRiskAssessment copyWith({
+    AtRiskAssessmentStatus? status,
+    String? notes,
+    Map<String, double>? scores,
+    String? updatedBy,
+    DateTime? updatedAt,
+  }) {
+    return AtRiskAssessment(
+      studentName: studentName,
+      className: className,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      scores: scores ?? this.scores,
+      updatedBy: updatedBy ?? this.updatedBy,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'studentName': studentName,
+        'className': className,
+        'status': status.name,
+        'notes': notes,
+        'scores': scores,
+        if (updatedBy != null) 'updatedBy': updatedBy,
+        if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+      };
+
+  factory AtRiskAssessment.fromMap(Map<String, dynamic> map) {
+    final rawScores = map['scores'];
+    final scores = <String, double>{};
+    if (rawScores is Map) {
+      rawScores.forEach((key, value) {
+        if (value is num) scores['$key'] = value.toDouble();
+      });
+    }
+    return AtRiskAssessment(
+      studentName: map['studentName'] as String? ?? '',
+      className: map['className'] as String? ?? '',
+      status: AtRiskAssessmentStatus.values.firstWhere(
+        (v) => v.name == map['status'],
+        orElse: () => AtRiskAssessmentStatus.none,
+      ),
+      notes: map['notes'] as String? ?? '',
+      scores: scores,
+      updatedBy: map['updatedBy'] as String?,
+      updatedAt: map['updatedAt'] != null
+          ? DateTime.tryParse(map['updatedAt'] as String)
+          : null,
+    );
+  }
+}
+
 class StudentRiskProfile {
   const StudentRiskProfile({
     required this.studentName,
@@ -57,6 +430,10 @@ class StudentRiskProfile {
     this.studentId,
     this.gradeAverage,
     this.hasGrades = false,
+    this.factorScores = const [],
+    this.standing,
+    this.failingWeightShare = 0,
+    this.assessment,
   });
 
   final String studentName;
@@ -74,10 +451,23 @@ class StudentRiskProfile {
   final double? gradeAverage;
   final bool hasGrades;
   final List<AbsencePattern> patterns;
+  final List<AtRiskFactorScore> factorScores;
+  final double? standing;
+  final double failingWeightShare;
+  final AtRiskAssessment? assessment;
 
   bool get isAtRisk => level == RiskLevel.atRisk;
 
+  AtRiskFactorScore? factor(String id) {
+    for (final item in factorScores) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
   bool get highAbsence {
+    final attendance = factor(AtRiskFactorIds.attendance);
+    if (attendance != null) return attendance.fails;
     final enough =
         sessions >= AttendanceIntelligenceThresholds.minSessionsForRate;
     return (enough &&
@@ -86,9 +476,12 @@ class StudentRiskProfile {
             AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold;
   }
 
-  bool get lowGrades =>
-      hasGrades &&
-      (gradeAverage ?? 100) < AttendanceIntelligenceThresholds.lowGradeThreshold;
+  bool get lowGrades {
+    final grades = factor(AtRiskFactorIds.grade);
+    if (grades != null) return grades.fails;
+    return hasGrades &&
+        (gradeAverage ?? 100) < AttendanceIntelligenceThresholds.lowGradeThreshold;
+  }
 
   Map<String, dynamic> toMap() => {
         'studentName': studentName,
@@ -106,6 +499,10 @@ class StudentRiskProfile {
         if (gradeAverage != null) 'gradeAverage': gradeAverage,
         'hasGrades': hasGrades,
         'patterns': patterns.map((p) => p.toMap()).toList(),
+        'factorScores': factorScores.map((s) => s.toMap()).toList(),
+        if (standing != null) 'standing': standing,
+        'failingWeightShare': failingWeightShare,
+        if (assessment != null) 'assessment': assessment!.toMap(),
       };
 
   factory StudentRiskProfile.fromMap(Map<String, dynamic> map) {
@@ -132,6 +529,20 @@ class StudentRiskProfile {
               .map((e) => AbsencePattern.fromMap(Map<String, dynamic>.from(e)))
               .toList() ??
           const [],
+      factorScores: (map['factorScores'] as List?)
+              ?.whereType<Map>()
+              .map(
+                (e) => AtRiskFactorScore.fromMap(Map<String, dynamic>.from(e)),
+              )
+              .toList() ??
+          const [],
+      standing: (map['standing'] as num?)?.toDouble(),
+      failingWeightShare: (map['failingWeightShare'] as num?)?.toDouble() ?? 0,
+      assessment: map['assessment'] is Map
+          ? AtRiskAssessment.fromMap(
+              Map<String, dynamic>.from(map['assessment'] as Map),
+            )
+          : null,
     );
   }
 }
@@ -179,9 +590,11 @@ class TeacherClassInsight {
       };
 }
 
-/// Shared rule constants. ML scoring is out of scope for Phase F.
+/// Shared default cutoffs. Live scoring uses [AtRiskPolicy] so admins can
+/// raise or lower each factor without a release.
 abstract final class AttendanceIntelligenceThresholds {
-  static const lowGradeThreshold = 50.0;
+  static const lowGradeThreshold = 75.0;
+  static const attendancePresentThreshold = 85.0;
   static const highAbsenceRate = 0.15;
   static const consecutiveAbsenceThreshold = 3;
   static const frequentLateRate = 0.25;

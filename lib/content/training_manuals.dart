@@ -85,8 +85,10 @@ abstract final class TrainingManuals {
           body:
               'Teachers enter marks in Markbook. Academic analytics reads those '
               'same rows plus the live attendance register. A student is '
-              'at-risk only when low marks combine with high absence — there '
-              'is no machine-learning score.\n\n'
+              'at-risk from weighted grades (below 75%), attendance, '
+              'participation, and behaviour. Admins can add extra factors and '
+              'score them when they evaluate a student. There is no '
+              'machine-learning score.\n\n'
               'Reports → Academic / Attendance / Grade analytics workbook '
               'exports the same stores as CSV or Excel. Do not keep a second '
               'grade spreadsheet.\n\n'

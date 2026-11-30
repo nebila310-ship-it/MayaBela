@@ -182,7 +182,8 @@ class QaMonitorService extends ChangeNotifier {
           (row) =>
               row.level == RiskLevel.atRisk ||
               row.level == RiskLevel.academicWatch ||
-              row.level == RiskLevel.attendanceWatch,
+              row.level == RiskLevel.attendanceWatch ||
+              row.level == RiskLevel.supportWatch,
         )
         .toList();
   }

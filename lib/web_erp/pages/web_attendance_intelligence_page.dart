@@ -6,9 +6,10 @@ import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
-import 'package:mayabela/widgets/student_photo_avatar.dart';
+import 'package:mayabela/web_erp/widgets/at_risk_policy_panel.dart';
+import 'package:mayabela/web_erp/widgets/at_risk_student_card.dart';
 
-/// Staff desk: absence patterns, grades vs attendance, rule-based at-risk.
+/// Staff desk: absence patterns, weighted at-risk, admin evaluate / assess.
 class WebAttendanceIntelligencePage extends StatefulWidget {
   const WebAttendanceIntelligencePage({super.key, this.onNavigate});
 
@@ -27,6 +28,7 @@ class _WebAttendanceIntelligencePageState
   String? _className;
 
   bool get _canView => ModuleAccess.canView('at_risk');
+  bool get _canManage => ModuleAccess.canManage('at_risk');
 
   List<String> get _classes {
     final names = <String>{};
@@ -43,6 +45,7 @@ class _WebAttendanceIntelligencePageState
   void initState() {
     super.initState();
     _tabs = TabController(length: 4, vsync: this);
+    _intel.ensureLoaded();
   }
 
   @override
@@ -57,110 +60,130 @@ class _WebAttendanceIntelligencePageState
     if (!_canView) {
       return const Center(child: Text('You do not have access to at-risk flags.'));
     }
-    final profiles = _intel.profiles(className: _className);
-    final atRisk = profiles.where((p) => p.isAtRisk).toList();
-    final patterned = profiles.where((p) => p.patterns.isNotEmpty).toList();
-    final insights = _intel.teacherInsights(className: _className);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            narrow ? 12 : 20,
-            narrow ? 12 : 20,
-            narrow ? 12 : 20,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Attendance intelligence',
-                style: WebErpTheme.sectionTitle(context),
+    return ListenableBuilder(
+      listenable: _intel,
+      builder: (context, _) {
+        final policy = _intel.policy;
+        final gradeCut = policy.factor(AtRiskFactorIds.grade)?.threshold ??
+            AttendanceIntelligenceThresholds.lowGradeThreshold;
+        final profiles = _intel.profiles(className: _className);
+        final atRisk = profiles.where((p) => p.isAtRisk).toList();
+        final patterned = profiles.where((p) => p.patterns.isNotEmpty).toList();
+        final insights = _intel.teacherInsights(className: _className);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                narrow ? 12 : 20,
+                narrow ? 12 : 20,
+                narrow ? 12 : 20,
+                0,
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Rules first: a student is at-risk when low marks '
-                '(below ${AttendanceIntelligenceThresholds.lowGradeThreshold.toStringAsFixed(0)}%) '
-                'combine with high absence '
-                '(${(AttendanceIntelligenceThresholds.highAbsenceRate * 100).round()}%+ '
-                'or ${AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold}+ consecutive days). '
-                'This reads the existing attendance register and markbook — it does not enter grades. '
-                'Predictive / ML scoring comes later.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 220,
-                    child: DropdownButtonFormField<String?>(
-                      key: ValueKey('ai-class-$_className'),
-                      initialValue: _className,
-                      decoration: const InputDecoration(
-                        labelText: 'Class',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
-                      items: [
-                        const DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text('All classes'),
+                  Text(
+                    'Attendance intelligence',
+                    style: WebErpTheme.sectionTitle(context),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Weighted flags: grades (below ${gradeCut.toStringAsFixed(0)}%), '
+                    'attendance, participation, and behaviour. Expand a student to '
+                    'see each factor and to evaluate. This reads the live register '
+                    'and markbook — it does not enter grades. Predictive / ML scoring '
+                    'comes later.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                        for (final name in _classes)
-                          DropdownMenuItem(value: name, child: Text(name)),
-                      ],
-                      onChanged: (v) => setState(() => _className = v),
-                    ),
                   ),
-                  TextButton(
-                    onPressed: () => widget.onNavigate?.call('attendance'),
-                    child: const Text('Daily attendance'),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 220,
+                        child: DropdownButtonFormField<String?>(
+                          key: ValueKey('ai-class-$_className'),
+                          initialValue: _className,
+                          decoration: const InputDecoration(
+                            labelText: 'Class',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('All classes'),
+                            ),
+                            for (final name in _classes)
+                              DropdownMenuItem(value: name, child: Text(name)),
+                          ],
+                          onChanged: (v) => setState(() => _className = v),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => widget.onNavigate?.call('attendance'),
+                        child: const Text('Daily attendance'),
+                      ),
+                      TextButton(
+                        onPressed: () => widget.onNavigate?.call('grades'),
+                        child: const Text('Grade overview'),
+                      ),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: () => widget.onNavigate?.call('grades'),
-                    child: const Text('Grade overview'),
+                  const SizedBox(height: 12),
+                  TabBar(
+                    controller: _tabs,
+                    isScrollable: true,
+                    tabs: [
+                      Tab(text: 'At-risk (${atRisk.length})'),
+                      Tab(text: 'Patterns (${patterned.length})'),
+                      Tab(text: 'Attendance vs grades'),
+                      Tab(text: 'Teacher insights (${insights.length})'),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              TabBar(
+            ),
+            Expanded(
+              child: TabBarView(
                 controller: _tabs,
-                isScrollable: true,
-                tabs: [
-                  Tab(text: 'At-risk (${atRisk.length})'),
-                  Tab(text: 'Patterns (${patterned.length})'),
-                  Tab(text: 'Attendance vs grades'),
-                  Tab(text: 'Teacher insights (${insights.length})'),
+                children: [
+                  _list(
+                    atRisk,
+                    empty:
+                        'No students currently meet the weighted at-risk rule.',
+                    showPolicy: true,
+                  ),
+                  _list(
+                    patterned,
+                    empty:
+                        'No absence patterns detected yet. Take attendance for a few days.',
+                  ),
+                  _compareTab(profiles),
+                  _insightsTab(insights),
                 ],
               ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: TabBarView(
-            controller: _tabs,
-            children: [
-              _list(atRisk, empty: 'No students currently meet the low-grades + high-absence rule.'),
-              _list(patterned, empty: 'No absence patterns detected yet. Take attendance for a few days.'),
-              _compareTab(profiles),
-              _insightsTab(insights),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _list(List<StudentRiskProfile> items, {required String empty}) {
+  Widget _list(
+    List<StudentRiskProfile> items, {
+    required String empty,
+    bool showPolicy = false,
+  }) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (showPolicy) AtRiskPolicyPanel(canManage: _canManage),
         if (items.isEmpty)
           Container(
             width: double.infinity,
@@ -169,33 +192,13 @@ class _WebAttendanceIntelligencePageState
             child: Text(empty),
           )
         else
-          for (final p in items) _profileCard(p),
+          for (final p in items)
+            AtRiskStudentCard(
+              key: ValueKey('risk-${p.className}-${p.studentName}'),
+              profile: p,
+              canAssess: _canManage,
+            ),
       ],
-    );
-  }
-
-  Widget _profileCard(StudentRiskProfile p) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: DecoratedBox(
-        decoration: WebErpTheme.cardDecoration(context),
-        child: ListTile(
-          leading: StudentPhotoAvatar(
-            studentId: p.studentId,
-            name: p.studentName,
-            radius: 20,
-          ),
-          title: Text(p.studentName),
-          subtitle: Text(
-            '${p.className} · ${_levelLabel(p.level)}\n'
-            'Attendance ${(p.attendanceRate * 100).round()}% · '
-            'absent ${p.absent}/${p.sessions}'
-            '${p.hasGrades ? ' · marks ${p.gradeAverage!.toStringAsFixed(0)}%' : ' · no marks yet'}'
-            '${p.patterns.isEmpty ? '' : '\n${p.patterns.map((x) => x.label).join(' · ')}'}',
-          ),
-          isThreeLine: true,
-        ),
-      ),
     );
   }
 
@@ -207,7 +210,8 @@ class _WebAttendanceIntelligencePageState
       children: [
         Text(
           'Each row is one student: absence rate from the live register, '
-          'average from the Phase B markbook. Nothing here writes a score.',
+          'average from the Phase B markbook, plus the weighted standing. '
+          'Nothing here writes a score.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -222,24 +226,10 @@ class _WebAttendanceIntelligencePageState
           )
         else
           for (final p in both)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: DecoratedBox(
-                decoration: WebErpTheme.cardDecoration(context),
-                child: ListTile(
-                  dense: true,
-                  leading: StudentPhotoAvatar(
-                    studentId: p.studentId,
-                    name: p.studentName,
-                    radius: 16,
-                  ),
-                  title: Text(p.studentName),
-                  subtitle: Text(
-                    '${p.className} · absence ${(p.absenceRate * 100).round()}% · '
-                    'marks ${p.gradeAverage!.toStringAsFixed(0)}% · ${_levelLabel(p.level)}',
-                  ),
-                ),
-              ),
+            AtRiskStudentCard(
+              key: ValueKey('cmp-${p.className}-${p.studentName}'),
+              profile: p,
+              canAssess: _canManage,
             ),
       ],
     );
@@ -250,8 +240,8 @@ class _WebAttendanceIntelligencePageState
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'Class-level picture from the same attendance and markbook rows. '
-          'Use this for academic check-ins, not HR or payroll.',
+          'Class-level picture from the same attendance, markbook, participation, '
+          'and behaviour rows. Use this for academic check-ins, not HR or payroll.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -284,11 +274,4 @@ class _WebAttendanceIntelligencePageState
       ],
     );
   }
-
-  static String _levelLabel(RiskLevel level) => switch (level) {
-        RiskLevel.atRisk => 'At-risk (low marks + high absence)',
-        RiskLevel.attendanceWatch => 'Attendance watch',
-        RiskLevel.academicWatch => 'Academic watch',
-        RiskLevel.clear => 'Clear',
-      };
 }
