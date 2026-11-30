@@ -328,6 +328,7 @@ abstract final class ModuleAccess {
     StaffRoles.vicePresident,
     StaffRoles.qualityAssurance,
     StaffRoles.sectionDirector,
+    StaffRoles.departmentHead,
     StaffRoles.studentAffairs,
     StaffRoles.registrar,
     StaffRoles.accountant,
@@ -351,7 +352,7 @@ abstract final class ModuleAccess {
   /// modules allocated to it here (owner / Full Access see everything).
   ///
   /// 1 AI assistant → everyone (staff chrome). 2 Examinations → VP + Section
-  /// Director. 3 Academic management → VP + SD. 4 Students → Registrar
+  /// Director. 3 Academic management → VP + SD + Department Head. 4 Students → Registrar
   /// (enroll) + SD (assign), VP + Student Affairs read-only. 5 Transfers →
   /// SD requests, VP approves. 6 HR & admin directory → VP + HR.
   /// 7 Classroom teachers → VP + HR + SD. 8 Finance → Finance Manager + VP.
@@ -378,9 +379,14 @@ abstract final class ModuleAccess {
       visibleTo: {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
+        StaffRoles.departmentHead,
         ..._executiveOversight,
       },
-      manageBy: {StaffRoles.vicePresident, StaffRoles.sectionDirector},
+      manageBy: {
+        StaffRoles.vicePresident,
+        StaffRoles.sectionDirector,
+        StaffRoles.departmentHead,
+      },
     ),
     'students': ModuleRoleAllocation(
       visibleTo: {

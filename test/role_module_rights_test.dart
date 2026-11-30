@@ -256,6 +256,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Staff roles'), findsOneWidget);
+      expect(find.text('Lesson plan workflow'), findsOneWidget);
+      expect(find.text('Reviewer'), findsOneWidget);
+      expect(find.text('Approver'), findsOneWidget);
       expect(find.text('All edit'), findsOneWidget);
       expect(find.text('Read'), findsWidgets);
       expect(find.text('Edit'), findsWidgets);

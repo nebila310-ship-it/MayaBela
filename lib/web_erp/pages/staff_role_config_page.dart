@@ -8,6 +8,7 @@ import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_dashboard_modules.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_workflow_config_card.dart';
 import 'package:mayabela/widgets/staff_roles_dialog.dart';
 
 /// School-owner screen: grant none / read / edit on every ERP module and
@@ -231,13 +232,24 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
     await _bootstrap();
   }
 
+  bool get _isSchoolOwner =>
+      AuthService.currentUser?.roleKey == AuthService.roleAdmin;
+
   @override
   Widget build(BuildContext context) {
-    if (AuthService.currentUser?.roleKey != AuthService.roleAdmin) {
+    final canWorkflow =
+        SchoolRoleCatalogService.instance.currentUserCanConfigureLessonPlanWorkflow;
+    if (!_isSchoolOwner && !canWorkflow) {
       return const Center(child: Text('Only the school owner can configure roles.'));
     }
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
+    }
+    if (!_isSchoolOwner) {
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: LessonPlanWorkflowConfigCard(),
+      );
     }
 
     final selected = _selected;
@@ -247,22 +259,31 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
 
     return Padding(
       padding: EdgeInsets.all(narrow ? 12 : 20),
-      child: narrow
-          ? ListView(
-              children: [
-                SizedBox(height: 280, child: roleList),
-                const SizedBox(height: 12),
-                SizedBox(height: 720, child: modulesPane),
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 280, child: roleList),
-                const SizedBox(width: 16),
-                Expanded(child: modulesPane),
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const LessonPlanWorkflowConfigCard(),
+          const SizedBox(height: 12),
+          Expanded(
+            child: narrow
+                ? ListView(
+                    children: [
+                      SizedBox(height: 280, child: roleList),
+                      const SizedBox(height: 12),
+                      SizedBox(height: 720, child: modulesPane),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 280, child: roleList),
+                      const SizedBox(width: 16),
+                      Expanded(child: modulesPane),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 

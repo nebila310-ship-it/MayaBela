@@ -34,6 +34,7 @@ void main() {
         containsAll({
           StaffRoles.fullAccess,
           StaffRoles.vicePresident,
+          StaffRoles.departmentHead,
           StaffRoles.sectionDirector,
           StaffRoles.studentAffairs,
           StaffRoles.registrar,
