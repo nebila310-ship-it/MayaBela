@@ -296,6 +296,85 @@ class SchoolRoleCatalogService {
     return cloudErr;
   }
 
+  /// Default first gate: Department Head reviews the teacher's exam paper.
+  static const defaultExamPaperReviewerRoleKey = StaffRoles.departmentHead;
+
+  /// Default second gate: Vice Principal signs it ready for print.
+  static const defaultExamPaperApproverRoleKey = StaffRoles.vicePresident;
+
+  String examPaperReviewerRoleKey({String? schoolId}) {
+    return _workflowRole(
+      schoolId: schoolId,
+      stored: _catalogFor(schoolId)?.examPaperReviewerRoleKey,
+      fallback: defaultExamPaperReviewerRoleKey,
+    );
+  }
+
+  String examPaperApproverRoleKey({String? schoolId}) {
+    return _workflowRole(
+      schoolId: schoolId,
+      stored: _catalogFor(schoolId)?.examPaperApproverRoleKey,
+      fallback: defaultExamPaperApproverRoleKey,
+    );
+  }
+
+  String examPaperReviewerLabel({String? schoolId}) =>
+      _workflowRoleLabel(examPaperReviewerRoleKey(schoolId: schoolId), schoolId);
+
+  String examPaperApproverLabel({String? schoolId}) =>
+      _workflowRoleLabel(examPaperApproverRoleKey(schoolId: schoolId), schoolId);
+
+  List<StaffRole> examPaperWorkflowRoleChoices({String? schoolId}) =>
+      lessonPlanWorkflowRoleChoices(schoolId: schoolId);
+
+  bool get currentUserCanConfigureExamPaperWorkflow =>
+      currentUserCanConfigureLessonPlanWorkflow;
+
+  bool currentUserCanReviewExamPapers({String? schoolId}) =>
+      _currentUserHoldsWorkflowRole(
+        examPaperReviewerRoleKey(schoolId: schoolId),
+      );
+
+  bool currentUserCanApproveExamPapers({String? schoolId}) =>
+      _currentUserHoldsWorkflowRole(
+        examPaperApproverRoleKey(schoolId: schoolId),
+      );
+
+  bool currentUserOnExamPaperWorkflow({String? schoolId}) =>
+      currentUserCanReviewExamPapers(schoolId: schoolId) ||
+      currentUserCanApproveExamPapers(schoolId: schoolId);
+
+  Future<String?> setExamPaperWorkflow({
+    required String reviewerRoleKey,
+    required String approverRoleKey,
+    String? schoolId,
+  }) async {
+    if (!currentUserCanConfigureExamPaperWorkflow) return 'not_allowed';
+    final sid = (schoolId ?? _activeSchoolId ?? '').trim();
+    if (sid.isEmpty) return 'no_school';
+    final reviewer = _canonicalWorkflowRole(reviewerRoleKey, schoolId: sid);
+    final approver = _canonicalWorkflowRole(approverRoleKey, schoolId: sid);
+    if (reviewer == null || approver == null) return 'unknown_role';
+
+    await ensureLoaded(sid);
+    final catalog = _bySchool.putIfAbsent(sid, _SchoolRoleCatalog.new);
+    catalog.examPaperReviewerRoleKey = reviewer;
+    catalog.examPaperApproverRoleKey = approver;
+    final cloudErr = await _persist(sid, catalog);
+    await SchoolAuditLogService.instance.log(
+      action: 'exam_paper_workflow_updated',
+      schoolId: sid,
+      entityType: 'staff_role',
+      entityId: sid,
+      detail: 'Exam paper reviewer=$reviewer approver=$approver',
+      after: {
+        'examPaperReviewerRoleKey': reviewer,
+        'examPaperApproverRoleKey': approver,
+      },
+    );
+    return cloudErr;
+  }
+
   _SchoolRoleCatalog? _catalogFor(String? schoolId) {
     final sid = (schoolId ?? _activeSchoolId ?? '').trim();
     if (sid.isEmpty) return null;
@@ -948,6 +1027,23 @@ class SchoolRoleCatalogService {
   }
 
   @visibleForTesting
+  void seedExamPaperWorkflowForTests({
+    required String schoolId,
+    required String reviewerRoleKey,
+    required String approverRoleKey,
+  }) {
+    final sid = schoolId.trim();
+    if (sid.isEmpty) return;
+    final catalog = _bySchool.putIfAbsent(sid, _SchoolRoleCatalog.new);
+    catalog.examPaperReviewerRoleKey =
+        _canonicalWorkflowRole(reviewerRoleKey, schoolId: sid) ??
+        reviewerRoleKey.trim().toLowerCase();
+    catalog.examPaperApproverRoleKey =
+        _canonicalWorkflowRole(approverRoleKey, schoolId: sid) ??
+        approverRoleKey.trim().toLowerCase();
+  }
+
+  @visibleForTesting
   void seedModuleRightsForTests({
     required String schoolId,
     required String roleKey,
@@ -976,6 +1072,8 @@ class _SchoolRoleCatalog {
     List<String>? rolePermissionDelegates,
     this.lessonPlanReviewerRoleKey,
     this.lessonPlanApproverRoleKey,
+    this.examPaperReviewerRoleKey,
+    this.examPaperApproverRoleKey,
   }) : overrides = overrides ?? {},
        labelOverrides = labelOverrides ?? {},
        customRoles = customRoles ?? [],
@@ -995,6 +1093,8 @@ class _SchoolRoleCatalog {
 
   String? lessonPlanReviewerRoleKey;
   String? lessonPlanApproverRoleKey;
+  String? examPaperReviewerRoleKey;
+  String? examPaperApproverRoleKey;
 
   Map<String, dynamic> toJson() => {
     'overrides': {
@@ -1024,6 +1124,12 @@ class _SchoolRoleCatalog {
     if (lessonPlanApproverRoleKey != null &&
         lessonPlanApproverRoleKey!.trim().isNotEmpty)
       'lessonPlanApproverRoleKey': lessonPlanApproverRoleKey,
+    if (examPaperReviewerRoleKey != null &&
+        examPaperReviewerRoleKey!.trim().isNotEmpty)
+      'examPaperReviewerRoleKey': examPaperReviewerRoleKey,
+    if (examPaperApproverRoleKey != null &&
+        examPaperApproverRoleKey!.trim().isNotEmpty)
+      'examPaperApproverRoleKey': examPaperApproverRoleKey,
   };
 
   factory _SchoolRoleCatalog.fromJson(Map<String, dynamic> json) {
@@ -1109,6 +1215,10 @@ class _SchoolRoleCatalog {
           (json['lessonPlanReviewerRoleKey'] as String?)?.trim(),
       lessonPlanApproverRoleKey:
           (json['lessonPlanApproverRoleKey'] as String?)?.trim(),
+      examPaperReviewerRoleKey:
+          (json['examPaperReviewerRoleKey'] as String?)?.trim(),
+      examPaperApproverRoleKey:
+          (json['examPaperApproverRoleKey'] as String?)?.trim(),
     );
   }
 }

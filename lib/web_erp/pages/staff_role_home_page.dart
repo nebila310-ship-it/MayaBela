@@ -361,7 +361,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
         color: const Color(0xFF4527A0),
         value: '$pending',
         label: 'Internal approvals waiting',
-        sub: 'Lesson plans and grades',
+        sub: 'Lesson plans, draft exams, and grades',
       ));
     }
 
@@ -632,7 +632,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
     add(
       'approvals',
       Icons.verified_outlined,
-      'Lesson plans and grades waiting for approval',
+      'Lesson plans, draft exams, and grades waiting for approval',
       DashboardBadgeService.instance.countFor('approvals'),
     );
     add(

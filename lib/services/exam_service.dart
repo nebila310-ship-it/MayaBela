@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:mayabela/models/announcement.dart';
+import 'package:mayabela/models/app_notification.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/models/markbook.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/markbook_service.dart';
+import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/persistence/exam_persistence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
@@ -87,9 +90,21 @@ class ExamService extends ChangeNotifier {
   bool canViewPaper(ExamPaper paper, [String? schoolId]) {
     final sid = (schoolId ?? _schoolId).toUpperCase();
     if (sid.isNotEmpty && paper.schoolId != sid) return false;
+    if (_isPublicReader) return false;
     if (isExamOffice) return true;
     if (ownedByCurrentUser(paper.createdBy)) return true;
-    return paper.inSchoolVault && _canUseTeacherVault;
+    if (paper.inSchoolVault && _canUseTeacherVault) return true;
+    if (paper.isInApprovalQueue || paper.isApproved) {
+      return SchoolRoleCatalogService.instance.currentUserOnExamPaperWorkflow(
+        schoolId: paper.schoolId,
+      );
+    }
+    return false;
+  }
+
+  bool get _isPublicReader {
+    final role = AuthService.currentUser?.roleKey;
+    return role == AuthService.roleStudent || role == AuthService.roleParent;
   }
 
   bool canEditPaper(ExamPaper paper) =>
@@ -171,6 +186,9 @@ class ExamService extends ChangeNotifier {
   }
 
   List<ExamPaper> openPapersForClass(String className, {String? schoolId}) {
+    if (AuthService.currentUser?.roleKey == AuthService.roleParent) {
+      return const [];
+    }
     final now = DateTime.now();
     return papersForSchool(schoolId)
         .where(
@@ -426,10 +444,264 @@ class ExamService extends ChangeNotifier {
   Future<ExamPaper?> setPaperStatus(String id, ExamPaperStatus status) async {
     final paper = paperById(id);
     if (paper == null) return null;
+    if (status == ExamPaperStatus.published && !paper.isApproved) {
+      throw StateError(
+        'Approve this draft exam before publishing it for a sitting. '
+        'Parents never see the paper.',
+      );
+    }
     paper.status = status;
     paper.updatedAt = DateTime.now();
     await _persist();
     return paper;
+  }
+
+  /// Queue a prepared paper for the selected reviewer. Parents never see it.
+  Future<ExamPaper?> submitPaperForReview(String id) async {
+    final paper = paperById(id);
+    if (paper == null) return null;
+    if (!canEditPaper(paper)) {
+      throw StateError('not_author');
+    }
+    if (!paper.hasContent) {
+      throw StateError('empty_paper');
+    }
+    paper.status = ExamPaperStatus.draft;
+    paper.reviewStatus = ExamPaperReviewStatus.pending;
+    paper.updatedAt = DateTime.now();
+    await _persist();
+    _notifyExamSubmitted(paper);
+    return paper;
+  }
+
+  Future<ExamPaper?> withdrawPaperFromReview(String id) async {
+    final paper = paperById(id);
+    if (paper == null) return null;
+    if (!canEditPaper(paper)) {
+      throw StateError('not_author');
+    }
+    paper.status = ExamPaperStatus.draft;
+    if (paper.reviewStatus != ExamPaperReviewStatus.approved) {
+      paper.reviewStatus = ExamPaperReviewStatus.none;
+    }
+    paper.updatedAt = DateTime.now();
+    await _persist();
+    return paper;
+  }
+
+  Future<ExamPaperReview> reviewPaper({
+    required String paperId,
+    required ExamPaperReviewDecision decision,
+    String notes = '',
+  }) async {
+    final paper = paperById(paperId);
+    if (paper == null) {
+      throw StateError('not_found');
+    }
+    final catalog = SchoolRoleCatalogService.instance;
+    _assertExamDecisionAllowed(paper, decision, catalog);
+    final user = AuthService.currentUser;
+    final review = ExamPaperReview(
+      id: _allocateId('XR', paper.reviews.map((r) => r.id)),
+      schoolId: paper.schoolId,
+      paperId: paper.id,
+      decision: decision,
+      reviewerUsername: user?.username ?? '',
+      reviewerRole: user?.staffRoles.isNotEmpty == true
+          ? user!.staffRoles.first
+          : user?.roleKey,
+      notes: notes.trim(),
+      createdAt: DateTime.now(),
+    );
+    paper.reviews = [...paper.reviews, review];
+    paper.reviewStatus = switch (decision) {
+      ExamPaperReviewDecision.reviewed => ExamPaperReviewStatus.reviewed,
+      ExamPaperReviewDecision.approved => ExamPaperReviewStatus.approved,
+      ExamPaperReviewDecision.changesRequested =>
+        ExamPaperReviewStatus.changesRequested,
+    };
+    paper.status = ExamPaperStatus.draft;
+    paper.updatedAt = DateTime.now();
+    await _persist();
+    _notifyTeacherOfExamReview(paper, review);
+    if (decision == ExamPaperReviewDecision.reviewed) {
+      _notifyExamApprover(paper);
+    }
+    return review;
+  }
+
+  void _assertExamDecisionAllowed(
+    ExamPaper paper,
+    ExamPaperReviewDecision decision,
+    SchoolRoleCatalogService catalog,
+  ) {
+    switch (decision) {
+      case ExamPaperReviewDecision.reviewed:
+        if (!paper.isAwaitingReview) {
+          throw StateError('not_pending');
+        }
+        if (!catalog.currentUserCanReviewExamPapers(schoolId: paper.schoolId)) {
+          throw StateError('not_reviewer');
+        }
+      case ExamPaperReviewDecision.approved:
+        if (!catalog.currentUserCanApproveExamPapers(schoolId: paper.schoolId)) {
+          throw StateError('not_approver');
+        }
+        if (paper.isAwaitingApproval) return;
+        if (!paper.isAwaitingReview) {
+          throw StateError('not_awaiting_approval');
+        }
+        final owner = AuthService.currentUser?.roleKey == AuthService.roleAdmin;
+        final sameRole = catalog.examPaperReviewerRoleKey(
+              schoolId: paper.schoolId,
+            ) ==
+            catalog.examPaperApproverRoleKey(schoolId: paper.schoolId);
+        if (!owner && !sameRole) {
+          throw StateError('needs_review_first');
+        }
+      case ExamPaperReviewDecision.changesRequested:
+        if (paper.isAwaitingReview) {
+          if (!catalog.currentUserCanReviewExamPapers(
+            schoolId: paper.schoolId,
+          )) {
+            throw StateError('not_reviewer');
+          }
+          return;
+        }
+        if (paper.isAwaitingApproval) {
+          if (!catalog.currentUserCanApproveExamPapers(
+            schoolId: paper.schoolId,
+          )) {
+            throw StateError('not_approver');
+          }
+          return;
+        }
+        throw StateError('not_in_queue');
+    }
+  }
+
+  int awaitingExamReviewCount([String? schoolId]) => papersForSchool(schoolId)
+      .where((p) => p.isAwaitingReview)
+      .length;
+
+  int awaitingExamApprovalCount([String? schoolId]) => papersForSchool(schoolId)
+      .where((p) => p.isAwaitingApproval)
+      .length;
+
+  int pendingExamReviewCount([String? schoolId]) =>
+      awaitingExamReviewCount(schoolId) + awaitingExamApprovalCount(schoolId);
+
+  List<ExamPaper> papersVisibleToCurrentUser([String? schoolId]) =>
+      papersForSchool(schoolId).where(canViewPaper).toList();
+
+  List<ExamPaperDraftGroup> draftGroups([String? schoolId]) {
+    final papers = papersVisibleToCurrentUser(schoolId)
+        .where((p) => p.status != ExamPaperStatus.closed)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final buckets = <String, List<ExamPaper>>{};
+    for (final paper in papers) {
+      final key = '${paper.className}\u0001${paper.subject}';
+      buckets.putIfAbsent(key, () => []).add(paper);
+    }
+    final groups = [
+      for (final entry in buckets.entries)
+        ExamPaperDraftGroup(
+          className: entry.value.first.className,
+          subject: entry.value.first.subject,
+          papers: entry.value,
+        ),
+    ];
+    groups.sort((a, b) {
+      final byClass = a.className.compareTo(b.className);
+      if (byClass != 0) return byClass;
+      return a.subject.compareTo(b.subject);
+    });
+    return groups;
+  }
+
+  List<ExamPaperReview> reviewsForSchool([String? schoolId]) {
+    final out = <ExamPaperReview>[];
+    for (final paper in papersForSchool(schoolId)) {
+      out.addAll(paper.reviews);
+    }
+    out.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return out;
+  }
+
+  void _notifyExamSubmitted(ExamPaper paper) {
+    final fromRole =
+        AuthService.currentUser?.roleKey ?? AuthService.roleTeacher;
+    final fullName = AuthService.currentUser?.fullName?.trim() ?? '';
+    final fromName = fullName.isNotEmpty
+        ? fullName
+        : AuthService.displayNameForRole(fromRole);
+    final reviewer =
+        SchoolRoleCatalogService.instance.examPaperReviewerRoleKey(
+      schoolId: paper.schoolId,
+    );
+    NotificationService.instance.push(
+      title: 'Draft exam ready for review',
+      body: '${paper.title} for ${paper.className} · ${paper.subject} '
+          'is waiting for review. Parents do not see it.',
+      type: NotificationType.general,
+      fromRole: fromRole,
+      fromName: fromName,
+      recipientRole: AuthService.roleTeacher,
+      recipientStaffRole: reviewer,
+      targetClassName: paper.className,
+      showOnMessagesBadge: false,
+    );
+  }
+
+  void _notifyTeacherOfExamReview(ExamPaper paper, ExamPaperReview review) {
+    final teacher = (paper.createdBy ?? '').trim();
+    if (teacher.isEmpty) return;
+    final title = switch (review.decision) {
+      ExamPaperReviewDecision.approved => 'Draft exam approved',
+      ExamPaperReviewDecision.reviewed =>
+        'Draft exam reviewed — waiting for approval',
+      ExamPaperReviewDecision.changesRequested => 'Draft exam needs changes',
+    };
+    final body = switch (review.decision) {
+      ExamPaperReviewDecision.approved =>
+        '${paper.title} is approved and ready for print. Parents do not see it.',
+      ExamPaperReviewDecision.reviewed =>
+        '${paper.title} was reviewed and is waiting for approval.',
+      ExamPaperReviewDecision.changesRequested =>
+        '${paper.title} needs changes'
+            '${review.notes.isEmpty ? '.' : ': ${review.notes}'}',
+    };
+    NotificationService.instance.push(
+      title: title,
+      body: body,
+      type: NotificationType.general,
+      fromRole: AuthService.roleAdmin,
+      fromName: AuthService.currentUser?.fullName ?? 'Academic leadership',
+      recipientRole: AuthService.roleTeacher,
+      recipientUsername: teacher,
+      targetClassName: paper.className,
+      showOnMessagesBadge: false,
+    );
+  }
+
+  void _notifyExamApprover(ExamPaper paper) {
+    final approver =
+        SchoolRoleCatalogService.instance.examPaperApproverRoleKey(
+      schoolId: paper.schoolId,
+    );
+    NotificationService.instance.push(
+      title: 'Draft exam ready for approval',
+      body: '${paper.title} for ${paper.className} · ${paper.subject} '
+          'was reviewed and is waiting for approval. Parents do not see it.',
+      type: NotificationType.general,
+      fromRole: AuthService.currentUser?.roleKey ?? AuthService.roleAdmin,
+      fromName: AuthService.currentUser?.fullName ?? 'Academic leadership',
+      recipientRole: AuthService.roleTeacher,
+      recipientStaffRole: approver,
+      targetClassName: paper.className,
+      showOnMessagesBadge: false,
+    );
   }
 
   /// Copies questions, kind, sitting, and files into a new draft. Not a new product.
@@ -535,13 +807,13 @@ class ExamService extends ChangeNotifier {
       );
     }
     final now = DateTime.now();
-    final questions = paper == null ? const <ExamQuestion>[] : questionsOnPaper(paper);
+    final questions = questionsOnPaper(paper);
     final attempt = ExamAttempt(
       id: _allocateId('AT', _attempts.map((a) => a.id)),
       paperId: paperId,
-      schoolId: (schoolId ?? paper?.schoolId ?? _schoolId).toUpperCase(),
+      schoolId: (schoolId ?? paper.schoolId).toUpperCase(),
       studentName: studentName.trim(),
-      className: (className ?? paper?.className ?? '').trim(),
+      className: (className ?? paper.className).trim(),
       studentId: studentId ??
           StudentRegistryService.instance.lookupByName(studentName)?.studentId,
       answers: [
@@ -852,6 +1124,32 @@ class ExamService extends ChangeNotifier {
       isTaken: (id) => existing.contains(id),
     );
   }
+}
+
+/// Draft exams for one class + subject, shown as a tile on the exam desk.
+class ExamPaperDraftGroup {
+  const ExamPaperDraftGroup({
+    required this.className,
+    required this.subject,
+    required this.papers,
+  });
+
+  final String className;
+  final String subject;
+  final List<ExamPaper> papers;
+
+  int get waitingCount =>
+      papers.where((p) => p.isInApprovalQueue).length;
+
+  int get printReadyCount => papers.where((p) => p.isPrintReady).length;
+
+  int get draftCount => papers
+      .where(
+        (p) =>
+            p.reviewStatus == ExamPaperReviewStatus.none ||
+            p.reviewStatus == ExamPaperReviewStatus.changesRequested,
+      )
+      .length;
 }
 
 /// One question to create; used by [ExamService.createManyQuestions].

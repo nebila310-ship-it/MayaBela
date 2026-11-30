@@ -8,6 +8,7 @@ import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/dashboard_badge_service.dart';
+import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
@@ -45,6 +46,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     LessonPlanService.resetForTests();
     CurriculumService.resetForTests();
+    ExamService.resetForTests();
     NotificationService.instance.resetForTests();
     AuthService.currentUser = null;
     SchoolRoleCatalogService.instance.resetForTests();
@@ -137,6 +139,7 @@ void main() {
 
     expect(find.text('Lesson plans'), findsWidgets);
     expect(find.text('Grade approval'), findsOneWidget);
+    expect(find.text('Draft exams'), findsOneWidget);
     expect(find.text('Waiting for review (0)'), findsOneWidget);
     expect(find.text('Lesson plan workflow'), findsOneWidget);
     expect(find.text('Reviewed by'), findsWidgets);

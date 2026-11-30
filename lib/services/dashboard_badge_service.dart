@@ -3,6 +3,7 @@ import 'package:mayabela/models/app_notification.dart';
 import 'package:mayabela/models/notification_preference.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/enrollment_service.dart';
+import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
@@ -102,7 +103,8 @@ class DashboardBadgeService extends ChangeNotifier {
       return LessonPlanService.instance.pendingReviewCount(schoolId) +
           SchoolDataService.instance.pendingGradeApprovalCount(
             schoolId: schoolId,
-          );
+          ) +
+          ExamService.instance.pendingExamReviewCount(schoolId);
     }
 
     if (tileId == 'clinic_reports') {

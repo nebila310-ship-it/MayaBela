@@ -4,7 +4,9 @@ import 'package:mayabela/constants/school_subjects.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/models/markbook.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/exam_paper_print_service.dart';
 import 'package:mayabela/services/exam_service.dart';
+import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/markbook_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/school_data_service.dart';
@@ -13,6 +15,8 @@ import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
+import 'package:mayabela/web_erp/widgets/exam_draft_board.dart';
+import 'package:mayabela/web_erp/widgets/exam_paper_approval_desk.dart';
 import 'package:mayabela/widgets/course_attachment_picker.dart';
 import 'package:mayabela/widgets/student_photo_avatar.dart';
 
@@ -38,6 +42,8 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
   ExamKind? _kindFilter;
   bool _showHistory = false;
   String _vaultKind = 'all';
+  String? _draftClass;
+  String? _draftSubject;
 
   bool get _teacherScoped => AuthService.isClassroomTeacher;
   bool get _canManage =>
@@ -110,7 +116,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this);
+    _tabs = TabController(length: 5, vsync: this);
     _exams.ensureLoaded();
   }
 
@@ -146,15 +152,15 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                   const SizedBox(height: 4),
                   Text(
                     _teacherScoped
-                        ? 'Keep questions and papers in your own categorized '
-                            'list. Share a copy into the school vault so other '
-                            'teachers can open and reuse it. Scoring still writes '
-                            'the markbook; parents see numbers only after approval.'
-                        : 'Build questions, publish a paper onto a class, score '
-                            'short/essay answers, then push the percent into the '
-                            'weighted markbook (quiz, midterm, or final). The '
-                            'school vault holds papers teachers chose to share. '
-                            'Parents still see numbers only after grade approval.',
+                        ? 'Prepare a draft exam for each class and subject, then '
+                            'submit it for review. Approved papers are ready for '
+                            'print. Parents never see the paper. Scoring still '
+                            'writes the markbook; parents see numbers only after '
+                            'grade approval.'
+                        : 'Teachers prepare draft exams by class and subject. '
+                            'Selected offices review and approve them. Approved '
+                            'papers are ready for print or an online sitting. '
+                            'Parents never see the exam paper.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -166,6 +172,9 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                     tabs: [
                       Tab(
                         text: _teacherScoped ? 'My question bank' : 'Question bank',
+                      ),
+                      Tab(
+                        text: _teacherScoped ? 'My draft exams' : 'Draft exams',
                       ),
                       Tab(text: _teacherScoped ? 'My papers' : 'Papers'),
                       const Tab(text: 'School vault'),
@@ -184,6 +193,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                 controller: _tabs,
                 children: [
                   _bankTab(narrow),
+                  _draftExamsTab(narrow),
                   _papersTab(narrow),
                   _vaultTab(narrow),
                   _scoringTab(narrow),
@@ -302,6 +312,69 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
     );
   }
 
+  Widget _draftExamsTab(bool narrow) {
+    var groups = _exams.draftGroups(_schoolId);
+    if (_draftClass != null) {
+      groups = groups.where((g) => g.className == _draftClass).toList();
+    }
+    if (_draftSubject != null) {
+      groups = groups.where((g) => g.subject == _draftSubject).toList();
+    }
+    final papers = [
+      for (final group in groups) ...group.papers,
+    ];
+    final catalog = SchoolRoleCatalogService.instance;
+    return ListView(
+      padding: EdgeInsets.all(narrow ? 12 : 20),
+      children: [
+        Text(
+          'Reviewer: ${catalog.examPaperReviewerLabel(schoolId: _schoolId)}'
+          ' · Approver: ${catalog.examPaperApproverLabel(schoolId: _schoolId)}'
+          ' · Parents never see these papers.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+        const SizedBox(height: 12),
+        ExamDraftBoard(
+          groups: _exams.draftGroups(_schoolId),
+          onOpenGroup: (group) => setState(() {
+            _draftClass = group.className;
+            _draftSubject = group.subject;
+          }),
+        ),
+        if (_draftClass != null || _draftSubject != null) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => setState(() {
+              _draftClass = null;
+              _draftSubject = null;
+            }),
+            child: const Text('Show all classes and subjects'),
+          ),
+        ],
+        const SizedBox(height: 16),
+        if (_canManage)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: () => _editPaper(),
+              icon: const Icon(Icons.note_add_outlined),
+              label: const Text('New draft exam'),
+            ),
+          ),
+        const SizedBox(height: 12),
+        if (papers.isEmpty)
+          _emptyCard(
+            'No draft exams yet for this class and subject. Prepare one, then '
+            'submit it so the selected offices can approve it for print.',
+          )
+        else
+          for (final paper in papers) _paperTile(paper),
+      ],
+    );
+  }
+
   Widget _papersTab(bool narrow) {
     final now = DateTime.now();
     var papers = _teacherScoped
@@ -387,74 +460,10 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                 ? 'No closed or expired papers in the historical repository yet.'
                 : _teacherScoped
                     ? 'Compose a paper from your bank, file it in a category, and optionally share it to the school vault.'
-                    : 'Compose a paper from the bank, pick a class and markbook category, then publish.',
+                    : 'Compose a paper from the bank, pick a class and markbook category, then submit the draft for review.',
           )
         else
-          for (final paper in papers)
-            _card(
-              child: ExpansionTile(
-                title: Text(paper.title),
-                subtitle: Text(
-                  '${paper.className} · ${paper.subject} · '
-                  '${_categoryOrUnfiled(paper.category)} · '
-                  '${_accessLabel(paper.vaultAccess)} · '
-                  '${_kindLabel(paper.kind)} · ${_sittingLabel(paper.sittingMode)} · '
-                  '${_categoryLabel(paper.markbookCategoryId)} · '
-                  '${paper.questionIds.length} questions · ${_statusLabel(paper.status)}'
-                  '${_windowLabel(paper)}'
-                  '${paper.attachmentPaths.isEmpty ? '' : ' · ${paper.attachmentPaths.length} file(s)'}',
-                ),
-                children: [
-                  for (final question in _exams.questionsOnPaper(paper))
-                    _ExpandableQuestionCard(
-                      question: question,
-                      dense: true,
-                    ),
-                  if (paper.questionIds.isEmpty)
-                    const ListTile(
-                      dense: true,
-                      title: Text('No typed questions — this paper is a file only.'),
-                    ),
-                  if (_exams.canEditPaper(paper))
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                      child: Wrap(
-                        spacing: 4,
-                        children: [
-                          if (paper.status == ExamPaperStatus.draft)
-                            TextButton(
-                              onPressed: () => _exams.setPaperStatus(
-                                paper.id,
-                                ExamPaperStatus.published,
-                              ),
-                              child: const Text('Publish'),
-                            ),
-                          if (paper.status == ExamPaperStatus.published)
-                            TextButton(
-                              onPressed: () => _exams.setPaperStatus(
-                                paper.id,
-                                ExamPaperStatus.closed,
-                              ),
-                              child: const Text('Close'),
-                            ),
-                          TextButton(
-                            onPressed: () async {
-                              await _exams.duplicatePaper(paper.id);
-                              if (mounted) setState(() {});
-                            },
-                            child: const Text('Template'),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => _editPaper(paper),
-                            icon: const Icon(Icons.edit_outlined),
-                            label: const Text('Edit'),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          for (final paper in papers) _paperTile(paper),
       ],
     );
   }
@@ -919,6 +928,169 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
     );
   }
 
+  Widget _paperTile(ExamPaper paper) {
+    return _card(
+      child: ExpansionTile(
+        title: Text(paper.title),
+        subtitle: Text(
+          '${paper.className} · ${paper.subject} · '
+          '${_categoryOrUnfiled(paper.category)} · '
+          '${_accessLabel(paper.vaultAccess)} · '
+          '${_kindLabel(paper.kind)} · ${_sittingLabel(paper.sittingMode)} · '
+          '${_categoryLabel(paper.markbookCategoryId)} · '
+          '${paper.questionIds.length} questions · ${paper.reviewLabel}'
+          '${_windowLabel(paper)}'
+          '${paper.attachmentPaths.isEmpty ? '' : ' · ${paper.attachmentPaths.length} file(s)'}',
+        ),
+        children: [
+          for (final question in _exams.questionsOnPaper(paper))
+            _ExpandableQuestionCard(
+              question: question,
+              dense: true,
+            ),
+          if (paper.questionIds.isEmpty)
+            const ListTile(
+              dense: true,
+              title: Text('No typed questions — this paper is a file only.'),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Wrap(
+              spacing: 4,
+              children: _paperActions(paper),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _paperActions(ExamPaper paper) {
+    final catalog = SchoolRoleCatalogService.instance;
+    final canEdit = _exams.canEditPaper(paper);
+    final actions = <Widget>[];
+    if (canEdit &&
+        (paper.reviewStatus == ExamPaperReviewStatus.none ||
+            paper.reviewStatus == ExamPaperReviewStatus.changesRequested)) {
+      actions.add(
+        TextButton(
+          onPressed: () => _runPaperAction(
+            () => _exams.submitPaperForReview(paper.id),
+          ),
+          child: const Text('Submit for review'),
+        ),
+      );
+    }
+    if (canEdit && paper.isInApprovalQueue) {
+      actions.add(
+        TextButton(
+          onPressed: () => _runPaperAction(
+            () => _exams.withdrawPaperFromReview(paper.id),
+          ),
+          child: const Text('Withdraw'),
+        ),
+      );
+    }
+    if (paper.isAwaitingReview &&
+        catalog.currentUserCanReviewExamPapers(schoolId: paper.schoolId)) {
+      actions.add(
+        TextButton(
+          onPressed: () => showExamPaperReviewDialog(
+            context,
+            paper,
+            approvalStage: false,
+          ),
+          child: const Text('Review'),
+        ),
+      );
+    }
+    if (paper.isAwaitingApproval &&
+        catalog.currentUserCanApproveExamPapers(schoolId: paper.schoolId)) {
+      actions.add(
+        TextButton(
+          onPressed: () => showExamPaperReviewDialog(
+            context,
+            paper,
+            approvalStage: true,
+          ),
+          child: const Text('Approve'),
+        ),
+      );
+    }
+    if (paper.isPrintReady) {
+      actions.add(
+        TextButton(
+          onPressed: () => _printPaper(paper),
+          child: const Text('Print'),
+        ),
+      );
+    }
+    if (canEdit &&
+        paper.isApproved &&
+        paper.status == ExamPaperStatus.draft &&
+        paper.isOnlineSit) {
+      actions.add(
+        TextButton(
+          onPressed: () => _runPaperAction(
+            () => _exams.setPaperStatus(paper.id, ExamPaperStatus.published),
+          ),
+          child: const Text('Open sitting'),
+        ),
+      );
+    }
+    if (canEdit && paper.status == ExamPaperStatus.published) {
+      actions.add(
+        TextButton(
+          onPressed: () => _runPaperAction(
+            () => _exams.setPaperStatus(paper.id, ExamPaperStatus.closed),
+          ),
+          child: const Text('Close'),
+        ),
+      );
+    }
+    if (canEdit) {
+      actions.add(
+        TextButton(
+          onPressed: () async {
+            await _exams.duplicatePaper(paper.id);
+            if (mounted) setState(() {});
+          },
+          child: const Text('Template'),
+        ),
+      );
+      actions.add(
+        TextButton.icon(
+          onPressed: () => _editPaper(paper),
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Edit'),
+        ),
+      );
+    }
+    return actions;
+  }
+
+  Future<void> _runPaperAction(Future<void> Function() action) async {
+    try {
+      await action();
+    } on StateError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
+  Future<void> _printPaper(ExamPaper paper) async {
+    try {
+      await ExamPaperPrintService.download(paper);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not prepare the print file ($e).')),
+      );
+    }
+  }
+
   static String _typeLabel(ExamQuestionType type) => switch (type) {
         ExamQuestionType.mcq => 'MCQ',
         ExamQuestionType.shortAnswer => 'Short answer',
@@ -940,12 +1112,6 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
   static String _accessLabel(ExamVaultAccess access) => switch (access) {
         ExamVaultAccess.private => 'My list only',
         ExamVaultAccess.vault => 'School vault',
-      };
-
-  static String _statusLabel(ExamPaperStatus status) => switch (status) {
-        ExamPaperStatus.draft => 'Draft',
-        ExamPaperStatus.published => 'Published',
-        ExamPaperStatus.closed => 'Closed',
       };
 
   static String _kindLabel(ExamKind kind) => switch (kind) {

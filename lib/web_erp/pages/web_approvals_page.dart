@@ -14,10 +14,12 @@ import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/transfer_workflow_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
+import 'package:mayabela/services/exam_service.dart';
+import 'package:mayabela/web_erp/widgets/exam_paper_approval_desk.dart';
 import 'package:mayabela/web_erp/widgets/grade_workflow_settings_card.dart';
 import 'package:mayabela/web_erp/widgets/lesson_plan_approval_desk.dart';
 
-enum _ApprovalWorkflow { lessonPlans, grades }
+enum _ApprovalWorkflow { lessonPlans, grades, draftExams }
 
 /// Internal approvals hub: pick a workflow, then queue, history, and settings.
 class WebApprovalsPage extends StatefulWidget {
@@ -40,6 +42,7 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
     super.initState();
     LessonPlanService.instance.ensureLoaded();
     CurriculumService.instance.ensureLoaded();
+    ExamService.instance.ensureLoaded();
     LeaveRequestService.instance.ensureLoaded();
     HrWorkforceService.instance.ensureLoaded();
     EnrollmentService.instance.ensureSeeded();
@@ -52,6 +55,7 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
       listenable: Listenable.merge([
         LessonPlanService.instance,
         CurriculumService.instance,
+        ExamService.instance,
         SchoolContentSyncService.instance,
         LeaveRequestService.instance,
         HrWorkforceService.instance,
@@ -123,6 +127,24 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
                           'Teacher',
                           'Approvers',
                           'Parents',
+                        ],
+                      ),
+                    ),
+                    sized(
+                      _workflowCard(
+                        context,
+                        workflow: _ApprovalWorkflow.draftExams,
+                        title: 'Draft exams',
+                        subtitle:
+                            'Teacher prepares by class and subject → print, never parents',
+                        count: ExamService.instance
+                            .pendingExamReviewCount(_schoolId),
+                        icon: Icons.quiz_outlined,
+                        flow: const [
+                          'Teacher',
+                          'Reviewed by',
+                          'Approved by',
+                          'Print',
                         ],
                       ),
                     ),
@@ -344,6 +366,8 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
     switch (_selected!) {
       case _ApprovalWorkflow.lessonPlans:
         return const LessonPlanApprovalDesk();
+      case _ApprovalWorkflow.draftExams:
+        return const ExamPaperApprovalDesk();
       case _ApprovalWorkflow.grades:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -171,6 +171,7 @@ void main() {
       subject: 'Spoken English',
       schoolId: 'TB-LMS',
     );
+    paper.reviewStatus = ExamPaperReviewStatus.approved;
     await ExamService.instance.setPaperStatus(
       paper.id,
       ExamPaperStatus.published,
