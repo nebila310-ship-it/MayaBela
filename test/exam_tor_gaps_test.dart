@@ -53,6 +53,7 @@ void main() {
       throwsStateError,
     );
 
+    paper.reviewStatus = ExamPaperReviewStatus.approved;
     await ExamService.instance.setPaperStatus(
       paper.id,
       ExamPaperStatus.published,
@@ -100,6 +101,7 @@ void main() {
       kind: ExamKind.national,
       sitting: ExamSittingMode.offline,
     );
+    source.reviewStatus = ExamPaperReviewStatus.approved;
     await ExamService.instance.setPaperStatus(
       source.id,
       ExamPaperStatus.published,

@@ -6,6 +6,17 @@ enum ExamQuestionType { mcq, shortAnswer, essay }
 
 enum ExamPaperStatus { draft, published, closed }
 
+/// Internal review of a prepared paper. Never shown to parents.
+enum ExamPaperReviewStatus {
+  none,
+  pending,
+  reviewed,
+  approved,
+  changesRequested,
+}
+
+enum ExamPaperReviewDecision { reviewed, approved, changesRequested }
+
 enum ExamAttemptStatus { inProgress, submitted, scored }
 
 /// School-set vs national / model papers. Defaults keep existing papers
@@ -178,6 +189,8 @@ class ExamPaper {
     this.sittingMode = ExamSittingMode.online,
     this.category = '',
     this.vaultAccess = ExamVaultAccess.private,
+    this.reviewStatus = ExamPaperReviewStatus.none,
+    this.reviews = const [],
   });
 
   final String id;
@@ -196,6 +209,8 @@ class ExamPaper {
   ExamSittingMode sittingMode;
   String category;
   ExamVaultAccess vaultAccess;
+  ExamPaperReviewStatus reviewStatus;
+  List<ExamPaperReview> reviews;
   final DateTime createdAt;
   DateTime updatedAt;
 
@@ -208,8 +223,33 @@ class ExamPaper {
 
   bool get isOnlineSit => sittingMode == ExamSittingMode.online;
 
+  bool get isApproved => reviewStatus == ExamPaperReviewStatus.approved;
+
+  /// Staff may print after the selected offices approve. Parents never see this.
+  bool get isPrintReady => isApproved;
+
+  String get reviewLabel => switch (reviewStatus) {
+        ExamPaperReviewStatus.none => 'Draft',
+        ExamPaperReviewStatus.pending => 'Waiting for review',
+        ExamPaperReviewStatus.reviewed => 'Reviewed — waiting for approval',
+        ExamPaperReviewStatus.approved => 'Approved — ready for print',
+        ExamPaperReviewStatus.changesRequested => 'Changes requested',
+      };
+
+  bool get isAwaitingReview =>
+      reviewStatus == ExamPaperReviewStatus.pending;
+
+  bool get isAwaitingApproval =>
+      reviewStatus == ExamPaperReviewStatus.reviewed;
+
+  bool get isInApprovalQueue => isAwaitingReview || isAwaitingApproval;
+
   bool isOpenAt(DateTime now) {
     if (status != ExamPaperStatus.published) return false;
+    // Legacy papers published before the draft-exam workflow stay open.
+    if (!isApproved && reviewStatus != ExamPaperReviewStatus.none) {
+      return false;
+    }
     if (startAt != null && now.isBefore(startAt!)) return false;
     if (endAt != null && now.isAfter(endAt!)) return false;
     return true;
@@ -239,6 +279,8 @@ class ExamPaper {
         'sittingMode': sittingMode.name,
         if (category.trim().isNotEmpty) 'category': category.trim(),
         'vaultAccess': vaultAccess.name,
+        'reviewStatus': reviewStatus.name,
+        'reviews': reviews.map((r) => r.toMap()).toList(),
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -283,10 +325,72 @@ class ExamPaper {
         (v) => v.name == map['vaultAccess'],
         orElse: () => ExamVaultAccess.vault,
       ),
+      reviewStatus: ExamPaperReviewStatus.values.firstWhere(
+        (v) => v.name == map['reviewStatus'],
+        orElse: () => ExamPaperReviewStatus.none,
+      ),
+      reviews: (map['reviews'] as List?)
+              ?.whereType<Map>()
+              .map(
+                (e) => ExamPaperReview.fromMap(Map<String, dynamic>.from(e)),
+              )
+              .toList() ??
+          const [],
       createdAt:
           DateTime.tryParse(map['createdAt'] as String? ?? '') ?? DateTime.now(),
       updatedAt:
           DateTime.tryParse(map['updatedAt'] as String? ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
+/// Staff-only decision on a prepared exam paper. Never delivered to parents.
+class ExamPaperReview {
+  ExamPaperReview({
+    required this.id,
+    required this.schoolId,
+    required this.paperId,
+    required this.decision,
+    required this.reviewerUsername,
+    required this.createdAt,
+    this.reviewerRole,
+    this.notes = '',
+  });
+
+  final String id;
+  final String schoolId;
+  final String paperId;
+  ExamPaperReviewDecision decision;
+  String reviewerUsername;
+  String? reviewerRole;
+  String notes;
+  final DateTime createdAt;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'schoolId': schoolId,
+        'paperId': paperId,
+        'decision': decision.name,
+        'reviewerUsername': reviewerUsername,
+        if (reviewerRole != null) 'reviewerRole': reviewerRole,
+        'notes': notes,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  factory ExamPaperReview.fromMap(Map<String, dynamic> map) {
+    return ExamPaperReview(
+      id: map['id'] as String? ?? '',
+      schoolId: (map['schoolId'] as String? ?? '').trim().toUpperCase(),
+      paperId: map['paperId'] as String? ?? '',
+      decision: ExamPaperReviewDecision.values.firstWhere(
+        (v) => v.name == map['decision'],
+        orElse: () => ExamPaperReviewDecision.changesRequested,
+      ),
+      reviewerUsername: map['reviewerUsername'] as String? ?? '',
+      reviewerRole: map['reviewerRole'] as String?,
+      notes: map['notes'] as String? ?? '',
+      createdAt:
+          DateTime.tryParse(map['createdAt'] as String? ?? '') ?? DateTime.now(),
     );
   }
 }

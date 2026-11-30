@@ -54,8 +54,8 @@ class _WebAcademicHubPageState extends State<WebAcademicHubPage>
               const SizedBox(height: 4),
               Text(
                 'Approvals & workflow is on this desk. Choose lesson plans, '
-                'grades, or another workflow, then set the offices if you are '
-                'the school owner. Classes stays on the next tab.',
+                'draft exams, grades, or another workflow, then set the offices '
+                'if you are the school owner. Classes stays on the next tab.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

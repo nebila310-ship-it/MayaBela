@@ -165,10 +165,17 @@ void main() {
         markbookCategoryId: 'midterm',
         schoolId: schoolId,
       );
+      await ExamService.instance.submitPaperForReview(paper.id);
+      signIn(username: 'admin.unlock', roleKey: AuthService.roleAdmin);
+      await ExamService.instance.reviewPaper(
+        paperId: paper.id,
+        decision: ExamPaperReviewDecision.approved,
+      );
       await ExamService.instance.setPaperStatus(
         paper.id,
         ExamPaperStatus.published,
       );
+      signIn(username: 'teacher.sci', roleKey: AuthService.roleTeacher);
 
       final attempt = await ExamService.instance.startAttempt(
         paperId: paper.id,
@@ -264,6 +271,7 @@ void main() {
         markbookCategoryId: 'quiz',
         schoolId: schoolId,
       );
+      paper.reviewStatus = ExamPaperReviewStatus.approved;
       await ExamService.instance.setPaperStatus(
         paper.id,
         ExamPaperStatus.published,

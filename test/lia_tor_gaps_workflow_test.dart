@@ -89,6 +89,8 @@ void main() {
       sittingMode: ExamSittingMode.offline,
       schoolId: 'TB-001',
     );
+    online.reviewStatus = ExamPaperReviewStatus.approved;
+    offline.reviewStatus = ExamPaperReviewStatus.approved;
     await ExamService.instance.setPaperStatus(
       online.id,
       ExamPaperStatus.published,
