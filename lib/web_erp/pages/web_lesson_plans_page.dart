@@ -8,6 +8,7 @@ import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
+import 'package:mayabela/services/lesson_plan_template_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
@@ -17,6 +18,8 @@ import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_progress_board.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_template_actions.dart';
 import 'package:mayabela/widgets/lesson_plan_view_card.dart';
 
 /// Staff lesson plans — weekly planning that can link homework, materials, and exam papers.
@@ -118,13 +121,14 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
             const SizedBox(height: 4),
             Text(
               _teacherScoped
-                  ? 'Prepare weekly plans for the subjects you teach. Other '
-                      'subjects stay hidden. Submit a plan for review. Parents '
+                  ? 'Prepare one week at a time, or download the year/term '
+                      'template, fill it, and upload. The system reads the file '
+                      'so you do not retype the boxes. Submit for review. Parents '
                       'see it only after the configured approver publishes it.'
-                  : 'Teachers write a weekly plan for their own subject. '
-                      'Parents see it only after the configured reviewer and '
-                      'approver finish the workflow. Record an achievement % so '
-                      'leadership can evaluate delivery. This does not enter grades.',
+                  : 'Teachers prepare weekly, or upload a filled year/term '
+                      'workbook the system can read. Reviewers see who is late '
+                      '(red), on track (green), or ahead (orange). This does not '
+                      'enter grades.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -140,7 +144,15 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
             if (_canManage) ...[
               const SizedBox(height: 12),
               _evaluationSummary(items),
+              const SizedBox(height: 12),
+              LessonPlanProgressBoard(plans: items, schoolId: _schoolId),
             ],
+            const SizedBox(height: 12),
+            if (_canManage || _teacherScoped)
+              LessonPlanTemplateActions(
+                className: _className ?? '',
+                subject: _subject ?? '',
+              ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 10,
@@ -151,7 +163,7 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
                   FilledButton.icon(
                     onPressed: () => _edit(),
                     icon: const Icon(Icons.add),
-                    label: const Text('New lesson plan'),
+                    label: const Text('New weekly plan'),
                   ),
                 SizedBox(
                   width: 200,
@@ -212,8 +224,9 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
                 padding: const EdgeInsets.all(20),
                 decoration: WebErpTheme.cardDecoration(context),
                 child: const Text(
-                  'No lesson plans yet. Create a weekly plan with objectives and a '
-                  'lesson sequence, then publish it so the class can open it.',
+                  'No lesson plans yet. Download the weekly or year/term template, '
+                  'fill it, and upload — or write one week here. Submit so the '
+                  'reviewer can track progress.',
                 ),
               )
             else
@@ -451,6 +464,10 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
   late List<String> _attachments;
   String? _unitId;
   late bool _onlineLive;
+  var _fromTemplate = false;
+  var _academicYear = '';
+  var _termLabel = '';
+  int? _weekNumber;
 
   @override
   void initState() {
@@ -489,6 +506,10 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
     _onlineUrl = TextEditingController(text: p?.onlineSessionUrl ?? '');
     _onlineLabel = TextEditingController(text: p?.onlineSessionLabel ?? '');
     _onlineLive = p?.onlineSessionIsLive ?? false;
+    _fromTemplate = p?.parsedFromTemplate ?? false;
+    _academicYear = p?.academicYear ?? '';
+    _termLabel = p?.termLabel ?? '';
+    _weekNumber = p?.weekNumber;
   }
 
   @override
@@ -540,6 +561,49 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
         .learningMaterialsForSchool()
         .where((m) => m.className == _className && m.subject == _subject)
         .toList();
+  }
+
+  Future<void> _applyDraft(LessonPlanTemplateDraft draft) async {
+    if (draft.rows.isEmpty) return;
+    if (draft.rows.length > 1) {
+      await LessonPlanService.instance.importTemplateRows(
+        draft.rows,
+        cadence: LessonPlanCadence.term,
+      );
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    final row = draft.rows.first;
+    setState(() {
+      _title.text = row.title;
+      _className = row.className.isEmpty ? _className : row.className;
+      _subject = row.subject.isEmpty ? _subject : row.subject;
+      _weekStart = row.weekStart;
+      _objectives.text = row.objectives;
+      _successCriteria.text = row.successCriteria;
+      _vocabulary.text = row.keyVocabulary;
+      _priorKnowledge.text = row.priorKnowledge;
+      _starter.text = row.starter;
+      _activities.text = row.activities;
+      _plenary.text = row.plenary;
+      _differentiation.text = row.differentiation;
+      _assessment.text = row.assessment;
+      _homeLearning.text = row.homeLearning;
+      _inclusion.text = row.inclusionNotes;
+      _duration.text =
+          row.durationMinutes == null ? _duration.text : '${row.durationMinutes}';
+      _period.text = row.periodLabel;
+      _fromTemplate = true;
+      _academicYear = row.academicYear;
+      _termLabel = row.termLabel;
+      _weekNumber = row.weekNumber;
+    });
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Read the weekly plan from the file. Review, then save.'),
+      ),
+    );
   }
 
   Future<void> _pickWeek() async {
@@ -599,6 +663,10 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
         onlineSessionUrl: _onlineUrl.text,
         onlineSessionLabel: _onlineLabel.text,
         onlineSessionIsLive: _onlineLive,
+        parsedFromTemplate: _fromTemplate,
+        academicYear: _academicYear,
+        termLabel: _termLabel,
+        weekNumber: _weekNumber,
       );
     } else {
       plan = (await LessonPlanService.instance.updatePlan(
@@ -631,6 +699,10 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
         onlineSessionLabel: _onlineLabel.text,
         onlineSessionIsLive: _onlineLive,
         clearOnlineSession: _onlineUrl.text.trim().isEmpty,
+        parsedFromTemplate: _fromTemplate,
+        academicYear: _academicYear,
+        termLabel: _termLabel,
+        weekNumber: _weekNumber,
       ))!;
     }
     await CurriculumService.instance.syncLessonPlanUnit(
@@ -654,12 +726,18 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Write a weekly plan in the shape international schools use: '
-                  'learning intentions, a starter–main–plenary sequence, '
-                  'support for every learner, assessment, home learning, and '
-                  'worksheets. Empty sections stay hidden when the class opens it.',
+                  'Prepare this week, or upload the filled MaJo Bridge template. '
+                  'The system reads the file into these boxes. Empty sections stay '
+                  'hidden when the class opens it.',
                   style: TextStyle(height: 1.35, fontSize: 13),
                 ),
+              ),
+              const SizedBox(height: 12),
+              LessonPlanTemplateActions(
+                className: _className,
+                subject: _subject,
+                saveOnUpload: false,
+                onDraft: _applyDraft,
               ),
               const SizedBox(height: 12),
               TextField(

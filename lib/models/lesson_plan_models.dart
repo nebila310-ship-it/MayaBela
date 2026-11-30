@@ -9,6 +9,12 @@ enum LessonPlanReviewStatus {
   changesRequested,
 }
 
+/// How the teacher prepared the work: one week, or many weeks for a term/year.
+enum LessonPlanCadence { weekly, term }
+
+/// Pace of delivery against the academic calendar.
+enum LessonPlanPaceStatus { late, onTrack, ahead }
+
 class LessonPlan {
   LessonPlan({
     required this.id,
@@ -49,6 +55,11 @@ class LessonPlan {
     this.achievementNotes = '',
     this.evaluatedBy,
     this.evaluatedAt,
+    this.cadence = LessonPlanCadence.weekly,
+    this.academicYear = '',
+    this.termLabel = '',
+    this.weekNumber,
+    this.parsedFromTemplate = false,
   });
 
   final String id;
@@ -89,6 +100,11 @@ class LessonPlan {
   String achievementNotes;
   String? evaluatedBy;
   DateTime? evaluatedAt;
+  LessonPlanCadence cadence;
+  String academicYear;
+  String termLabel;
+  int? weekNumber;
+  bool parsedFromTemplate;
 
   bool get isPublished => status == LessonPlanStatus.published;
 
@@ -121,6 +137,21 @@ class LessonPlan {
       reviewStatus == LessonPlanReviewStatus.reviewed;
 
   bool get hasAchievement => achievementPercent != null;
+
+  bool get isSubmitted =>
+      reviewStatus == LessonPlanReviewStatus.pending ||
+      reviewStatus == LessonPlanReviewStatus.reviewed ||
+      reviewStatus == LessonPlanReviewStatus.approved;
+
+  /// Enough content that the week counts as prepared (typed or read from file).
+  bool get isPrepared {
+    if (isSubmitted || isPublished) return true;
+    if (title.trim().isEmpty) return false;
+    return objectives.trim().isNotEmpty ||
+        activities.trim().isNotEmpty ||
+        starter.trim().isNotEmpty ||
+        successCriteria.trim().isNotEmpty;
+  }
 
   String get achievementLabel {
     final value = achievementPercent;
@@ -187,6 +218,11 @@ class LessonPlan {
         'achievementNotes': achievementNotes,
         if (evaluatedBy != null) 'evaluatedBy': evaluatedBy,
         if (evaluatedAt != null) 'evaluatedAt': evaluatedAt!.toIso8601String(),
+        'cadence': cadence.name,
+        'academicYear': academicYear,
+        'termLabel': termLabel,
+        if (weekNumber != null) 'weekNumber': weekNumber,
+        'parsedFromTemplate': parsedFromTemplate,
       };
 
   factory LessonPlan.fromMap(Map<String, dynamic> map) {
@@ -243,6 +279,14 @@ class LessonPlan {
       evaluatedAt: map['evaluatedAt'] != null
           ? DateTime.tryParse(map['evaluatedAt'] as String)
           : null,
+      cadence: LessonPlanCadence.values.firstWhere(
+        (v) => v.name == map['cadence'],
+        orElse: () => LessonPlanCadence.weekly,
+      ),
+      academicYear: map['academicYear'] as String? ?? '',
+      termLabel: map['termLabel'] as String? ?? '',
+      weekNumber: (map['weekNumber'] as num?)?.toInt(),
+      parsedFromTemplate: map['parsedFromTemplate'] as bool? ?? false,
     );
   }
 

@@ -7,7 +7,10 @@ import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
+import 'package:mayabela/services/lesson_plan_pace_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_pace_chip.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_progress_board.dart';
 import 'package:mayabela/web_erp/widgets/lesson_plan_workflow_config_card.dart';
 import 'package:mayabela/widgets/staff_role_labels.dart';
 import 'package:mayabela/l10n/app_strings.dart';
@@ -126,6 +129,11 @@ class _LessonPlanApprovalBody extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         const SizedBox(height: 16),
+        LessonPlanProgressBoard(
+          plans: _plans.forSchool(schoolId),
+          schoolId: schoolId,
+        ),
+        const SizedBox(height: 16),
         Text(
           'Waiting for review (${awaitingReview.length})',
           style: Theme.of(context).textTheme.titleSmall,
@@ -187,17 +195,21 @@ class _LessonPlanApprovalBody extends StatelessWidget {
   }) {
     final canAct = approvalStage ? _canApprove : _canReview;
     final history = _historyForPlan(plan);
+    final pace = LessonPlanPace.forPlan(plan);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: DecoratedBox(
         decoration: WebErpTheme.cardDecoration(context),
         child: ListTile(
+          leading: LessonPlanPaceChip(status: pace),
           title: Text(plan.title),
           subtitle: Text(
             [
               plan.className,
               plan.subject,
               plan.reviewLabel,
+              if (plan.weekNumber != null) 'Week ${plan.weekNumber}',
+              plan.weekLabel,
               if (history.isNotEmpty) history,
             ].join(' · '),
           ),

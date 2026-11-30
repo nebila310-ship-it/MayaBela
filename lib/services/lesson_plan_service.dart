@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mayabela/models/app_notification.dart';
 import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/lesson_plan_template_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/persistence/lesson_plan_persistence_service.dart';
 import 'package:mayabela/services/profile_photo_codec.dart';
@@ -197,6 +198,11 @@ class LessonPlanService extends ChangeNotifier {
     String? onlineSessionUrl,
     String? onlineSessionLabel,
     bool onlineSessionIsLive = false,
+    LessonPlanCadence cadence = LessonPlanCadence.weekly,
+    String academicYear = '',
+    String termLabel = '',
+    int? weekNumber,
+    bool parsedFromTemplate = false,
   }) async {
     if (!_teacherMayPrepare(className, subject)) {
       throw StateError(
@@ -243,6 +249,11 @@ class LessonPlanService extends ChangeNotifier {
       createdBy: AuthService.currentUser?.username,
       createdAt: now,
       updatedAt: now,
+      cadence: cadence,
+      academicYear: academicYear.trim(),
+      termLabel: termLabel.trim(),
+      weekNumber: weekNumber,
+      parsedFromTemplate: parsedFromTemplate,
     );
     _plans.add(plan);
     await _persist();
@@ -279,6 +290,11 @@ class LessonPlanService extends ChangeNotifier {
     String? onlineSessionLabel,
     bool? onlineSessionIsLive,
     bool clearOnlineSession = false,
+    LessonPlanCadence? cadence,
+    String? academicYear,
+    String? termLabel,
+    int? weekNumber,
+    bool? parsedFromTemplate,
   }) async {
     final plan = planById(id);
     if (plan == null) return null;
@@ -342,9 +358,108 @@ class LessonPlanService extends ChangeNotifier {
         plan.onlineSessionIsLive = onlineSessionIsLive;
       }
     }
+    if (cadence != null) plan.cadence = cadence;
+    if (academicYear != null) plan.academicYear = academicYear.trim();
+    if (termLabel != null) plan.termLabel = termLabel.trim();
+    if (weekNumber != null) plan.weekNumber = weekNumber;
+    if (parsedFromTemplate != null) {
+      plan.parsedFromTemplate = parsedFromTemplate;
+    }
     plan.updatedAt = DateTime.now();
     await _persist();
     return plan;
+  }
+
+  LessonPlan? existingForWeek({
+    required String className,
+    required String subject,
+    required DateTime weekStart,
+    String? schoolId,
+  }) {
+    final monday = LessonPlan.mondayOf(weekStart);
+    final sid = (schoolId ?? _schoolId).toUpperCase();
+    for (final plan in _plans) {
+      if (plan.schoolId != sid) continue;
+      if (plan.className.trim() != className.trim()) continue;
+      if (plan.subject.trim() != subject.trim()) continue;
+      if (plan.weekStart != monday) continue;
+      return plan;
+    }
+    return null;
+  }
+
+  /// Creates or updates weekly plans from the filled MaJo Bridge template.
+  Future<List<LessonPlan>> importTemplateRows(
+    List<LessonPlanTemplateRow> rows, {
+    LessonPlanCadence cadence = LessonPlanCadence.weekly,
+    String? schoolId,
+  }) async {
+    final imported = <LessonPlan>[];
+    for (final row in rows) {
+      if (!_teacherMayPrepare(row.className, row.subject)) {
+        continue;
+      }
+      final existing = existingForWeek(
+        className: row.className,
+        subject: row.subject,
+        weekStart: row.weekStart,
+        schoolId: schoolId,
+      );
+      if (existing == null) {
+        imported.add(
+          await createPlan(
+            title: row.title,
+            className: row.className,
+            subject: row.subject,
+            weekStart: row.weekStart,
+            objectives: row.objectives,
+            successCriteria: row.successCriteria,
+            keyVocabulary: row.keyVocabulary,
+            priorKnowledge: row.priorKnowledge,
+            starter: row.starter,
+            activities: row.activities,
+            plenary: row.plenary,
+            differentiation: row.differentiation,
+            assessment: row.assessment,
+            homeLearning: row.homeLearning,
+            inclusionNotes: row.inclusionNotes,
+            durationMinutes: row.durationMinutes,
+            periodLabel: row.periodLabel,
+            schoolId: schoolId,
+            cadence: cadence,
+            academicYear: row.academicYear,
+            termLabel: row.termLabel,
+            weekNumber: row.weekNumber,
+            parsedFromTemplate: true,
+          ),
+        );
+        continue;
+      }
+      final updated = await updatePlan(
+        existing.id,
+        title: row.title,
+        objectives: row.objectives,
+        successCriteria: row.successCriteria,
+        keyVocabulary: row.keyVocabulary,
+        priorKnowledge: row.priorKnowledge,
+        starter: row.starter,
+        activities: row.activities,
+        plenary: row.plenary,
+        differentiation: row.differentiation,
+        assessment: row.assessment,
+        homeLearning: row.homeLearning,
+        inclusionNotes: row.inclusionNotes,
+        durationMinutes: row.durationMinutes,
+        periodLabel: row.periodLabel,
+        cadence: cadence,
+        academicYear: row.academicYear,
+        termLabel: row.termLabel,
+        weekNumber: row.weekNumber,
+        parsedFromTemplate: true,
+      );
+      if (updated != null) imported.add(updated);
+    }
+    return imported;
   }
 
   /// Management records how well this weekly plan achieved its aims (0–100).
