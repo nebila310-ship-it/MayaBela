@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:mayabela/constants/school_subjects.dart';
 import 'package:mayabela/models/curriculum_models.dart';
-import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/qa_monitor_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
-import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
-import 'package:mayabela/web_erp/widgets/lesson_plan_workflow_config_card.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_approval_desk.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
@@ -36,16 +34,6 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
   final _plans = LessonPlanService.instance;
 
   bool get _canLead => ModuleAccess.canManage('curriculum');
-  bool get _canReview =>
-      SchoolRoleCatalogService.instance.currentUserCanReviewLessonPlans(
-        schoolId: _schoolId,
-      );
-  bool get _canApprove =>
-      SchoolRoleCatalogService.instance.currentUserCanApproveLessonPlans(
-        schoolId: _schoolId,
-      );
-  bool get _canConfigureWorkflow =>
-      SchoolRoleCatalogService.instance.currentUserCanConfigureLessonPlanWorkflow;
   String get _schoolId => AuthService.activeSchoolId ?? '';
 
   List<String> get _classes {
@@ -310,52 +298,19 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
   }
 
   Widget _reviewsTab() {
-    final catalog = SchoolRoleCatalogService.instance;
-    final awaitingReview = _plans.forSchool(_schoolId).where((p) {
-      return p.isAwaitingReview;
-    }).toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final awaitingApproval = _plans.forSchool(_schoolId).where((p) {
-      return p.isAwaitingApproval;
-    }).toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final done = _curriculum.reviewsForSchool(_schoolId);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Teachers submit a draft. ${catalog.lessonPlanReviewerLabel(schoolId: _schoolId)} '
-          'reviews it, then ${catalog.lessonPlanApproverLabel(schoolId: _schoolId)} '
-          'approves it. Parents and students see the plan only after approval. '
-          'This does not write any grades.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        if (_canConfigureWorkflow) ...[
-          const SizedBox(height: 12),
-          const LessonPlanWorkflowConfigCard(compact: true),
-        ],
-        const SizedBox(height: 16),
-        Text(
-          'Waiting for review (${awaitingReview.length})',
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        const SizedBox(height: 8),
-        if (awaitingReview.isEmpty)
-          _empty('No lesson plans waiting for review.')
-        else
-          for (final plan in awaitingReview)
-            _reviewPlanCard(plan, approvalStage: false),
-        const SizedBox(height: 16),
-        Text(
-          'Waiting for approval (${awaitingApproval.length})',
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        const SizedBox(height: 8),
-        if (awaitingApproval.isEmpty)
-          _empty('No reviewed plans waiting for approval.')
-        else
-          for (final plan in awaitingApproval)
-            _reviewPlanCard(plan, approvalStage: true),
+        if (widget.onNavigate != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => widget.onNavigate!('approvals'),
+              icon: const Icon(Icons.verified_outlined),
+              label: const Text('Open Approvals'),
+            ),
+          ),
+        const LessonPlanApprovalDesk(showSettings: false),
         if (_curriculum.alignmentForSchool(_schoolId).unlinkedPublishedPlanCount >
             0) ...[
           const SizedBox(height: 12),
@@ -363,22 +318,6 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
             '${_curriculum.alignmentForSchool(_schoolId).unlinkedPublishedPlanCount} '
             'published plans are not linked to a curriculum unit.',
           ),
-        ],
-        if (done.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('Recent decisions', style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
-          for (final review in done.take(20))
-            ListTile(
-              dense: true,
-              title: Text(
-                '${_decisionLabel(review.decision)} · ${review.lessonPlanId}',
-              ),
-              subtitle: Text(
-                '${review.reviewerUsername}'
-                '${review.notes.isEmpty ? '' : ' — ${review.notes}'}',
-              ),
-            ),
         ],
       ],
     );
@@ -390,35 +329,6 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
       LessonPlanReviewDecision.approved => 'Approved',
       LessonPlanReviewDecision.changesRequested => 'Changes requested',
     };
-  }
-
-  Widget _reviewPlanCard(LessonPlan plan, {required bool approvalStage}) {
-    final unit = plan.curriculumUnitId == null
-        ? null
-        : _curriculum.unitById(plan.curriculumUnitId!);
-    final canAct = approvalStage ? _canApprove : _canReview;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: DecoratedBox(
-        decoration: WebErpTheme.cardDecoration(context),
-        child: ListTile(
-          title: Text(plan.title),
-          subtitle: Text(
-            '${plan.className} · ${plan.subject} · ${plan.reviewLabel}'
-            '${unit == null ? ' · not linked to a unit' : ' · ${unit.title}'}',
-          ),
-          trailing: canAct
-              ? TextButton(
-                  onPressed: () => _reviewPlan(
-                    plan,
-                    approvalStage: approvalStage,
-                  ),
-                  child: Text(approvalStage ? 'Approve' : 'Review'),
-                )
-              : null,
-        ),
-      ),
-    );
   }
 
   Widget _evaluationsTab() {
@@ -590,66 +500,6 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
         subjects: _subjects,
       ),
     );
-  }
-
-  Future<void> _reviewPlan(
-    LessonPlan plan, {
-    required bool approvalStage,
-  }) async {
-    final notes = TextEditingController();
-    final decision = await showDialog<LessonPlanReviewDecision>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          approvalStage ? 'Approve ${plan.title}' : 'Review ${plan.title}',
-        ),
-        content: TextField(
-          controller: notes,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Notes for the teacher',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(
-              context,
-              LessonPlanReviewDecision.changesRequested,
-            ),
-            child: const Text('Request changes'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              context,
-              approvalStage
-                  ? LessonPlanReviewDecision.approved
-                  : LessonPlanReviewDecision.reviewed,
-            ),
-            child: Text(approvalStage ? 'Approve' : 'Mark reviewed'),
-          ),
-        ],
-      ),
-    );
-    final text = notes.text;
-    notes.dispose();
-    if (decision == null) return;
-    try {
-      await _curriculum.reviewLessonPlan(
-        lessonPlanId: plan.id,
-        decision: decision,
-        notes: text,
-        curriculumUnitId: plan.curriculumUnitId,
-      );
-    } on StateError catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not record that decision (${e.message}).')),
-      );
-    }
   }
 
   Future<void> _recordEvaluation() async {

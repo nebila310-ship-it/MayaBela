@@ -105,6 +105,17 @@ abstract final class ModuleAccess {
       view: [SchoolPermissions.viewAllGrades],
       manage: [SchoolPermissions.approveGrades],
     ),
+    'approvals': ModuleRule(
+      view: [
+        SchoolPermissions.approveGrades,
+        SchoolPermissions.manageClasses,
+        SchoolPermissions.viewAllGrades,
+      ],
+      manage: [
+        SchoolPermissions.approveGrades,
+        SchoolPermissions.manageClasses,
+      ],
+    ),
 
     // People
     'students': ModuleRule(
@@ -376,6 +387,19 @@ abstract final class ModuleAccess {
       manageBy: {StaffRoles.vicePresident, StaffRoles.sectionDirector},
     ),
     'academic': ModuleRoleAllocation(
+      visibleTo: {
+        StaffRoles.vicePresident,
+        StaffRoles.sectionDirector,
+        StaffRoles.departmentHead,
+        ..._executiveOversight,
+      },
+      manageBy: {
+        StaffRoles.vicePresident,
+        StaffRoles.sectionDirector,
+        StaffRoles.departmentHead,
+      },
+    ),
+    'approvals': ModuleRoleAllocation(
       visibleTo: {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
