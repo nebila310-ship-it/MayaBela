@@ -17,6 +17,7 @@ import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/exam_draft_board.dart';
 import 'package:mayabela/web_erp/widgets/exam_paper_approval_desk.dart';
+import 'package:mayabela/web_erp/widgets/exam_paper_staff_preview.dart';
 import 'package:mayabela/widgets/course_attachment_picker.dart';
 import 'package:mayabela/widgets/student_photo_avatar.dart';
 
@@ -943,16 +944,13 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           '${paper.attachmentPaths.isEmpty ? '' : ' · ${paper.attachmentPaths.length} file(s)'}',
         ),
         children: [
-          for (final question in _exams.questionsOnPaper(paper))
-            _ExpandableQuestionCard(
-              question: question,
-              dense: true,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: ExamPaperStaffPreview(
+              paper: paper,
+              showHeader: false,
             ),
-          if (paper.questionIds.isEmpty)
-            const ListTile(
-              dense: true,
-              title: Text('No typed questions — this paper is a file only.'),
-            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Wrap(
@@ -968,7 +966,12 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
   List<Widget> _paperActions(ExamPaper paper) {
     final catalog = SchoolRoleCatalogService.instance;
     final canEdit = _exams.canEditPaper(paper);
-    final actions = <Widget>[];
+    final actions = <Widget>[
+      TextButton(
+        onPressed: () => showExamPaperStaffPreview(context, paper),
+        child: const Text('Open'),
+      ),
+    ];
     if (canEdit &&
         (paper.reviewStatus == ExamPaperReviewStatus.none ||
             paper.reviewStatus == ExamPaperReviewStatus.changesRequested)) {
