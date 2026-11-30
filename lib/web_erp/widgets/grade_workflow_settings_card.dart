@@ -4,6 +4,8 @@ import 'package:mayabela/models/grade_workflow.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
+import 'package:mayabela/theme/classroom_palette.dart';
+import 'package:mayabela/web_erp/widgets/approval_flow_lane.dart';
 
 /// Owner / Full Access picker for who must approve grades before parents see them.
 class GradeWorkflowSettingsCard extends StatefulWidget {
@@ -74,6 +76,49 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
     );
   }
 
+  void _toggleRole(GradeApprovalRole role, bool selected) {
+    setState(() {
+      if (selected) {
+        _selectedRoles.add(role);
+      } else {
+        _selectedRoles.remove(role);
+      }
+    });
+  }
+
+  Widget _officeChain(BuildContext context) {
+    final offices = GradeApprovalRole.values;
+    final arrowColor = ClassroomPalette.teal.withValues(
+      alpha: _requireApproval ? 1 : 0.35,
+    );
+    return Column(
+      children: [
+        for (var i = 0; i < offices.length; i++) ...[
+          if (i > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Icon(Icons.south_rounded, size: 18, color: arrowColor),
+            ),
+          Align(
+            child: _officeChip(context, offices[i]),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _officeChip(BuildContext context, GradeApprovalRole role) {
+    final on = _requireApproval && _selectedRoles.contains(role);
+    return FilterChip(
+      selected: on,
+      showCheckmark: true,
+      label: Text(role.label),
+      onSelected: _canEdit && _requireApproval
+          ? (value) => _toggleRole(role, value)
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_loaded) return const SizedBox.shrink();
@@ -92,8 +137,8 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Teachers enter marks. Each office in the chain approves before '
-              'parents see the grade.',
+              'Follow the arrows. Teachers enter marks, each ticked office '
+              'approves in order, then parents see the grade.',
               style: TextStyle(
                 fontSize: 12,
                 height: 1.35,
@@ -108,28 +153,29 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
                   ? (value) => setState(() => _requireApproval = value)
                   : null,
             ),
-            const Text(
-              'Approval levels (in order)',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ApprovalFlowLane(
+              steps: [
+                const ApprovalFlowStep(
+                  title: 'Teacher enters marks',
+                  caption: 'Hidden from parents until the chain finishes.',
+                  icon: Icons.edit_outlined,
+                  tone: ApprovalFlowTone.start,
+                ),
+                ApprovalFlowStep(
+                  title: 'Reviewed and approved by',
+                  caption: 'Tick every office that must sign, in this order.',
+                  icon: Icons.account_tree_outlined,
+                  child: _officeChain(context),
+                ),
+                const ApprovalFlowStep(
+                  title: 'Parents see grades',
+                  caption: 'Visible only after the last arrow.',
+                  icon: Icons.family_restroom_outlined,
+                  tone: ApprovalFlowTone.finish,
+                ),
+              ],
             ),
-            for (final role in GradeApprovalRole.values)
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(role.label),
-                value: _selectedRoles.contains(role),
-                onChanged: _canEdit
-                    ? (value) {
-                        setState(() {
-                          if (value == true) {
-                            _selectedRoles.add(role);
-                          } else {
-                            _selectedRoles.remove(role);
-                          }
-                        });
-                      }
-                    : null,
-              ),
+            const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Notify approvers on submission'),
@@ -157,9 +203,10 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
             if (_canEdit)
               Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton(
+                child: FilledButton.icon(
                   onPressed: _save,
-                  child: const Text('Save workflow'),
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: const Text('Save workflow'),
                 ),
               ),
           ],

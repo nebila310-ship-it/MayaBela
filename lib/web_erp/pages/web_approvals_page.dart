@@ -31,7 +31,7 @@ class WebApprovalsPage extends StatefulWidget {
 }
 
 class _WebApprovalsPageState extends State<WebApprovalsPage> {
-  _ApprovalWorkflow? _selected;
+  _ApprovalWorkflow? _selected = _ApprovalWorkflow.lessonPlans;
 
   String get _schoolId => AuthService.activeSchoolId ?? '';
 
@@ -70,81 +70,126 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
             const SizedBox(height: 4),
             ],
             Text(
-              'Internal review and approval. Open a workflow to see who is '
-              'waiting, who already reviewed or approved, and to set the offices '
-              'if you are the school owner.',
+              'Follow the arrows on a workflow to see who prepares, who reviews, '
+              'who approves, and when parents can see it.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
             ),
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                _workflowCard(
-                  context,
-                  workflow: _ApprovalWorkflow.lessonPlans,
-                  title: 'Lesson plans',
-                  subtitle: 'Teacher prepares · reviewer · approver',
-                  count: LessonPlanService.instance.pendingReviewCount(_schoolId),
-                  icon: Icons.event_note_outlined,
-                ),
-                _workflowCard(
-                  context,
-                  workflow: _ApprovalWorkflow.grades,
-                  title: 'Grade approval',
-                  subtitle: 'Marks stay hidden from parents until approved',
-                  count: SchoolDataService.instance.pendingGradeApprovalCount(
-                    schoolId: _schoolId,
-                  ),
-                  icon: Icons.fact_check_outlined,
-                ),
-                if (ModuleAccess.canView('parents'))
-                  _jumpCard(
-                    context,
-                    title: 'Parent links',
-                    subtitle: 'Approve a parent to a student',
-                    count: EnrollmentService.instance.pendingCountForCurrentUser(),
-                    icon: Icons.family_restroom_outlined,
-                    routeId: 'parents',
-                  ),
-                if (ModuleAccess.canView('transfers'))
-                  _jumpCard(
-                    context,
-                    title: 'Transfers',
-                    subtitle: 'Section Director requests · Vice Principal approves',
-                    count: TransferWorkflowService.instance.pendingCount,
-                    icon: Icons.swap_horiz_rounded,
-                    routeId: 'transfers',
-                  ),
-                if (ModuleAccess.canView('student_affairs'))
-                  _jumpCard(
-                    context,
-                    title: 'Student leave',
-                    subtitle: 'Homeroom or Student Affairs decides',
-                    count: LeaveRequestService.instance
-                        .forSchool(_schoolId)
-                        .where((r) => r.status == LeaveRequestStatus.pending)
-                        .length,
-                    icon: Icons.event_busy_outlined,
-                    routeId: 'student_affairs',
-                  ),
-                if (ModuleAccess.canView('hr_workforce') ||
-                    ModuleAccess.canView('hr'))
-                  _jumpCard(
-                    context,
-                    title: 'Staff leave',
-                    subtitle: 'HR workforce desk',
-                    count: HrWorkforceService.instance
-                        .snapshot(_schoolId)
-                        .pendingLeave,
-                    icon: Icons.event_available_outlined,
-                    routeId: ModuleAccess.canView('hr_workforce')
-                        ? 'hr_workforce'
-                        : 'hr',
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 1080
+                    ? 3
+                    : constraints.maxWidth >= 700
+                        ? 2
+                        : 1;
+                final gap = 12.0;
+                final width = cols == 1
+                    ? constraints.maxWidth
+                    : (constraints.maxWidth - gap * (cols - 1)) / cols;
+                Widget sized(Widget child) => SizedBox(width: width, child: child);
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    sized(
+                      _workflowCard(
+                        context,
+                        workflow: _ApprovalWorkflow.lessonPlans,
+                        title: 'Lesson plans',
+                        subtitle: 'Teacher prepares → reviewer → approver',
+                        count: LessonPlanService.instance
+                            .pendingReviewCount(_schoolId),
+                        icon: Icons.event_note_outlined,
+                        flow: const [
+                          'Teacher',
+                          'Reviewed by',
+                          'Approved by',
+                          'Parents',
+                        ],
+                      ),
+                    ),
+                    sized(
+                      _workflowCard(
+                        context,
+                        workflow: _ApprovalWorkflow.grades,
+                        title: 'Grade approval',
+                        subtitle: 'Marks stay hidden until the chain finishes',
+                        count: SchoolDataService.instance
+                            .pendingGradeApprovalCount(schoolId: _schoolId),
+                        icon: Icons.fact_check_outlined,
+                        flow: const [
+                          'Teacher',
+                          'Approvers',
+                          'Parents',
+                        ],
+                      ),
+                    ),
+                    if (ModuleAccess.canView('parents'))
+                      sized(
+                        _jumpCard(
+                          context,
+                          title: 'Parent links',
+                          subtitle: 'Approve a parent to a student',
+                          count: EnrollmentService.instance
+                              .pendingCountForCurrentUser(),
+                          icon: Icons.family_restroom_outlined,
+                          routeId: 'parents',
+                          flow: const ['Request', 'Approve', 'Linked'],
+                        ),
+                      ),
+                    if (ModuleAccess.canView('transfers'))
+                      sized(
+                        _jumpCard(
+                          context,
+                          title: 'Transfers',
+                          subtitle:
+                              'Section Director requests → Vice Principal approves',
+                          count: TransferWorkflowService.instance.pendingCount,
+                          icon: Icons.swap_horiz_rounded,
+                          routeId: 'transfers',
+                          flow: const [
+                            'Section Director',
+                            'Vice Principal',
+                          ],
+                        ),
+                      ),
+                    if (ModuleAccess.canView('student_affairs'))
+                      sized(
+                        _jumpCard(
+                          context,
+                          title: 'Student leave',
+                          subtitle: 'Homeroom or Student Affairs decides',
+                          count: LeaveRequestService.instance
+                              .forSchool(_schoolId)
+                              .where((r) => r.status == LeaveRequestStatus.pending)
+                              .length,
+                          icon: Icons.event_busy_outlined,
+                          routeId: 'student_affairs',
+                          flow: const ['Request', 'Homeroom / SA'],
+                        ),
+                      ),
+                    if (ModuleAccess.canView('hr_workforce') ||
+                        ModuleAccess.canView('hr'))
+                      sized(
+                        _jumpCard(
+                          context,
+                          title: 'Staff leave',
+                          subtitle: 'HR workforce desk',
+                          count: HrWorkforceService.instance
+                              .snapshot(_schoolId)
+                              .pendingLeave,
+                          icon: Icons.event_available_outlined,
+                          routeId: ModuleAccess.canView('hr_workforce')
+                              ? 'hr_workforce'
+                              : 'hr',
+                          flow: const ['Request', 'HR'],
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
             if (_selected != null) ...[
               const SizedBox(height: 20),
@@ -163,44 +208,28 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
     required String subtitle,
     required int count,
     required IconData icon,
+    List<String> flow = const [],
   }) {
     final selected = _selected == workflow;
-    return SizedBox(
-      width: 280,
-      child: Material(
-        color: selected
-            ? Theme.of(context).colorScheme.primaryContainer
-            : WebErpTheme.paperOf(context),
+    return Material(
+      color: selected
+          ? Theme.of(context).colorScheme.primaryContainer
+          : WebErpTheme.paperOf(context),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() {
-            _selected = selected ? null : workflow;
-          }),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon),
-                    const Spacer(),
-                    CircleAvatar(
-                      radius: 14,
-                      child: Text('$count'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
+        onTap: () => setState(() {
+          _selected = selected ? null : workflow;
+        }),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: _cardBody(
+            context,
+            title: title,
+            subtitle: subtitle,
+            count: count,
+            icon: icon,
+            flow: flow,
           ),
         ),
       ),
@@ -214,44 +243,100 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
     required int count,
     required IconData icon,
     required String routeId,
+    List<String> flow = const [],
   }) {
-    return SizedBox(
-      width: 280,
-      child: Material(
-        color: WebErpTheme.paperOf(context),
+    return Material(
+      color: WebErpTheme.paperOf(context),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: widget.onNavigate == null
-              ? null
-              : () => widget.onNavigate!(routeId),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon),
-                    const Spacer(),
-                    CircleAvatar(
-                      radius: 14,
-                      child: Text('$count'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
+        onTap: widget.onNavigate == null
+            ? null
+            : () => widget.onNavigate!(routeId),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: _cardBody(
+            context,
+            title: title,
+            subtitle: subtitle,
+            count: count,
+            icon: icon,
+            flow: flow,
           ),
         ),
       ),
+    );
+  }
+
+  Widget _cardBody(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required int count,
+    required IconData icon,
+    required List<String> flow,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            CircleAvatar(
+              radius: 14,
+              child: Text('$count'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          subtitle,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (flow.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _miniFlow(context, flow),
+        ],
+      ],
+    );
+  }
+
+  Widget _miniFlow(BuildContext context, List<String> labels) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Wrap(
+      spacing: 0,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(Icons.east_rounded, size: 14, color: muted),
+            ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: WebErpTheme.paperOf(context),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: WebErpTheme.paperEdgeOf(context)),
+            ),
+            child: Text(
+              labels[i],
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
