@@ -5,6 +5,7 @@ import 'package:mayabela/models/app_notification.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/models/markbook.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/markbook_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/persistence/exam_persistence_service.dart';
@@ -266,6 +267,15 @@ class ExamService extends ChangeNotifier {
           if (questionById(id) != null) questionById(id)!,
       ];
 
+  /// Unit or section this paper covers: typed label, else the linked unit title.
+  String coverageFor(ExamPaper paper) {
+    final typed = paper.coverageLabel.trim();
+    if (typed.isNotEmpty) return typed;
+    final unitId = (paper.curriculumUnitId ?? '').trim();
+    if (unitId.isEmpty) return '';
+    return CurriculumService.instance.unitById(unitId)?.title.trim() ?? '';
+  }
+
   Future<ExamQuestion> createQuestion({
     required String subject,
     required String prompt,
@@ -375,6 +385,8 @@ class ExamService extends ChangeNotifier {
     String? schoolId,
     String category = '',
     ExamVaultAccess vaultAccess = ExamVaultAccess.private,
+    String? curriculumUnitId,
+    String coverageLabel = '',
   }) async {
     final now = DateTime.now();
     final paper = ExamPaper(
@@ -395,9 +407,17 @@ class ExamService extends ChangeNotifier {
       createdBy: AuthService.currentUser?.username,
       createdAt: now,
       updatedAt: now,
+      curriculumUnitId: (curriculumUnitId ?? '').trim().isEmpty
+          ? null
+          : curriculumUnitId!.trim(),
+      coverageLabel: coverageLabel.trim(),
     );
     _papers.add(paper);
     await _persist();
+    await CurriculumService.instance.syncExamPaperUnit(
+      paperId: paper.id,
+      nextUnitId: paper.curriculumUnitId,
+    );
     return paper;
   }
 
@@ -414,6 +434,9 @@ class ExamService extends ChangeNotifier {
     ExamSittingMode? sittingMode,
     String? category,
     ExamVaultAccess? vaultAccess,
+    String? curriculumUnitId,
+    bool clearCurriculumUnit = false,
+    String? coverageLabel,
   }) async {
     final paper = paperById(id);
     if (paper == null) return null;
@@ -436,8 +459,21 @@ class ExamService extends ChangeNotifier {
     if (sittingMode != null) paper.sittingMode = sittingMode;
     if (category != null) paper.category = category.trim();
     if (vaultAccess != null) paper.vaultAccess = vaultAccess;
+    if (coverageLabel != null) paper.coverageLabel = coverageLabel.trim();
+    final previousUnitId = paper.curriculumUnitId;
+    if (clearCurriculumUnit) {
+      paper.curriculumUnitId = null;
+    } else if (curriculumUnitId != null) {
+      final next = curriculumUnitId.trim();
+      paper.curriculumUnitId = next.isEmpty ? null : next;
+    }
     paper.updatedAt = DateTime.now();
     await _persist();
+    await CurriculumService.instance.syncExamPaperUnit(
+      paperId: paper.id,
+      previousUnitId: previousUnitId,
+      nextUnitId: paper.curriculumUnitId,
+    );
     return paper;
   }
 
@@ -723,6 +759,8 @@ class ExamService extends ChangeNotifier {
       schoolId: paper.schoolId,
       category: paper.category,
       vaultAccess: ExamVaultAccess.private,
+      curriculumUnitId: paper.curriculumUnitId,
+      coverageLabel: paper.coverageLabel,
     );
   }
 
@@ -776,6 +814,8 @@ class ExamService extends ChangeNotifier {
       schoolId: paper.schoolId,
       category: paper.category,
       vaultAccess: ExamVaultAccess.private,
+      curriculumUnitId: paper.curriculumUnitId,
+      coverageLabel: paper.coverageLabel,
     );
   }
 

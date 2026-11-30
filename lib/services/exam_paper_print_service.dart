@@ -48,7 +48,12 @@ abstract final class ExamPaperPrintService {
               ),
             ),
             pw.Text(
-              '${paper.className}  ·  ${paper.subject}',
+              [
+                paper.className,
+                paper.subject,
+                if (ExamService.instance.coverageFor(paper).isNotEmpty)
+                  ExamService.instance.coverageFor(paper),
+              ].join('  ·  '),
               style: const pw.TextStyle(fontSize: 11),
             ),
             pw.SizedBox(height: 8),

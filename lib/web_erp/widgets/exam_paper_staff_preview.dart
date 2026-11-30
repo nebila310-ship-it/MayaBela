@@ -42,6 +42,8 @@ class ExamPaperStaffPreview extends StatelessWidget {
             [
               paper.className,
               paper.subject,
+              if (ExamService.instance.coverageFor(paper).isNotEmpty)
+                'Covers ${ExamService.instance.coverageFor(paper)}',
               paper.reviewLabel,
               if (paper.createdBy != null && paper.createdBy!.trim().isNotEmpty)
                 'Prepared by ${paper.createdBy!.trim()}',
@@ -61,6 +63,13 @@ class ExamPaperStaffPreview extends StatelessWidget {
           'Parents never see this paper.',
           style: theme.textTheme.bodySmall,
         ),
+        if (ExamService.instance.coverageFor(paper).isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Unit / section covered: ${ExamService.instance.coverageFor(paper)}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ],
         if (paper.attachmentPaths.isNotEmpty) ...[
           const SizedBox(height: 12),
           CourseAttachmentPicker(

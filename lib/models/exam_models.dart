@@ -191,6 +191,8 @@ class ExamPaper {
     this.vaultAccess = ExamVaultAccess.private,
     this.reviewStatus = ExamPaperReviewStatus.none,
     this.reviews = const [],
+    this.curriculumUnitId,
+    this.coverageLabel = '',
   });
 
   final String id;
@@ -211,8 +213,16 @@ class ExamPaper {
   ExamVaultAccess vaultAccess;
   ExamPaperReviewStatus reviewStatus;
   List<ExamPaperReview> reviews;
+  /// Optional link to a curriculum unit this paper covers.
+  String? curriculumUnitId;
+  /// Unit or section the teacher says this exam covers, e.g. "Unit 3" or "Section B".
+  String coverageLabel;
   final DateTime createdAt;
   DateTime updatedAt;
+
+  bool get hasCoverage =>
+      coverageLabel.trim().isNotEmpty ||
+      (curriculumUnitId ?? '').trim().isNotEmpty;
 
   bool get inSchoolVault => vaultAccess == ExamVaultAccess.vault;
 
@@ -281,6 +291,10 @@ class ExamPaper {
         'vaultAccess': vaultAccess.name,
         'reviewStatus': reviewStatus.name,
         'reviews': reviews.map((r) => r.toMap()).toList(),
+        if (curriculumUnitId != null && curriculumUnitId!.trim().isNotEmpty)
+          'curriculumUnitId': curriculumUnitId,
+        if (coverageLabel.trim().isNotEmpty)
+          'coverageLabel': coverageLabel.trim(),
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -336,6 +350,11 @@ class ExamPaper {
               )
               .toList() ??
           const [],
+      curriculumUnitId: (map['curriculumUnitId'] as String?)?.trim().isEmpty ==
+              true
+          ? null
+          : (map['curriculumUnitId'] as String?)?.trim(),
+      coverageLabel: (map['coverageLabel'] as String? ?? '').trim(),
       createdAt:
           DateTime.tryParse(map['createdAt'] as String? ?? '') ?? DateTime.now(),
       updatedAt:

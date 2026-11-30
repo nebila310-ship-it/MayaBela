@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/dashboard_badge_service.dart';
 import 'package:mayabela/services/exam_paper_print_service.dart';
 import 'package:mayabela/services/exam_service.dart';
@@ -36,7 +37,10 @@ void main() {
     );
   }
 
-  Future<ExamPaper> preparePaper() async {
+  Future<ExamPaper> preparePaper({
+    String coverageLabel = '',
+    String? curriculumUnitId,
+  }) async {
     final question = await ExamService.instance.createQuestion(
       subject: 'Science',
       prompt: 'Water freezes at which temperature?',
@@ -61,12 +65,15 @@ void main() {
         'exam_paper_attachments/grade4_science_midterm.xlsx',
       ],
       schoolId: schoolId,
+      coverageLabel: coverageLabel,
+      curriculumUnitId: curriculumUnitId,
     );
   }
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     ExamService.resetForTests();
+    CurriculumService.resetForTests();
     NotificationService.instance.resetForTests();
     AuthService.currentUser = null;
     SchoolRoleCatalogService.instance.resetForTests();
@@ -206,6 +213,35 @@ void main() {
     });
     expect(paper.reviewStatus, ExamPaperReviewStatus.none);
     expect(paper.reviews, isEmpty);
+    expect(paper.coverageLabel, isEmpty);
+    expect(paper.curriculumUnitId, isNull);
+  });
+
+  test('teacher records the unit or section the draft exam covers', () async {
+    signIn(username: 'teacher.sci', roleKey: AuthService.roleTeacher);
+    final unit = await CurriculumService.instance.createUnit(
+      title: 'Unit 3 Photosynthesis',
+      subject: 'Science',
+      className: 'Grade 4A',
+      schoolId: schoolId,
+    );
+    final paper = await preparePaper(
+      coverageLabel: 'Unit 3, Section B',
+      curriculumUnitId: unit.id,
+    );
+    expect(paper.coverageLabel, 'Unit 3, Section B');
+    expect(paper.curriculumUnitId, unit.id);
+    expect(
+      ExamService.instance.coverageFor(paper),
+      'Unit 3, Section B',
+    );
+    expect(unit.examPaperIds, contains(paper.id));
+
+    paper.coverageLabel = '';
+    expect(
+      ExamService.instance.coverageFor(paper),
+      'Unit 3 Photosynthesis',
+    );
   });
 
   testWidgets('exam desk shows draft exam tiles by class and subject',
@@ -297,7 +333,9 @@ void main() {
       (tester) async {
     await AppLocale.instance.load();
     signIn(username: 'teacher.sci', roleKey: AuthService.roleTeacher);
-    final paper = await preparePaper();
+    final paper = await preparePaper(
+      coverageLabel: 'Unit 3, Section B',
+    );
     await ExamService.instance.submitPaperForReview(paper.id);
 
     signIn(
@@ -329,6 +367,10 @@ void main() {
     expect(find.text('Answer'), findsNothing);
     expect(find.textContaining('Answers are hidden'), findsOneWidget);
     expect(find.textContaining('Parents never see'), findsOneWidget);
+    expect(
+      find.textContaining('Unit / section covered: Unit 3, Section B'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('review opens the filled draft so staff can see what is in it',

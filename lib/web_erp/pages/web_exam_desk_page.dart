@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:mayabela/constants/school_subjects.dart';
+import 'package:mayabela/models/curriculum_models.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/models/markbook.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/exam_paper_print_service.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
@@ -119,6 +121,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
     super.initState();
     _tabs = TabController(length: 5, vsync: this);
     _exams.ensureLoaded();
+    CurriculumService.instance.ensureLoaded();
   }
 
   @override
@@ -941,7 +944,8 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           '${_categoryLabel(paper.markbookCategoryId)} · '
           '${paper.questionIds.length} questions · ${paper.reviewLabel}'
           '${_windowLabel(paper)}'
-          '${paper.attachmentPaths.isEmpty ? '' : ' · ${paper.attachmentPaths.length} file(s)'}',
+          '${paper.attachmentPaths.isEmpty ? '' : ' · ${paper.attachmentPaths.length} file(s)'}'
+          '${_exams.coverageFor(paper).isEmpty ? '' : ' · Covers ${_exams.coverageFor(paper)}'}',
         ),
         children: [
           Padding(
@@ -1410,9 +1414,24 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
   late String _bankCategory;
   late ExamVaultAccess _vaultAccess;
   late final TextEditingController _customCategory;
+  late final TextEditingController _coverage;
+  late String? _unitId;
   late final List<_QuestionDraft> _drafts;
 
   static const _maxDrafts = 100;
+
+  List<CurriculumUnit> get _coverageUnits {
+    final units = CurriculumService.instance.unitsForExamCoverage(
+      className: _className,
+      subject: _subject,
+    );
+    final id = _unitId;
+    if (id != null && id.isNotEmpty && !units.any((u) => u.id == id)) {
+      final extra = CurriculumService.instance.unitById(id);
+      if (extra != null) return [...units, extra];
+    }
+    return units;
+  }
 
   @override
   void initState() {
@@ -1443,6 +1462,10 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
           ? _bankCategory
           : '',
     );
+    _unitId = (p?.curriculumUnitId ?? '').trim().isEmpty
+        ? null
+        : p!.curriculumUnitId!.trim();
+    _coverage = TextEditingController(text: p?.coverageLabel ?? '');
     _drafts = [_QuestionDraft()];
   }
 
@@ -1450,6 +1473,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
   void dispose() {
     _title.dispose();
     _customCategory.dispose();
+    _coverage.dispose();
     for (final draft in _drafts) {
       draft.dispose();
     }
@@ -1516,6 +1540,8 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
         endAt: _endAt,
         category: _resolvedBankCategory,
         vaultAccess: _vaultAccess,
+        curriculumUnitId: _unitId,
+        coverageLabel: _coverage.text.trim(),
       );
     } else {
       await ExamService.instance.updatePaper(
@@ -1531,6 +1557,9 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
         clearWindow: _startAt == null && _endAt == null,
         category: _resolvedBankCategory,
         vaultAccess: _vaultAccess,
+        curriculumUnitId: _unitId,
+        clearCurriculumUnit: _unitId == null,
+        coverageLabel: _coverage.text.trim(),
       );
     }
     if (mounted) Navigator.of(context).pop(true);
@@ -1621,7 +1650,10 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                     DropdownMenuItem(value: name, child: Text(name)),
                 ],
                 onChanged: widget.existing == null
-                    ? (v) => setState(() => _className = v ?? _className)
+                    ? (v) => setState(() {
+                          _className = v ?? _className;
+                          _unitId = null;
+                        })
                     : null,
               ),
               const SizedBox(height: 8),
@@ -1638,8 +1670,48 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                     ? (v) => setState(() {
                           _subject = v ?? _subject;
                           _selected.clear();
+                          _unitId = null;
                         })
                     : null,
+              ),
+              const SizedBox(height: 8),
+              if (_coverageUnits.isNotEmpty)
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('paper-unit-$_unitId-$_subject-$_className'),
+                  initialValue: _unitId,
+                  decoration: const InputDecoration(
+                    labelText: 'Curriculum unit',
+                    helperText:
+                        'Pick a unit from the curriculum, or type the unit or section below.',
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Not linked — type below'),
+                    ),
+                    for (final unit in _coverageUnits)
+                      DropdownMenuItem<String?>(
+                        value: unit.id,
+                        child: Text(unit.title),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _unitId = v;
+                    if (_coverage.text.trim().isEmpty && v != null) {
+                      final unit = CurriculumService.instance.unitById(v);
+                      if (unit != null) _coverage.text = unit.title;
+                    }
+                  }),
+                ),
+              if (_coverageUnits.isNotEmpty) const SizedBox(height: 8),
+              TextField(
+                controller: _coverage,
+                decoration: const InputDecoration(
+                  labelText: 'Unit or section this exam covers',
+                  hintText: 'e.g. Unit 3 – Photosynthesis, or Section B',
+                  helperText:
+                      'Reviewers see this so they know which unit or section the paper covers.',
+                ),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(

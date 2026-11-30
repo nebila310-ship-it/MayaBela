@@ -502,6 +502,63 @@ class CurriculumService extends ChangeNotifier {
     );
   }
 
+  Future<void> attachExamPaper(String unitId, String paperId) async {
+    final unit = unitById(unitId);
+    if (unit == null || paperId.trim().isEmpty) return;
+    if (unit.examPaperIds.contains(paperId)) return;
+    await updateUnit(
+      unitId,
+      examPaperIds: [...unit.examPaperIds, paperId],
+      note: 'Linked exam paper',
+    );
+  }
+
+  Future<void> detachExamPaper(String unitId, String paperId) async {
+    final unit = unitById(unitId);
+    if (unit == null || !unit.examPaperIds.contains(paperId)) return;
+    await updateUnit(
+      unitId,
+      examPaperIds: unit.examPaperIds.where((id) => id != paperId).toList(),
+      note: 'Unlinked exam paper',
+    );
+  }
+
+  Future<void> syncExamPaperUnit({
+    required String paperId,
+    String? previousUnitId,
+    String? nextUnitId,
+  }) async {
+    final prev = (previousUnitId ?? '').trim();
+    final next = (nextUnitId ?? '').trim();
+    if (prev.isNotEmpty && prev != next) {
+      await detachExamPaper(prev, paperId);
+    }
+    if (next.isNotEmpty) {
+      await attachExamPaper(next, paperId);
+    }
+  }
+
+  /// Units a teacher can pick as the coverage of an exam for this class/subject.
+  List<CurriculumUnit> unitsForExamCoverage({
+    required String className,
+    required String subject,
+    String? schoolId,
+  }) {
+    final sub = subject.trim().toLowerCase();
+    return unitsForSchool(schoolId).where((u) {
+      if (u.status == CurriculumUnitStatus.archived) return false;
+      final unitSubject = u.subject.trim().toLowerCase();
+      if (sub.isNotEmpty &&
+          unitSubject.isNotEmpty &&
+          unitSubject != sub) {
+        return false;
+      }
+      final unitClass = (u.className ?? '').trim();
+      if (unitClass.isEmpty) return true;
+      return StudentRegistryService.classNamesMatch(unitClass, className);
+    }).toList();
+  }
+
   Future<void> syncLessonPlanUnit({
     required String planId,
     String? previousUnitId,
