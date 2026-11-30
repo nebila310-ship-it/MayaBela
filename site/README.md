@@ -14,9 +14,19 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory site
 
 Open http://127.0.0.1:4173 then click **About us**.
 
-## Deploy step guide (this site only)
+## If terminal deploy fails
 
-This is **not** the school software. Do **not** deploy the `site` folder as the `mayabela` Pages project. Live host: **https://smartschool.majobridge.com**
+`wrangler login` often fails in Cursor/remote terminals (no browser callback). Do **not** paste an API token into chat.
+
+**Working path — Cloudflare dashboard (no terminal):**
+
+1. Download `smartschool_pages_direct_upload.zip` (or zip the `site` folder yourself so `index.html` is at the **root** of the zip, not inside a `site/` folder).
+2. Open https://dash.cloudflare.com → **Workers & Pages**.
+3. Open project **majobridge-smartschool** (this is **not** `mayabela`).
+4. **Create deployment** / **Direct Upload** → upload that zip → **Deploy**.
+5. Open https://smartschool.majobridge.com/#about and press **Ctrl+Shift+R**.
+
+After this branch is on `master`, GitHub Action **Deploy SmartSchool Pages** publishes the same folder using the repo’s Cloudflare secrets.
 
 ### Once on your PC
 

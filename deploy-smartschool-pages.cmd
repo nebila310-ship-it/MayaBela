@@ -42,7 +42,10 @@ if errorlevel 1 (
 
 echo.
 echo === 2/2 Deploy folder "site" to Pages project "%PROJECT_NAME%" ===
-call npx --yes wrangler@4 pages deploy site --project-name=%PROJECT_NAME% --commit-dirty=true
+echo If this fails with "not authenticated", wrangler login did not stick.
+echo Use Cloudflare dashboard Direct Upload instead (see site\README.md).
+echo.
+call npx --yes wrangler@4 pages deploy "%cd%\site" --project-name=%PROJECT_NAME% --commit-dirty=true
 if errorlevel 1 (
   echo.
   echo Deploy failed.
