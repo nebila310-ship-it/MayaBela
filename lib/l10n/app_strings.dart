@@ -4321,6 +4321,16 @@ class AppStrings implements AppStringsLike {
         'ሴክሽን የለም። Add section ይጫኑ።',
       );
   String get sectionAdded => t('Section added', 'ሴክሽን ተጨምሯል');
+  String get removeSection => t('Remove section', 'ሴክሽን አስወግድ');
+  String confirmRemoveSection(String className) => t(
+        'Remove $className from Academics? Only empty sections with no students and no teachers can be removed.',
+        '$className ከክፍሎች ይወገድ? ተማሪና መምህር የሌለው ባዶ ሴክሽን ብቻ ይወገዳል።',
+      );
+  String get sectionRemoved => t('Section removed', 'ሴክሽን ተወግዷል');
+  String get sectionNotEmpty => t(
+        'This section still has students or teachers. Move them first.',
+        'ይህ ሴክሽን ተማሪ ወይም መምህር አለው። መጀመሪያ ያዛውሩ።',
+      );
   String get sectionsManagedByAdmin => t(
         'Sections are added by the school admin in Classes',
         'ሴክሽኖችን አስተዳዳሪ በ Classes ይጨምራሉ',

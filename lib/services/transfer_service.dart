@@ -96,6 +96,10 @@ class TransferService {
     final updated = _teachers.lookupById(teacherId);
     if (updated == null) return false;
     _data.syncTeacherFromRegistry(updated);
+    await _classes.syncAfterTeacherAssignments(
+      previousClassNames: [fromClassName],
+      nextClassNames: updated.classAssignments.map((a) => a.className),
+    );
     return true;
   }
 

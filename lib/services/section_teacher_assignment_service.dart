@@ -1,4 +1,5 @@
 import 'package:mayabela/models/enrollment.dart';
+import 'package:mayabela/services/class_structure_service.dart';
 import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
@@ -27,10 +28,17 @@ class SectionTeacherAssignmentService {
     );
   }
 
-  Future<void> _commit(AdminTeacherRecord updated) async {
+  Future<void> _commit(
+    AdminTeacherRecord updated, {
+    Iterable<String> previousClassNames = const [],
+  }) async {
     TeacherRegistryService.instance.updateTeacher(updated);
     SchoolDataService.instance.setTeacherAssignmentsFromRegistry(updated);
     await TeacherPersistenceService.instance.saveRegistryFromService();
+    await ClassStructureService.instance.syncAfterTeacherAssignments(
+      previousClassNames: previousClassNames,
+      nextClassNames: updated.classAssignments.map((a) => a.className),
+    );
   }
 
   /// Sets (or clears) the single homeroom teacher for [className].
@@ -170,7 +178,12 @@ class SectionTeacherAssignmentService {
         .where((a) => a.className != targetClass)
         .toList();
     final updated = _withDerivedFields(teacher, assignments);
-    if (updated != null) await _commit(updated);
+    if (updated != null) {
+      await _commit(
+        updated,
+        previousClassNames: teacher.classAssignments.map((a) => a.className),
+      );
+    }
 
     if (wasHomeroom) {
       SchoolDataService.instance.syncEnrollmentFromRegistry();
