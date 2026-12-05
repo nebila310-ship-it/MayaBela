@@ -12,7 +12,9 @@ import 'package:mayabela/web_erp/utils/paginated_directory.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/web_admin_profile_dialog.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
+import 'package:mayabela/services/roster_bulk_delete_service.dart';
 import 'package:mayabela/widgets/admin_student_qr_actions.dart';
+import 'package:mayabela/widgets/admin_edit_dialog.dart';
 import 'package:mayabela/widgets/admin_form_ui.dart';
 import 'package:mayabela/widgets/enrolment_excel_import_action.dart';
 import 'package:mayabela/widgets/maya_floating_chat.dart';
@@ -33,11 +35,13 @@ class WebStudentsTablePage extends StatefulWidget {
 
 class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
   final _search = TextEditingController();
+  final _selected = <String>{};
   String _query = '';
   String? _gradeFilter;
   String? _campusFilter;
   String _lifecycleFilter = 'active';
   int _page = 0;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -73,6 +77,46 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
       studentId: student.studentId,
       onUpdated: () => setState(() {}),
     );
+  }
+
+  void _toggleStudent(String studentId, bool selected) {
+    setState(() {
+      if (selected) {
+        _selected.add(studentId);
+      } else {
+        _selected.remove(studentId);
+      }
+    });
+  }
+
+  Future<void> _bulkDeleteStudents(List<AdminStudentRecord> listed) async {
+    if (!_canManage || _busy) return;
+    final ids = listed
+        .map((s) => s.studentId)
+        .where(_selected.contains)
+        .toList();
+    if (ids.isEmpty) return;
+    final s = AppLocale.instance.strings;
+    final confirmed = await showAdminConfirmDialog(
+      context: context,
+      title: s.deleteStudent,
+      message: s.confirmBulkDeleteStudents(ids.length),
+      accent: AdminFormTheme.student.primary,
+      icon: Icons.delete_outline_rounded,
+      confirmLabel: s.deleteStudent,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    final count = await RosterBulkDeleteService.instance.deleteStudents(ids);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _selected.removeAll(ids);
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(s.bulkStudentsRemoved(count))));
   }
 
   @override
@@ -210,6 +254,9 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
     required bool multiCampus,
     required bool narrow,
   }) {
+    final selectedCount = students
+        .where((s) => _selected.contains(s.studentId))
+        .length;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -233,6 +280,34 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             ),
             icon: const Icon(Icons.upload_file_outlined),
             label: const Text('Import Excel'),
+          ),
+        if (_canManage && students.isNotEmpty)
+          OutlinedButton.icon(
+            key: const Key('select-all-students'),
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                    _selected.addAll(students.map((s) => s.studentId));
+                  }),
+            icon: const Icon(Icons.select_all),
+            label: Text(AppLocale.instance.strings.selectAllListed),
+          ),
+        if (_canManage && selectedCount > 0)
+          TextButton(
+            onPressed: _busy ? null : () => setState(_selected.clear),
+            child: Text(AppLocale.instance.strings.clearSelection),
+          ),
+        if (_canManage)
+          FilledButton.icon(
+            key: const Key('bulk-delete-students'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: _busy || selectedCount == 0
+                ? null
+                : () => _bulkDeleteStudents(students),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(
+              AppLocale.instance.strings.deleteSelectedStudents(selectedCount),
+            ),
           ),
         OutlinedButton.icon(
           onPressed: () => widget.onNavigate?.call('sis'),
@@ -265,10 +340,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             value: _gradeFilter,
             hint: const Text('Grade'),
             items: [
-              const DropdownMenuItem(
-                value: null,
-                child: Text('All grades'),
-              ),
+              const DropdownMenuItem(value: null, child: Text('All grades')),
               for (final g in grades)
                 DropdownMenuItem(value: g, child: Text(g)),
             ],
@@ -286,10 +358,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             items: const [
               DropdownMenuItem(value: 'active', child: Text('Active')),
               DropdownMenuItem(value: 'graduated', child: Text('Alumni')),
-              DropdownMenuItem(
-                value: 'left',
-                child: Text('Withdrawn'),
-              ),
+              DropdownMenuItem(value: 'left', child: Text('Withdrawn')),
               DropdownMenuItem(value: 'all', child: Text('All statuses')),
             ],
             onChanged: (v) => setState(() {
@@ -322,10 +391,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
         FilledButton.tonalIcon(
           onPressed: students.isEmpty
               ? null
-              : () => showStudentQrPrintPreview(
-                  context,
-                  students: students,
-                ),
+              : () => showStudentQrPrintPreview(context, students: students),
           icon: const Icon(Icons.qr_code_2),
           label: Text(AppLocale.instance.strings.studentQrCodes),
         ),
@@ -338,10 +404,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
           tooltip: 'Print QR cards',
           onPressed: students.isEmpty
               ? null
-              : () => showStudentQrPrintPreview(
-                  context,
-                  students: students,
-                ),
+              : () => showStudentQrPrintPreview(context, students: students),
           icon: const Icon(Icons.print_outlined),
         ),
       ],
@@ -390,11 +453,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.school_outlined,
-            size: 48,
-            color: Colors.grey.shade400,
-          ),
+          Icon(Icons.school_outlined, size: 48, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           const Text('No students registered yet.'),
           if (_canManage) ...[
@@ -419,10 +478,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
     );
   }
 
-  Widget _studentTile(
-    AdminStudentRecord student, {
-    required bool multiCampus,
-  }) {
+  Widget _studentTile(AdminStudentRecord student, {required bool multiCampus}) {
     return ListTile(
       leading: StaffRegistryAvatar(
         key: ValueKey(
@@ -450,11 +506,25 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
         ].join(' · '),
       ),
       isThreeLine: true,
+      selected: _selected.contains(student.studentId),
       onTap: () => _openProfile(student),
-      trailing: IconButton(
-        tooltip: 'View profile',
-        icon: const Icon(Icons.visibility_outlined),
-        onPressed: () => _openProfile(student),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_canManage)
+            Checkbox(
+              key: Key('select-student-${student.studentId}'),
+              value: _selected.contains(student.studentId),
+              onChanged: _busy
+                  ? null
+                  : (v) => _toggleStudent(student.studentId, v == true),
+            ),
+          IconButton(
+            tooltip: 'View profile',
+            icon: const Icon(Icons.visibility_outlined),
+            onPressed: () => _openProfile(student),
+          ),
+        ],
       ),
     );
   }
@@ -468,8 +538,8 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
       builder: (context, constraints) {
         final tableWidth =
             constraints.maxWidth < WebStudentsTablePage.directoryMinTableWidth
-                ? WebStudentsTablePage.directoryMinTableWidth
-                : constraints.maxWidth;
+            ? WebStudentsTablePage.directoryMinTableWidth
+            : constraints.maxWidth;
         return Scrollbar(
           thumbVisibility: true,
           child: SingleChildScrollView(
@@ -479,7 +549,20 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
               height: constraints.maxHeight,
               child: SingleChildScrollView(
                 child: DataTable(
-                  showCheckboxColumn: false,
+                  showCheckboxColumn: _canManage,
+                  onSelectAll: !_canManage || _busy
+                      ? null
+                      : (checked) {
+                          setState(() {
+                            if (checked == true) {
+                              _selected.addAll(slice.map((s) => s.studentId));
+                            } else {
+                              for (final s in slice) {
+                                _selected.remove(s.studentId);
+                              }
+                            }
+                          });
+                        },
                   headingRowHeight: 48,
                   dataRowMinHeight: 52,
                   dataRowMaxHeight: 64,
@@ -507,6 +590,11 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                   rows: [
                     for (final s in slice)
                       DataRow(
+                        key: ValueKey('student-row-${s.studentId}'),
+                        selected: _selected.contains(s.studentId),
+                        onSelectChanged: !_canManage || _busy
+                            ? null
+                            : (v) => _toggleStudent(s.studentId, v == true),
                         cells: [
                           DataCell(
                             StaffRegistryAvatar(
@@ -537,9 +625,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                           DataCell(Text(s.grade)),
                           DataCell(Text(s.className)),
                           if (multiCampus) DataCell(Text(s.campus)),
-                          DataCell(
-                            Text(s.fatherName ?? s.guardianName ?? '—'),
-                          ),
+                          DataCell(Text(s.fatherName ?? s.guardianName ?? '—')),
                           DataCell(
                             Icon(
                               s.transportEnabled
@@ -580,9 +666,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                                   ),
                                   IconButton(
                                     visualDensity: VisualDensity.compact,
-                                    icon: const Icon(
-                                      Icons.visibility_outlined,
-                                    ),
+                                    icon: const Icon(Icons.visibility_outlined),
                                     onPressed: () => _openProfile(s),
                                   ),
                                   IconButton(

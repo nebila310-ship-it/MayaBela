@@ -4285,6 +4285,32 @@ class AppStrings implements AppStringsLike {
   String get transferTeacher => t('Transfer classes', 'ክፍሎች አዛድር');
   String get deactivateTeacher => t('Remove staff', 'ሰራተኛ አስወግድ');
   String get studentRemoved => t('Student removed from school', 'ተማሪ ተወግዷል');
+  String get selectAllListed => t('Select all listed', 'የተዘረዘሩትን ሁሉ ምረጥ');
+  String get clearSelection => t('Clear selection', 'ምርጫን አጽዳ');
+  String deleteSelectedStudents(int count) => t(
+        'Delete selected ($count)',
+        'የተመረጡትን ሰርዝ ($count)',
+      );
+  String deleteSelectedTeachers(int count) => t(
+        'Delete selected ($count)',
+        'የተመረጡትን ሰርዝ ($count)',
+      );
+  String confirmBulkDeleteStudents(int count) => t(
+        'Remove $count students from this school? They will no longer appear in class lists.',
+        '$count ተማሪዎች ከትምህርት ቤቱ ይወገዱ?',
+      );
+  String confirmBulkDeleteTeachers(int count) => t(
+        'Remove $count staff from this school? Their logins will be deleted and phone numbers freed.',
+        '$count ሰራተኞች ከትምህርት ቤቱ ይወገዱ? መግቢያቸው ይሰረዛል እና ስልክ ቁጥራቸው ነፃ ይሆናል።',
+      );
+  String bulkStudentsRemoved(int count) => t(
+        '$count students removed',
+        '$count ተማሪዎች ተወግደዋል',
+      );
+  String bulkTeachersRemoved(int count) => t(
+        '$count staff removed. Phone numbers are free to register again.',
+        '$count ሰራተኞች ተወግደዋል። ስልክ ቁጥሮቻቸው ነፃ ናቸው።',
+      );
   String get teacherDeactivated => t(
         'Staff removed. Phone number is free to register again.',
         'ሰራተኛ ተወግዷል። ስልክ ቁጥሩ እንደገና ለመመዝገብ ነፃ ነው።',

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/roster_bulk_delete_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/services/teacher_photo_service.dart';
@@ -12,6 +13,7 @@ import 'package:mayabela/web_erp/utils/paginated_directory.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/web_admin_profile_dialog.dart';
 import 'package:mayabela/web_erp/widgets/web_erp_hscroll.dart';
+import 'package:mayabela/widgets/admin_edit_dialog.dart';
 import 'package:mayabela/widgets/admin_form_ui.dart';
 import 'package:mayabela/widgets/enrolment_excel_import_action.dart';
 import 'package:mayabela/widgets/maya_floating_chat.dart';
@@ -47,9 +49,11 @@ class WebTeachersTablePage extends StatefulWidget {
 
 class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
   final _search = TextEditingController();
+  final _selected = <String>{};
   String _query = '';
   String? _campusFilter;
   int _page = 0;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -134,6 +138,50 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
       administrationStaff: _isStaffDir,
       onUpdated: () => setState(() {}),
     );
+  }
+
+  bool get _canBulkDelete => ModuleAccess.canHireStaff;
+
+  void _toggleTeacher(String teacherId, bool selected) {
+    setState(() {
+      if (selected) {
+        _selected.add(teacherId);
+      } else {
+        _selected.remove(teacherId);
+      }
+    });
+  }
+
+  Future<void> _bulkDeleteTeachers(List<AdminTeacherRecord> listed) async {
+    if (!_canBulkDelete || _busy) return;
+    final ids = listed
+        .map((t) => t.teacherId)
+        .where(_selected.contains)
+        .toList();
+    if (ids.isEmpty) return;
+    final s = AppLocale.instance.strings;
+    final confirmed = await showAdminConfirmDialog(
+      context: context,
+      title: s.deactivateTeacher,
+      message: s.confirmBulkDeleteTeachers(ids.length),
+      accent: _isStaffDir
+          ? AdminFormTheme.staff.primary
+          : AdminFormTheme.teacher.primary,
+      icon: Icons.person_off_outlined,
+      confirmLabel: s.deactivateTeacher,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    final count = await RosterBulkDeleteService.instance.deleteTeachers(ids);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _selected.removeAll(ids);
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(s.bulkTeachersRemoved(count))));
   }
 
   @override
@@ -257,6 +305,9 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
     required bool narrow,
     required bool canAdd,
   }) {
+    final selectedCount = teachers
+        .where((t) => _selected.contains(t.teacherId))
+        .length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -376,6 +427,38 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
                 label: Text(_addLabel),
               ),
             ],
+            if (_canBulkDelete && teachers.isNotEmpty)
+              OutlinedButton.icon(
+                key: const Key('select-all-teachers'),
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        _selected.addAll(teachers.map((t) => t.teacherId));
+                      }),
+                icon: const Icon(Icons.select_all),
+                label: Text(AppLocale.instance.strings.selectAllListed),
+              ),
+            if (_canBulkDelete && selectedCount > 0)
+              TextButton(
+                onPressed: _busy ? null : () => setState(_selected.clear),
+                child: Text(AppLocale.instance.strings.clearSelection),
+              ),
+            if (_canBulkDelete)
+              FilledButton.icon(
+                key: const Key('bulk-delete-teachers'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                ),
+                onPressed: _busy || selectedCount == 0
+                    ? null
+                    : () => _bulkDeleteTeachers(teachers),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(
+                  AppLocale.instance.strings.deleteSelectedTeachers(
+                    selectedCount,
+                  ),
+                ),
+              ),
           ],
         ),
       ],
@@ -486,10 +569,19 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
         ].join(' · '),
       ),
       isThreeLine: true,
+      selected: _selected.contains(teacher.teacherId),
       onTap: () => _openProfile(teacher),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_canBulkDelete)
+            Checkbox(
+              key: Key('select-teacher-${teacher.teacherId}'),
+              value: _selected.contains(teacher.teacherId),
+              onChanged: _busy
+                  ? null
+                  : (v) => _toggleTeacher(teacher.teacherId, v == true),
+            ),
           if (ModuleAccess.canHireStaff)
             IconButton(
               tooltip: strings.changeProfilePhoto,
@@ -525,7 +617,20 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
     return WebErpHScroll(
       minChildWidth: WebTeachersTablePage.directoryMinTableWidth,
       child: DataTable(
-        showCheckboxColumn: false,
+        showCheckboxColumn: _canBulkDelete,
+        onSelectAll: !_canBulkDelete || _busy
+            ? null
+            : (checked) {
+                setState(() {
+                  if (checked == true) {
+                    _selected.addAll(slice.map((t) => t.teacherId));
+                  } else {
+                    for (final t in slice) {
+                      _selected.remove(t.teacherId);
+                    }
+                  }
+                });
+              },
         headingRowHeight: 48,
         dataRowMinHeight: 52,
         dataRowMaxHeight: 64,
@@ -546,6 +651,11 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
         rows: [
           for (final t in slice)
             DataRow(
+              key: ValueKey('teacher-row-${t.teacherId}'),
+              selected: _selected.contains(t.teacherId),
+              onSelectChanged: !_canBulkDelete || _busy
+                  ? null
+                  : (v) => _toggleTeacher(t.teacherId, v == true),
               cells: [
                 DataCell(
                   StaffRegistryAvatar(
