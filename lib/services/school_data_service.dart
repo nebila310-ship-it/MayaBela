@@ -7536,6 +7536,31 @@ class SchoolDataService {
 
   void ensureClassExists(String className) => _ensureClassShell(className);
 
+  /// Drops an empty class shell so Academics no longer lists leftover names.
+  void removeEmptyClassShell(String className) {
+    final target = className.trim();
+    if (target.isEmpty) return;
+
+    bool matches(String raw) => _classNamesMatch(raw, target);
+
+    final rosterKey = _classRosters.keys.where(matches).toList();
+    for (final key in rosterKey) {
+      if (_classRosters[key]?.isNotEmpty == true) return;
+    }
+
+    for (final key in rosterKey) {
+      _classRosters.remove(key);
+    }
+    _classSchedules.removeWhere((key, _) => matches(key));
+    _classRooms.removeWhere((key, _) => matches(key));
+    _classSubjectTeachers.removeWhere((key, _) => matches(key));
+    _homeroomTeacherIds.removeWhere((key, _) => matches(key));
+    _homeroomTeacherNames.removeWhere((key, _) => matches(key));
+    _teacherAssignments.removeWhere(
+      (link) => matches('${link['className'] ?? ''}'),
+    );
+  }
+
   List<String> _parseAssignedClasses(String assignedClass) {
     return assignedClass
         .split(',')

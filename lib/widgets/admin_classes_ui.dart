@@ -221,6 +221,8 @@ class AdminSectionCard extends StatelessWidget {
     this.homeroomName,
     this.homeroomLabel,
     required this.onTap,
+    this.onDelete,
+    this.deleteTooltip,
   });
 
   final String section;
@@ -232,6 +234,8 @@ class AdminSectionCard extends StatelessWidget {
   final String? homeroomName;
   final String? homeroomLabel;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
+  final String? deleteTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -322,6 +326,15 @@ class AdminSectionCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (onDelete != null)
+                      IconButton(
+                        tooltip: deleteTooltip ?? 'Remove section',
+                        onPressed: onDelete,
+                        icon: Icon(
+                          Icons.delete_outline,
+                          color: Colors.red.shade400,
+                        ),
+                      ),
                     Icon(Icons.chevron_right, color: Colors.grey.shade500),
                   ],
                 ),

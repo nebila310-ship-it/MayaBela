@@ -77,6 +77,105 @@ class ClassStructureService {
     await addSectionForGrade(grade, label);
   }
 
+  /// True when [section] looks like two letters typed in one box (`A, B` / `A B`).
+  static bool looksLikeCombinedSectionList(String section) {
+    final t = section.trim();
+    if (t.isEmpty) return false;
+    const token = r'[A-Za-z0-9]{1,3}';
+    if (t.contains(',')) {
+      final parts = t
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      return parts.length >= 2 &&
+          parts.every((p) => RegExp('^$token\$').hasMatch(p));
+    }
+    final tokens = t.split(RegExp(r'\s+'));
+    return tokens.length >= 2 &&
+        tokens.every((p) => RegExp('^$token\$').hasMatch(p));
+  }
+
+  bool isEmptyUnassignedClass(String className) {
+    final parts = StudentRegistryService.parseClassNameParts(className);
+    if (parts == null || parts.section.isEmpty) {
+      return studentsInSection(className, '').isEmpty &&
+          teachersForSection(className, '').isEmpty;
+    }
+    return studentsInSection(parts.grade, parts.section).isEmpty &&
+        teachersForSection(parts.grade, parts.section).isEmpty;
+  }
+
+  /// Removes a class from Academics when it has no students and no teachers.
+  Future<bool> removeEmptyUnassignedClass(String className) async {
+    final target = className.trim();
+    if (target.isEmpty) return false;
+    if (!isEmptyUnassignedClass(target)) return false;
+    final parts = StudentRegistryService.parseClassNameParts(target);
+    final grade = parts?.grade.trim() ?? '';
+    final section = (parts != null && parts.section.trim().isNotEmpty)
+        ? parts.section.trim()
+        : target;
+    if (grade.isNotEmpty) {
+      await SchoolRegistryService.instance.removeSectionForGrade(
+        schoolId: _schoolId ?? '',
+        grade: grade,
+        section: section,
+      );
+    }
+    SchoolDataService.instance.removeEmptyClassShell(target);
+    return true;
+  }
+
+  /// Deletes leftover `A, B` / `A B` sections that nobody uses.
+  Future<int> pruneCombinedLeftoverEmptySections() async {
+    final names = <String>{
+      ...SchoolRegistryService.instance.sectionsForSchool(_schoolId),
+    };
+    var removed = 0;
+    for (final className in names) {
+      final parts = StudentRegistryService.parseClassNameParts(className);
+      final label = parts?.section.trim().isNotEmpty == true
+          ? parts!.section.trim()
+          : className.trim();
+      if (!looksLikeCombinedSectionList(label) &&
+          !looksLikeCombinedSectionList(className)) {
+        continue;
+      }
+      if (await removeEmptyUnassignedClass(className)) {
+        removed++;
+      }
+    }
+    return removed;
+  }
+
+  /// After a teacher save: keep the new classes, drop empty leftovers.
+  Future<void> syncAfterTeacherAssignments({
+    required Iterable<String> previousClassNames,
+    required Iterable<String> nextClassNames,
+  }) async {
+    final next = nextClassNames
+        .map((n) => n.trim())
+        .where((n) => n.isNotEmpty)
+        .toList();
+    for (final name in next) {
+      final parts = StudentRegistryService.parseClassNameParts(name);
+      if (parts == null || parts.section.trim().isEmpty) continue;
+      await ensureSectionForGrade(parts.grade, parts.section);
+    }
+    for (final name in previousClassNames) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty) continue;
+      if (next.any(
+        (n) => StudentRegistryService.classNamesMatch(n, trimmed),
+      )) {
+        continue;
+      }
+      await removeEmptyUnassignedClass(trimmed);
+    }
+    await pruneCombinedLeftoverEmptySections();
+  }
+
   String classNameFor(String grade, String section) =>
       StudentRegistryService.buildClassName(grade, section);
 
@@ -99,7 +198,12 @@ class ClassStructureService {
       _schoolId ?? '',
     )) {
       for (final assignment in teacher.classAssignments) {
-        if (assignment.className != className) continue;
+        if (!StudentRegistryService.classNamesMatch(
+          assignment.className,
+          className,
+        )) {
+          continue;
+        }
         if (seen.add(teacher.teacherId)) {
           teachers.add(
             ClassTeacherInfo(
@@ -111,7 +215,13 @@ class ClassStructureService {
         }
       }
       if (teacher.classAssignments.isEmpty &&
-          teacher.assignedClass.split(',').map((e) => e.trim()).contains(className) &&
+          teacher.assignedClass
+              .split(',')
+              .map((e) => e.trim())
+              .any(
+                (name) =>
+                    StudentRegistryService.classNamesMatch(name, className),
+              ) &&
           seen.add(teacher.teacherId)) {
         teachers.add(
           ClassTeacherInfo(

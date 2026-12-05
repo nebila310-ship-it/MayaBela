@@ -84,25 +84,42 @@ List<TeacherClassAssignment> resolveTeacherClassAssignmentsForSave({
   return List<TeacherClassAssignment>.from(fallback);
 }
 
+List<String> expandTeacherSectionLabels(String section) {
+  final raw = section.trim();
+  if (raw.isEmpty) return const [];
+  if (!ClassStructureService.looksLikeCombinedSectionList(raw)) {
+    return [raw];
+  }
+  return raw
+      .split(RegExp(r'[,/\s]+'))
+      .map((part) => part.trim())
+      .where((part) => part.isNotEmpty)
+      .toList();
+}
+
 List<TeacherClassAssignment> buildTeacherClassAssignments(
   List<TeacherClassAssignmentEntry> entries,
 ) {
   final assignments = <TeacherClassAssignment>[];
   for (final entry in entries) {
     final grade = entry.selectedGrade?.trim() ?? '';
-    final section = entry.section.text.trim();
-    if (grade.isEmpty || section.isEmpty) continue;
-    assignments.add(
-      TeacherClassAssignment(
-        className: StudentRegistryService.buildClassName(grade, section),
-        role: entry.roleType,
-        // Subjects are independent of HR/ST authority — keep for both roles.
-        teachingSlots: TeacherRegistryService.instance.buildTeachingSlots(
-          entry.selectedSubjects,
-          existing: entry.existingSlots,
-        ),
-      ),
+    if (grade.isEmpty) continue;
+    final sections = expandTeacherSectionLabels(entry.section.text);
+    if (sections.isEmpty) continue;
+    final slots = TeacherRegistryService.instance.buildTeachingSlots(
+      entry.selectedSubjects,
+      existing: entry.existingSlots,
     );
+    for (final section in sections) {
+      assignments.add(
+        TeacherClassAssignment(
+          className: StudentRegistryService.buildClassName(grade, section),
+          role: entry.roleType,
+          // Subjects are independent of HR/ST authority — keep for both roles.
+          teachingSlots: slots,
+        ),
+      );
+    }
   }
   return assignments;
 }
@@ -112,9 +129,10 @@ Future<void> ensureTeacherAssignmentSections(
 ) async {
   for (final entry in entries) {
     final grade = entry.selectedGrade?.trim();
-    final section = entry.section.text.trim();
-    if (grade == null || grade.isEmpty || section.isEmpty) continue;
-    await ClassStructureService.instance.ensureSectionForGrade(grade, section);
+    if (grade == null || grade.isEmpty) continue;
+    for (final section in expandTeacherSectionLabels(entry.section.text)) {
+      await ClassStructureService.instance.ensureSectionForGrade(grade, section);
+    }
   }
 }
 

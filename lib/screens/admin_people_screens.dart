@@ -866,6 +866,10 @@ class _AdminTeacherProfileScreenState extends State<AdminTeacherProfileScreen> {
     }
 
     await ensureTeacherAssignmentSections(assignmentEntries);
+    await ClassStructureService.instance.syncAfterTeacherAssignments(
+      previousClassNames: originalAssignments.map((a) => a.className),
+      nextClassNames: assignments.map((a) => a.className),
+    );
     final assignedClass = assignments
         .map((a) => a.className)
         .toSet()

@@ -119,6 +119,58 @@ class AdminSectionsScreen extends StatefulWidget {
 }
 
 class _AdminSectionsScreenState extends State<AdminSectionsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _syncLeftoverSections();
+  }
+
+  Future<void> _syncLeftoverSections() async {
+    await ClassStructureService.instance.pruneCombinedLeftoverEmptySections();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _removeSection(String section, String className) async {
+    final s = AppLocale.instance.strings;
+    final structure = ClassStructureService.instance;
+    final students = structure.studentsInSection(widget.grade, section);
+    final teachers = structure.teachersForSection(widget.grade, section);
+    if (students.isNotEmpty || teachers.isNotEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.sectionNotEmpty)),
+      );
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.removeSection),
+        content: Text(s.confirmRemoveSection(className)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.delete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final removed = await structure.removeEmptyUnassignedClass(className);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(removed ? s.sectionRemoved : s.sectionNotEmpty),
+        backgroundColor: removed ? Colors.green.shade700 : null,
+      ),
+    );
+    setState(() {});
+  }
+
   Future<void> _addSection() async {
     final s = AppLocale.instance.strings;
     final controller = TextEditingController();
@@ -231,6 +283,12 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen> {
                       homeroomLabel: homeroomName != null
                           ? s.homeroomTeacher
                           : null,
+                      onDelete: canManage &&
+                              students.isEmpty &&
+                              teachers.isEmpty
+                          ? () => _removeSection(section, className)
+                          : null,
+                      deleteTooltip: s.removeSection,
                       onTap: () {
                         Navigator.push(
                           context,

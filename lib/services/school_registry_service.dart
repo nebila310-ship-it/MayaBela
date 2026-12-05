@@ -1255,6 +1255,33 @@ class SchoolRegistryService {
     return true;
   }
 
+  Future<bool> removeSectionForGrade({
+    required String schoolId,
+    required String grade,
+    required String section,
+  }) async {
+    final record = lookup(schoolId);
+    if (record == null) return false;
+    final className = StudentRegistryService.buildClassName(grade, section);
+    final g = grade.trim();
+    final label = section.trim();
+    final sections = List<String>.from(record.sections);
+    final before = sections.length;
+    sections.removeWhere((stored) {
+      final raw = stored.trim();
+      if (raw.isEmpty) return false;
+      if (StudentRegistryService.classNamesMatch(raw, className)) return true;
+      if (raw.toLowerCase() == label.toLowerCase()) return true;
+      if (g.isNotEmpty && raw.toLowerCase().startsWith(g.toLowerCase())) {
+        return _sectionLabel(raw, g).toLowerCase() == label.toLowerCase();
+      }
+      return false;
+    });
+    if (sections.length == before) return false;
+    await updateSchool(record.copyWith(sections: sections));
+    return true;
+  }
+
   static String _sectionLabel(String className, String grade) {
     if (className.length > grade.length) {
       return className.substring(grade.length).trim();
