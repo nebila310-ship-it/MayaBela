@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:mayabela/models/attendance_intelligence_models.dart';
 import 'package:mayabela/services/attendance_intelligence_service.dart';
+import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
@@ -9,7 +10,7 @@ import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/at_risk_policy_panel.dart';
 import 'package:mayabela/web_erp/widgets/at_risk_student_card.dart';
 
-/// Staff desk: absence patterns, weighted at-risk, admin evaluate / assess.
+/// Staff desk: four-factor standing, teacher scores, smart attendance.
 class WebAttendanceIntelligencePage extends StatefulWidget {
   const WebAttendanceIntelligencePage({super.key, this.onNavigate});
 
@@ -29,6 +30,8 @@ class _WebAttendanceIntelligencePageState
 
   bool get _canView => ModuleAccess.canView('at_risk');
   bool get _canManage => ModuleAccess.canManage('at_risk');
+  bool get _canScore =>
+      _canView && AuthService.currentUser?.roleKey != AuthService.roleStudent;
 
   List<String> get _classes {
     final names = <String>{};
@@ -63,11 +66,13 @@ class _WebAttendanceIntelligencePageState
     return ListenableBuilder(
       listenable: _intel,
       builder: (context, _) {
-        final policy = _intel.policy;
-        final gradeCut = policy.factor(AtRiskFactorIds.grade)?.threshold ??
-            AttendanceIntelligenceThresholds.lowGradeThreshold;
         final profiles = _intel.profiles(className: _className);
-        final atRisk = profiles.where((p) => p.isAtRisk).toList();
+        final scored = profiles.where((p) => p.isScored).toList();
+        final pending = profiles.where((p) => !p.isScored).toList();
+        final red = scored.where((p) => p.band == StandingBand.red).toList();
+        final orange =
+            scored.where((p) => p.band == StandingBand.orange).toList();
+        final green = scored.where((p) => p.band == StandingBand.green).toList();
         final patterned = profiles.where((p) => p.patterns.isNotEmpty).toList();
         final insights = _intel.teacherInsights(className: _className);
         return Column(
@@ -89,11 +94,10 @@ class _WebAttendanceIntelligencePageState
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Weighted flags: grades (below ${gradeCut.toStringAsFixed(0)}%), '
-                    'attendance, participation, and behaviour. Expand a student to '
-                    'see each factor and to evaluate. This reads the live register '
-                    'and markbook — it does not enter grades. Predictive / ML scoring '
-                    'comes later.',
+                    'Four-factor average: grades from the markbook, attendance from '
+                    'smart attendance, plus teacher scores for participation and '
+                    'behaviour. Red below 75%, orange 75%–85%, green above 85%. '
+                    'Reds stay at the top. Students and parents never see these flags.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -140,7 +144,10 @@ class _WebAttendanceIntelligencePageState
                     controller: _tabs,
                     isScrollable: true,
                     tabs: [
-                      Tab(text: 'At-risk (${atRisk.length})'),
+                      Tab(
+                        text:
+                            'Standing (${red.length} red · ${orange.length} orange · ${green.length} green)',
+                      ),
                       Tab(text: 'Patterns (${patterned.length})'),
                       Tab(text: 'Attendance vs grades'),
                       Tab(text: 'Teacher insights (${insights.length})'),
@@ -153,11 +160,11 @@ class _WebAttendanceIntelligencePageState
               child: TabBarView(
                 controller: _tabs,
                 children: [
-                  _list(
-                    atRisk,
-                    empty:
-                        'No students currently meet the weighted at-risk rule.',
-                    showPolicy: true,
+                  _standingTab(
+                    red: red,
+                    orange: orange,
+                    green: green,
+                    pending: pending,
                   ),
                   _list(
                     patterned,
@@ -175,15 +182,87 @@ class _WebAttendanceIntelligencePageState
     );
   }
 
-  Widget _list(
-    List<StudentRiskProfile> items, {
-    required String empty,
-    bool showPolicy = false,
+  Widget _standingTab({
+    required List<StudentRiskProfile> red,
+    required List<StudentRiskProfile> orange,
+    required List<StudentRiskProfile> green,
+    required List<StudentRiskProfile> pending,
   }) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (showPolicy) AtRiskPolicyPanel(canManage: _canManage),
+        if (_canManage) AtRiskPolicyPanel(canManage: _canManage),
+        _legend(),
+        if (red.isEmpty && orange.isEmpty && green.isEmpty && pending.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: WebErpTheme.cardDecoration(context),
+            child: const Text('No students on the register or markbook yet.'),
+          )
+        else ...[
+          if (red.isNotEmpty) _section('Red — below 75%', red),
+          if (orange.isNotEmpty) _section('Orange — 75% to 85%', orange),
+          if (green.isNotEmpty) _section('Green — above 85%', green),
+          if (pending.isNotEmpty)
+            _section(
+              'Needs teacher scores (participation and behaviour)',
+              pending,
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _legend() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final band in [
+            StandingBand.red,
+            StandingBand.orange,
+            StandingBand.green,
+            StandingBand.pending,
+          ])
+            Chip(
+              label: Text(band.label),
+              backgroundColor:
+                  standingBandColor(band).withValues(alpha: 0.16),
+              side: BorderSide(color: standingBandColor(band)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(String title, List<StudentRiskProfile> items) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8, top: 4),
+            child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+          ),
+          for (final p in items)
+            AtRiskStudentCard(
+              key: ValueKey('risk-${p.className}-${p.studentName}'),
+              profile: p,
+              canAssess: _canScore,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _list(List<StudentRiskProfile> items, {required String empty}) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
         if (items.isEmpty)
           Container(
             width: double.infinity,
@@ -196,7 +275,7 @@ class _WebAttendanceIntelligencePageState
             AtRiskStudentCard(
               key: ValueKey('risk-${p.className}-${p.studentName}'),
               profile: p,
-              canAssess: _canManage,
+              canAssess: _canScore,
             ),
       ],
     );
@@ -209,9 +288,8 @@ class _WebAttendanceIntelligencePageState
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'Each row is one student: absence rate from the live register, '
-          'average from the Phase B markbook, plus the weighted standing. '
-          'Nothing here writes a score.',
+          'Each row is one student: smart attendance from the live register and '
+          'average from the markbook. Teachers still enter participation and behaviour.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -229,7 +307,7 @@ class _WebAttendanceIntelligencePageState
             AtRiskStudentCard(
               key: ValueKey('cmp-${p.className}-${p.studentName}'),
               profile: p,
-              canAssess: _canManage,
+              canAssess: _canScore,
             ),
       ],
     );
@@ -240,8 +318,8 @@ class _WebAttendanceIntelligencePageState
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'Class-level picture from the same attendance, markbook, participation, '
-          'and behaviour rows. Use this for academic check-ins, not HR or payroll.',
+          'Class-level picture from the same attendance, markbook, and teacher '
+          'scores. Use this for academic check-ins, not HR or payroll.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -263,7 +341,7 @@ class _WebAttendanceIntelligencePageState
                   subtitle: Text(
                     'Attendance ${(item.attendanceRate * 100).round()}% · '
                     '${item.gradeAverage == null ? 'no marks' : 'marks ${item.gradeAverage!.toStringAsFixed(0)}%'} · '
-                    '${item.atRiskCount} at-risk · '
+                    '${item.atRiskCount} red · '
                     '${item.highAbsenceCount} high absence · '
                     '${item.lowGradeCount} low marks\n${item.note}',
                   ),

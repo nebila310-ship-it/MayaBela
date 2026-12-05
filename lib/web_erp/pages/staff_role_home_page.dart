@@ -644,7 +644,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
     add(
       'at_risk',
       Icons.warning_amber_outlined,
-      'Students flagged at-risk (grades, attendance, participation, behaviour)',
+      'Students in red, orange, or green from the four-factor standing',
       AttendanceIntelligenceService.instance.atRiskCount(),
     );
     add(

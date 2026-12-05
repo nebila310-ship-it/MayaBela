@@ -6,8 +6,8 @@ import 'package:mayabela/services/attendance_intelligence_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 import 'package:mayabela/theme/teacher_theme.dart';
 import 'package:mayabela/utils/scroll_safe_area.dart';
+import 'package:mayabela/web_erp/widgets/at_risk_student_card.dart';
 import 'package:mayabela/widgets/class_picker_bar.dart';
-import 'package:mayabela/widgets/student_photo_avatar.dart';
 
 /// Teacher view of class at-risk flags and academic/attendance insights.
 class TeacherAttendanceInsightsScreen extends StatefulWidget {
@@ -31,13 +31,14 @@ class _TeacherAttendanceInsightsScreenState
   void initState() {
     super.initState();
     if (_classOptions.isNotEmpty) _selectedClass = _classOptions.first;
+    _intel.ensureLoaded();
   }
 
   @override
   Widget build(BuildContext context) {
     const accent = TeacherTheme.primaryDark;
     return ListenableBuilder(
-      listenable: AppLocale.instance,
+      listenable: Listenable.merge([AppLocale.instance, _intel]),
       builder: (context, _) {
         final className = _selectedClass;
         final profiles = className == null
@@ -80,8 +81,9 @@ class _TeacherAttendanceInsightsScreenState
                     padding: listPagePadding(context),
                     children: [
                       const Text(
-                        'At-risk uses weighted grades (below 75%), attendance, '
-                        'participation, and behaviour. This does not change grades.',
+                        'Score participation and behaviour here. Grades come from '
+                        'the markbook and attendance from smart attendance. Red is '
+                        'below 75%, orange 75%–85%, green above 85%.',
                       ),
                       const SizedBox(height: 10),
                       for (final insight in insights)
@@ -99,23 +101,11 @@ class _TeacherAttendanceInsightsScreenState
                           ),
                         )
                       else
-                        for (final p in profiles.where(
-                          (p) => p.level != RiskLevel.clear || p.patterns.isNotEmpty,
-                        ))
-                          Card(
-                            child: ListTile(
-                              leading: StudentPhotoAvatar(
-                                studentId: p.studentId,
-                                name: p.studentName,
-                                radius: 20,
-                              ),
-                              title: Text(p.studentName),
-                              subtitle: Text(
-                                '${_level(p.level)} · absent ${p.absent}/${p.sessions}'
-                                '${p.hasGrades ? ' · marks ${p.gradeAverage!.toStringAsFixed(0)}%' : ''}'
-                                '${p.patterns.isEmpty ? '' : '\n${p.patterns.map((x) => x.label).join(' · ')}'}',
-                              ),
-                            ),
+                        for (final p in profiles)
+                          AtRiskStudentCard(
+                            key: ValueKey('t-${p.className}-${p.studentName}'),
+                            profile: p,
+                            canAssess: true,
                           ),
                     ],
                   ),
@@ -126,6 +116,4 @@ class _TeacherAttendanceInsightsScreenState
       },
     );
   }
-
-  static String _level(RiskLevel level) => level.label;
 }
