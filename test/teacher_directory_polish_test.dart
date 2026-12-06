@@ -72,6 +72,7 @@ void main() {
     expect(find.text('Grade 7A +1 more'), findsOneWidget);
     expect(find.text('Active'), findsWidgets);
     expect(find.byIcon(Icons.more_horiz), findsWidgets);
+    expect(find.byType(Checkbox), findsNothing);
 
     await tester.tap(find.byKey(const Key('assignment-menu-TCH-POLISH-1')));
     await tester.pumpAndSettle();

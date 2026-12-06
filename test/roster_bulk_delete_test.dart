@@ -198,7 +198,7 @@ void main() {
     );
   });
 
-  testWidgets('teachers directory bulk-deletes the listed classroom teachers', (
+  testWidgets('teachers directory has no row checkboxes or bulk-select toolbar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -229,40 +229,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final listed = TeacherRegistryService.instance.visibleClassroomTeachers(
-      schoolId: schoolId,
-    );
-    expect(
-      listed.map((t) => t.teacherId),
-      containsAll(['TCH-BDEL-UI-1', 'TCH-BDEL-UI-2', 'TCH-BDEL-UI-3']),
-    );
-
-    await tester.ensureVisible(find.byKey(const Key('select-all-teachers')));
-    await tester.tap(find.byKey(const Key('select-all-teachers')));
-    await tester.pump();
-    expect(find.text('Delete selected (${listed.length})'), findsOneWidget);
-
-    await tester.ensureVisible(find.byKey(const Key('bulk-delete-teachers')));
-    await tester.tap(find.byKey(const Key('bulk-delete-teachers')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Remove staff'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('${listed.length} staff removed'),
-      findsOneWidget,
-    );
-    expect(
-      TeacherRegistryService.instance.lookupAnyById('TCH-BDEL-UI-1'),
-      isNull,
-    );
-    expect(
-      TeacherRegistryService.instance.lookupAnyById('TCH-BDEL-UI-2'),
-      isNull,
-    );
-    expect(
-      TeacherRegistryService.instance.lookupAnyById('TCH-BDEL-UI-3'),
-      isNull,
-    );
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byKey(const Key('select-all-teachers')), findsNothing);
+    expect(find.byKey(const Key('bulk-delete-teachers')), findsNothing);
+    expect(find.textContaining('Select all listed'), findsNothing);
+    expect(find.textContaining('Delete selected'), findsNothing);
+    expect(find.text('Classroom 1'), findsOneWidget);
   });
 }
