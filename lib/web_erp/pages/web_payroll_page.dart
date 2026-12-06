@@ -11,6 +11,7 @@ import 'package:mayabela/theme/classroom_palette.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/web_erp_hscroll.dart';
+import 'package:mayabela/widgets/maya_floating_chat.dart';
 
 enum _PayrollEditField { basic, advance, other }
 
@@ -1132,7 +1133,12 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
     final end = ((page + 1) * size).clamp(0, total);
     final lastPage = (total - 1) ~/ size;
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      key: const ValueKey('payroll-pagination'),
+      padding: const EdgeInsets.only(
+        top: 10,
+        right: MayaFloatingChat.pageEndClearance,
+        bottom: 8,
+      ),
       child: Wrap(
         spacing: 8,
         runSpacing: 4,

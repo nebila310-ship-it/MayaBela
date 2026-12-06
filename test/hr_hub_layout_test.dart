@@ -12,6 +12,7 @@ import 'package:mayabela/web_erp/pages/web_hr_hub_page.dart';
 import 'package:mayabela/web_erp/pages/web_payroll_page.dart';
 import 'package:mayabela/web_erp/pages/web_teachers_table_page.dart';
 import 'package:mayabela/web_erp/pages/web_transport_dashboard_page.dart';
+import 'package:mayabela/widgets/maya_floating_chat.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -150,6 +151,21 @@ void main() {
     expect(find.text('Net pay'), findsWidgets);
     expect(find.text('Income tax'), findsWidgets);
     expect(find.text('Staff pension'), findsOneWidget);
+
+    final pager = tester.widget<Padding>(
+      find.byKey(const ValueKey('payroll-pagination')),
+    );
+    expect(
+      (pager.padding as EdgeInsets).right,
+      MayaFloatingChat.pageEndClearance,
+    );
+    final nextRight =
+        tester.getRect(find.byKey(const ValueKey('payroll-page-next'))).right;
+    final pageWidth = tester.getSize(find.byType(Scaffold)).width;
+    expect(
+      nextRight,
+      lessThanOrEqualTo(pageWidth - MayaFloatingChat.pageEndClearance + 0.5),
+    );
 
     await tester.ensureVisible(find.byKey(const ValueKey('payroll-page-next')));
     await tester.pumpAndSettle();
