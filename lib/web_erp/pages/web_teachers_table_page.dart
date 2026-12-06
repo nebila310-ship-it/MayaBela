@@ -8,11 +8,13 @@ import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/services/teacher_photo_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
+import 'package:mayabela/theme/classroom_palette.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/paginated_directory.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/web_admin_profile_dialog.dart';
 import 'package:mayabela/web_erp/widgets/web_erp_hscroll.dart';
+import 'package:mayabela/web_erp/widgets/web_roster_assignment_menu.dart';
 import 'package:mayabela/widgets/admin_edit_dialog.dart';
 import 'package:mayabela/widgets/admin_form_ui.dart';
 import 'package:mayabela/widgets/enrolment_excel_import_action.dart';
@@ -40,8 +42,8 @@ class WebTeachersTablePage extends StatefulWidget {
   /// When true (HR Teachers tab), drop the large title so the list fills the page.
   final bool embedded;
 
-  /// Wide enough that Status and Actions stay readable instead of clipping to "Stat".
-  static const double directoryMinTableWidth = 1180;
+  /// Identity + assignment dropdown + status + actions stay readable on a laptop.
+  static const double directoryMinTableWidth = 960;
 
   @override
   State<WebTeachersTablePage> createState() => _WebTeachersTablePageState();
@@ -377,11 +379,24 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
                 controller: _search,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _runSearch(),
-                decoration: const InputDecoration(
-                  hintText: 'Search name, ID, or phone...',
-                  prefixIcon: Icon(Icons.search),
+                decoration: InputDecoration(
+                  hintText: 'Search name, ID, or phone…',
+                  prefixIcon: const Icon(Icons.search, size: 20),
                   isDense: true,
-                  border: OutlineInputBorder(),
+                  filled: true,
+                  fillColor: ClassroomPalette.stream,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: ClassroomPalette.line),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: ClassroomPalette.line),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
                 ),
               ),
             ),
@@ -541,67 +556,72 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
     required bool multiCampus,
     required AppStrings strings,
   }) {
-    final roleText = _roleOrAssignmentText(teacher, strings);
     return ListTile(
-      leading: StaffRegistryAvatar(
-        key: ValueKey(
-          'tch-tile-${teacher.teacherId}-${teacher.photoPath ?? ''}',
-        ),
-        staffId: teacher.teacherId,
-        name: teacher.fullName,
-        photoPath: teacher.photoPath,
-        radius: 20,
-        fallbackColor: _isStaffDir
-            ? AdminFormTheme.staff.secondary
-            : AdminFormTheme.teacher.secondary,
-      ),
-      title: Text(
-        teacher.fullName,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        [
-          teacher.employeeId ?? teacher.teacherId,
-          teacher.phone ?? teacher.loginUsername ?? '—',
-          if (multiCampus) teacher.campus,
-          roleText,
-          teacher.isActive ? 'Active' : 'Inactive',
-        ].join(' · '),
-      ),
-      isThreeLine: true,
       selected: _selected.contains(teacher.teacherId),
-      onTap: () => _openProfile(teacher),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_canBulkDelete)
-            Checkbox(
+      selectedTileColor: ClassroomPalette.teal.withValues(alpha: 0.06),
+      contentPadding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
+      leading: _canBulkDelete
+          ? Checkbox(
               key: Key('select-teacher-${teacher.teacherId}'),
               value: _selected.contains(teacher.teacherId),
               onChanged: _busy
                   ? null
                   : (v) => _toggleTeacher(teacher.teacherId, v == true),
-            ),
-          if (ModuleAccess.canHireStaff)
-            IconButton(
-              tooltip: strings.changeProfilePhoto,
-              icon: const Icon(Icons.camera_alt_outlined),
-              onPressed: () => _attachPhoto(teacher),
-            ),
-          if (AuthService.canAssignStaffRoles)
-            IconButton(
-              tooltip: strings.staffRolesTitle,
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-              onPressed: () => showStaffRolesDialog(
-                context: context,
-                teacher: teacher,
-                onSaved: () {
-                  if (mounted) setState(() {});
-                },
-              ),
             )
-          else
-            const Icon(Icons.chevron_right),
+          : StaffRegistryAvatar(
+              key: ValueKey(
+                'tch-tile-${teacher.teacherId}-${teacher.photoPath ?? ''}',
+              ),
+              staffId: teacher.teacherId,
+              name: teacher.fullName,
+              photoPath: teacher.photoPath,
+              radius: 18,
+              fallbackColor: _isStaffDir
+                  ? AdminFormTheme.staff.secondary
+                  : AdminFormTheme.teacher.secondary,
+            ),
+      title: Text(
+        teacher.fullName,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          color: ClassroomPalette.ink,
+        ),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              teacher.employeeId ?? teacher.teacherId,
+              teacher.phone ?? teacher.loginUsername ?? '',
+              if (multiCampus) teacher.campus,
+            ].where((part) => part.trim().isNotEmpty).join('  ·  '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              color: ClassroomPalette.muted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          WebRosterAssignmentMenu(
+            teacher: teacher,
+            staffMode: _isStaffDir,
+            onChanged: () {
+              if (mounted) setState(() {});
+            },
+          ),
+        ],
+      ),
+      isThreeLine: true,
+      onTap: () => _openProfile(teacher),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _statusChip(teacher.isActive),
+          _rowActions(teacher, strings),
         ],
       ),
     );
@@ -613,7 +633,12 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
     required bool multiCampus,
     required AppStrings strings,
   }) {
-    const statusWidth = 96.0;
+    const headingStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.2,
+      color: ClassroomPalette.muted,
+    );
     return WebErpHScroll(
       minChildWidth: WebTeachersTablePage.directoryMinTableWidth,
       child: DataTable(
@@ -631,114 +656,61 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
                   }
                 });
               },
-        headingRowHeight: 48,
-        dataRowMinHeight: 52,
-        dataRowMaxHeight: 64,
+        headingRowHeight: 44,
+        dataRowMinHeight: 64,
+        dataRowMaxHeight: 72,
         horizontalMargin: 16,
-        columnSpacing: 20,
+        columnSpacing: 16,
+        headingRowColor: const WidgetStatePropertyAll(ClassroomPalette.stream),
+        headingTextStyle: headingStyle,
+        dividerThickness: 0.6,
         columns: [
-          const DataColumn(label: Text('Photo')),
-          const DataColumn(label: Text('Staff ID')),
-          const DataColumn(label: Text('Name')),
-          const DataColumn(label: Text('Phone')),
+          const DataColumn(label: Text('Person')),
           if (multiCampus) const DataColumn(label: Text('Campus')),
           DataColumn(label: Text(_isStaffDir ? 'Role' : 'Assignment')),
-          const DataColumn(
-            label: SizedBox(width: statusWidth, child: Text('Status')),
-          ),
-          const DataColumn(label: SizedBox(width: 168, child: Text('Actions'))),
+          const DataColumn(label: Text('Status')),
+          const DataColumn(label: Text('')),
         ],
         rows: [
           for (final t in slice)
             DataRow(
               key: ValueKey('teacher-row-${t.teacherId}'),
               selected: _selected.contains(t.teacherId),
+              color: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return ClassroomPalette.teal.withValues(alpha: 0.06);
+                }
+                if (states.contains(WidgetState.hovered)) {
+                  return ClassroomPalette.stream;
+                }
+                return null;
+              }),
               onSelectChanged: !_canBulkDelete || _busy
                   ? null
                   : (v) => _toggleTeacher(t.teacherId, v == true),
               cells: [
-                DataCell(
-                  StaffRegistryAvatar(
-                    key: ValueKey(
-                      'tch-photo-${t.teacherId}-${t.photoPath ?? ''}',
-                    ),
-                    staffId: t.teacherId,
-                    name: t.fullName,
-                    photoPath: t.photoPath,
-                    radius: 20,
-                    fallbackColor: _isStaffDir
-                        ? AdminFormTheme.staff.secondary
-                        : AdminFormTheme.teacher.secondary,
-                  ),
-                  onTap: ModuleAccess.canHireStaff
-                      ? () => _attachPhoto(t)
-                      : () => _openProfile(t),
-                ),
-                DataCell(Text(t.employeeId ?? t.teacherId)),
-                DataCell(
-                  InkWell(
-                    onTap: () => _openProfile(t),
-                    child: Text(
-                      t.fullName,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+                DataCell(_personCell(t), onTap: () => _openProfile(t)),
+                if (multiCampus)
+                  DataCell(
+                    Text(
+                      t.campus,
+                      style: const TextStyle(
+                        color: ClassroomPalette.muted,
+                        fontSize: 13,
                       ),
                     ),
                   ),
-                ),
-                DataCell(Text(t.phone ?? t.loginUsername ?? '—')),
-                if (multiCampus) DataCell(Text(t.campus)),
                 DataCell(
-                  Text(
-                    _roleOrAssignmentText(t, strings),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: _isUnassigned(t) ? Colors.orange.shade800 : null,
-                    ),
+                  WebRosterAssignmentMenu(
+                    teacher: t,
+                    staffMode: _isStaffDir,
+                    onChanged: () {
+                      if (mounted) setState(() {});
+                    },
                   ),
                 ),
-                DataCell(
-                  SizedBox(
-                    width: statusWidth,
-                    child: Text(t.isActive ? 'Active' : 'Inactive'),
-                  ),
-                ),
-                DataCell(
-                  SizedBox(
-                    width: 168,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (ModuleAccess.canHireStaff)
-                          IconButton(
-                            tooltip: strings.changeProfilePhoto,
-                            icon: const Icon(Icons.camera_alt_outlined),
-                            onPressed: () => _attachPhoto(t),
-                          ),
-                        IconButton(
-                          tooltip: 'View profile',
-                          icon: const Icon(Icons.visibility_outlined),
-                          onPressed: () => _openProfile(t),
-                        ),
-                        if (AuthService.canAssignStaffRoles)
-                          IconButton(
-                            tooltip: strings.staffRolesTitle,
-                            icon: const Icon(
-                              Icons.admin_panel_settings_outlined,
-                            ),
-                            onPressed: () => showStaffRolesDialog(
-                              context: context,
-                              teacher: t,
-                              onSaved: () {
-                                if (mounted) setState(() {});
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+                DataCell(_statusChip(t.isActive)),
+                DataCell(_rowActions(t, strings)),
               ],
             ),
         ],
@@ -746,22 +718,117 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
     );
   }
 
-  bool _isUnassigned(AdminTeacherRecord teacher) {
-    if (_isStaffDir) return teacher.staffRoles.isEmpty;
-    return teacher.classAssignments.isEmpty &&
-        teacher.assignedClass.trim().isEmpty;
+  Widget _personCell(
+    AdminTeacherRecord teacher, {
+    bool compact = false,
+    String? campus,
+  }) {
+    final id = teacher.employeeId ?? teacher.teacherId;
+    final phone = teacher.phone ?? teacher.loginUsername ?? '';
+    return Row(
+      children: [
+        StaffRegistryAvatar(
+          key: ValueKey(
+            'tch-photo-${teacher.teacherId}-${teacher.photoPath ?? ''}',
+          ),
+          staffId: teacher.teacherId,
+          name: teacher.fullName,
+          photoPath: teacher.photoPath,
+          radius: compact ? 18 : 22,
+          fallbackColor: _isStaffDir
+              ? AdminFormTheme.staff.secondary
+              : AdminFormTheme.teacher.secondary,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                teacher.fullName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.5,
+                  color: ClassroomPalette.ink,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                [
+                  id,
+                  if (phone.isNotEmpty) phone,
+                  if (campus != null && campus.trim().isNotEmpty) campus,
+                ].join('  ·  '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: ClassroomPalette.muted,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
-  String _roleOrAssignmentText(AdminTeacherRecord teacher, AppStrings s) {
-    if (_isStaffDir) {
-      final text = staffRolesSummary(
-        teacher.staffRoles,
-        s,
-        schoolId: teacher.schoolId,
-      ).trim();
-      return text.isEmpty ? 'No role yet' : text;
-    }
-    final text = classroomAssignmentSummary(teacher, s).trim();
-    return text.isEmpty ? 'Not assigned yet' : text;
+  Widget _statusChip(bool active) {
+    final color = active ? ClassroomPalette.green : ClassroomPalette.muted;
+    return Container(
+      key: const ValueKey('teacher-status-chip'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        active ? 'Active' : 'Inactive',
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  Widget _rowActions(AdminTeacherRecord teacher, AppStrings strings) {
+    return PopupMenuButton<String>(
+      tooltip: strings.viewProfile,
+      padding: EdgeInsets.zero,
+      onSelected: (value) async {
+        switch (value) {
+          case 'view':
+            _openProfile(teacher);
+          case 'photo':
+            await _attachPhoto(teacher);
+          case 'roles':
+            await showStaffRolesDialog(
+              context: context,
+              teacher: teacher,
+              onSaved: () {
+                if (mounted) setState(() {});
+              },
+            );
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(value: 'view', child: Text(strings.viewProfile)),
+        if (ModuleAccess.canHireStaff)
+          PopupMenuItem(
+            value: 'photo',
+            child: Text(strings.changeProfilePhoto),
+          ),
+        if (AuthService.canAssignStaffRoles)
+          PopupMenuItem(value: 'roles', child: Text(strings.staffRolesTitle)),
+      ],
+      icon: const Icon(Icons.more_horiz, color: ClassroomPalette.muted),
+    );
   }
 }

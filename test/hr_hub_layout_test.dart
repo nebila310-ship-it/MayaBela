@@ -60,7 +60,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(WebTeachersTablePage.directoryMinTableWidth, 1180);
+    expect(WebTeachersTablePage.directoryMinTableWidth, 960);
     expect(find.text('Status'), findsOneWidget);
     expect(find.text('Active'), findsWidgets);
     expect(find.text('Stat'), findsNothing);

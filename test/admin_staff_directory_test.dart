@@ -99,7 +99,7 @@ void main() {
       expect(find.byType(DataTable), findsOneWidget);
       expect(find.text('Staff 1'), findsOneWidget);
       expect(find.textContaining('registered'), findsOneWidget);
-      expect(find.byIcon(Icons.camera_alt_outlined), findsWidgets);
+      expect(find.byIcon(Icons.more_horiz), findsWidgets);
 
       final pager = tester.widget<Padding>(
         find.byKey(const ValueKey('teachers-pagination')),

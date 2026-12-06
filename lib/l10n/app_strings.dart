@@ -4282,6 +4282,10 @@ class AppStrings implements AppStringsLike {
   String get editTeacher => t('Edit teacher', 'መምህር አርትዕ');
   String get editStaff => t('Edit staff', 'ሰራተኛ አርትዕ');
   String get assignTeacherClasses => t('Assign classes', 'ክፍሎች መድብ');
+  String get unassigned => t('Unassigned', 'ያልተመደበ');
+  String get noRoleYet => t('No role yet', 'ሚና የለም');
+  String get viewProfile => t('View profile', 'መገለጫ ይመልከቱ');
+  String moreAssignments(int count) => t('+$count more', '+$count ተጨማሪ');
   String get transferTeacher => t('Transfer classes', 'ክፍሎች አዛድር');
   String get deactivateTeacher => t('Remove staff', 'ሰራተኛ አስወግድ');
   String get studentRemoved => t('Student removed from school', 'ተማሪ ተወግዷል');
