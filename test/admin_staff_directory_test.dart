@@ -97,6 +97,7 @@ void main() {
 
       expect(find.byKey(const ValueKey('staff-page-scroll')), findsOneWidget);
       expect(find.byType(DataTable), findsOneWidget);
+      expect(find.byType(Checkbox), findsNothing);
       expect(find.text('Staff 1'), findsOneWidget);
       expect(find.textContaining('registered'), findsOneWidget);
       expect(find.byIcon(Icons.more_horiz), findsWidgets);
