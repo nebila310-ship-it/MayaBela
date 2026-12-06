@@ -84,10 +84,10 @@ abstract final class TrainingManuals {
           summary: 'Markbook, analytics, and spreadsheet exports.',
           body:
               'Teachers enter marks in Markbook. Academic analytics reads those '
-              'same rows plus the live attendance register. A student is '
-              'at-risk from weighted grades (below 75%), attendance, '
-              'participation, and behaviour. Admins can add extra factors and '
-              'score them when they evaluate a student. There is no '
+              'same rows plus the live attendance register. Standing is the '
+              'average of grades, smart attendance, teacher participation, and '
+              'teacher behaviour (after incidents). Below 75% is red, 75%–85% '
+              'is orange, above 85% is green. Reds stay at the top. There is no '
               'machine-learning score.\n\n'
               'Reports → Academic / Attendance / Grade analytics workbook '
               'exports the same stores as CSV or Excel. Do not keep a second '

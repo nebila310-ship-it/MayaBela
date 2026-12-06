@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mayabela/models/announcement.dart';
 import 'package:mayabela/models/attendance_intelligence_models.dart';
-import 'package:mayabela/models/student_conduct.dart';
+import 'package:mayabela/models/discipline_case.dart';
 import 'package:mayabela/models/teacher_features.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/discipline_service.dart';
@@ -177,12 +177,25 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     for (final item in roster.values) {
       out.add(_profileFor(item.className, item.studentName));
     }
-    out.sort((a, b) {
-      final level = b.level.index.compareTo(a.level.index);
-      if (level != 0) return level;
-      return a.studentName.compareTo(b.studentName);
-    });
+    out.sort(_byStanding);
     return out;
+  }
+
+  int _byStanding(StudentRiskProfile a, StudentRiskProfile b) {
+    final band = b.band.sortRank.compareTo(a.band.sortRank);
+    if (band != 0) return band;
+    final standing = (a.standing ?? 101).compareTo(b.standing ?? 101);
+    if (standing != 0) return standing;
+    return a.studentName.compareTo(b.studentName);
+  }
+
+  List<StudentRiskProfile> scoredProfiles({
+    String? className,
+    Iterable<String>? classNames,
+  }) {
+    return profiles(className: className, classNames: classNames)
+        .where((p) => p.isScored)
+        .toList();
   }
 
   List<StudentRiskProfile> atRiskFlags({
@@ -287,24 +300,29 @@ class AttendanceIntelligenceService extends ChangeNotifier {
       patterns.add(weekday);
     }
 
+    final incidents = _incidentsUntilToday(
+      className: className,
+      studentName: studentName,
+      studentId: studentId,
+    );
     final scores = <AtRiskFactorScore>[];
     for (final factor in _policy.enabledFactors) {
       scores.add(
         _scoreFactor(
           factor: factor,
-          className: className,
-          studentName: studentName,
-          studentId: studentId,
           gradeAverage: gradeAvg,
           hasGrades: hasGrades,
-          attendancePercent: sessions == 0 ? null : snap.rate * 100,
-          sessions: sessions,
+          attendancePercent: sessions == 0
+              ? null
+              : ((snap.present + snap.late) / sessions) * 100,
           consecutiveAbsences: consecutive,
-          gradeReport: gradeReport,
           assessment: assessment,
+          incidentCount: incidents.length,
         ),
       );
     }
+    final standing = _policy.fourFactorAverage(scores);
+    final band = StandingBandX.fromAverage(standing);
 
     return StudentRiskProfile(
       studentName: studentName,
@@ -317,40 +335,46 @@ class AttendanceIntelligenceService extends ChangeNotifier {
       sessions: sessions,
       absenceRate: absenceRate,
       lateRate: lateRate,
-      attendanceRate: snap.rate,
+      attendanceRate: sessions == 0 ? 0 : (snap.present + snap.late) / sessions,
       consecutiveAbsences: consecutive,
       gradeAverage: gradeAvg,
       hasGrades: hasGrades,
       patterns: patterns,
       factorScores: scores,
-      standing: _policy.compositeStanding(scores),
+      standing: standing,
       failingWeightShare: _policy.failingWeightShare(scores),
       assessment: assessment,
+      band: band,
+      incidents: incidents,
     );
   }
 
   AtRiskFactorScore _scoreFactor({
     required AtRiskFactor factor,
-    required String className,
-    required String studentName,
-    required String? studentId,
     required double? gradeAverage,
     required bool hasGrades,
     required double? attendancePercent,
-    required int sessions,
     required int consecutiveAbsences,
-    required StudentGradeReport? gradeReport,
     required AtRiskAssessment? assessment,
+    required int incidentCount,
   }) {
-    final override = assessment?.scores[factor.id];
-    if (override != null) {
+    final teacherScore = assessment?.scores[factor.id];
+    final teacherOwned = factor.id == AtRiskFactorIds.participation ||
+        factor.id == AtRiskFactorIds.behaviour ||
+        factor.custom;
+
+    if (teacherOwned && teacherScore != null) {
       return AtRiskFactorScore(
         id: factor.id,
         label: factor.label,
         weight: factor.weight,
         threshold: factor.threshold,
-        score: override.clamp(0, 100),
-        detail: 'Entered by staff',
+        score: teacherScore.clamp(0, 100),
+        detail: factor.id == AtRiskFactorIds.behaviour
+            ? (incidentCount == 0
+                ? 'Teacher score after reviewing incidents'
+                : 'Teacher score · $incidentCount incident${incidentCount == 1 ? '' : 's'} to date')
+            : 'Teacher participation score',
         overridden: true,
       );
     }
@@ -364,16 +388,10 @@ class AttendanceIntelligenceService extends ChangeNotifier {
           threshold: factor.threshold,
           score: hasGrades ? gradeAverage : null,
           detail: hasGrades
-              ? 'Markbook average vs ${factor.threshold.toStringAsFixed(0)}%'
+              ? 'From markbook average'
               : 'No marks yet',
         );
       case AtRiskFactorIds.attendance:
-        final enough =
-            sessions >= AttendanceIntelligenceThresholds.minSessionsForRate;
-        final rateFail =
-            enough && attendancePercent != null && attendancePercent < factor.threshold;
-        final streakFail = consecutiveAbsences >=
-            AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold;
         return AtRiskFactorScore(
           id: factor.id,
           label: factor.label,
@@ -381,37 +399,29 @@ class AttendanceIntelligenceService extends ChangeNotifier {
           threshold: factor.threshold,
           score: attendancePercent,
           detail: attendancePercent == null
-              ? 'No attendance sessions yet'
-              : streakFail
-                  ? '$consecutiveAbsences consecutive absences'
-                  : 'Present ${attendancePercent.toStringAsFixed(0)}% vs ${factor.threshold.toStringAsFixed(0)}%',
-          failOverride: (rateFail || streakFail) ? true : (attendancePercent == null ? false : null),
+              ? 'No smart-attendance sessions yet'
+              : consecutiveAbsences >=
+                      AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold
+                  ? 'From smart attendance · $consecutiveAbsences consecutive absences'
+                  : 'From smart attendance (present + late)',
         );
       case AtRiskFactorIds.participation:
-        final participation = _participationScore(gradeReport);
         return AtRiskFactorScore(
           id: factor.id,
           label: factor.label,
           weight: factor.weight,
           threshold: factor.threshold,
-          score: participation,
-          detail: participation == null
-              ? 'No classwork, homework, or participation marks yet'
-              : 'Classwork / homework / participation average',
+          detail: 'Teacher enters the participation score',
         );
       case AtRiskFactorIds.behaviour:
-        final behaviour = _behaviourScore(
-          className: className,
-          studentName: studentName,
-          studentId: studentId,
-        );
         return AtRiskFactorScore(
           id: factor.id,
           label: factor.label,
           weight: factor.weight,
           threshold: factor.threshold,
-          score: behaviour?.$1,
-          detail: behaviour?.$2 ?? 'No conduct rating or open cases yet',
+          detail: incidentCount == 0
+              ? 'No behavioural incidents to date — teacher enters the score'
+              : '$incidentCount incident${incidentCount == 1 ? '' : 's'} to date — teacher enters the score',
         );
       default:
         return AtRiskFactorScore(
@@ -419,39 +429,12 @@ class AttendanceIntelligenceService extends ChangeNotifier {
           label: factor.label,
           weight: factor.weight,
           threshold: factor.threshold,
-          detail: 'Enter a staff score to include this factor',
+          detail: 'Teacher or admin enters a score',
         );
     }
   }
 
-  double? _participationScore(StudentGradeReport? report) {
-    if (report == null) return null;
-    final marks = <double>[];
-    for (final subject in report.subjects) {
-      for (final mark in subject.assessments) {
-        if (!mark.isEntered) continue;
-        final id = mark.categoryId.toLowerCase();
-        final label = mark.label.toLowerCase();
-        if (_isParticipationMark(id, label)) {
-          marks.add(mark.percentage);
-        }
-      }
-    }
-    if (marks.isEmpty) return null;
-    return marks.reduce((a, b) => a + b) / marks.length;
-  }
-
-  bool _isParticipationMark(String id, String label) {
-    bool hit(String value) =>
-        value.contains('classwork') ||
-        value.contains('homework') ||
-        value.contains('participat') ||
-        value.contains('engagement') ||
-        value.contains('effort');
-    return hit(id) || hit(label);
-  }
-
-  (double, String)? _behaviourScore({
+  List<BehaviourIncident> _incidentsUntilToday({
     required String className,
     required String studentName,
     required String? studentId,
@@ -464,44 +447,32 @@ class AttendanceIntelligenceService extends ChangeNotifier {
                 )
                 ?.id)
         ?.trim();
-    StudentConductRating? conduct;
-    if (id != null && id.isNotEmpty) {
-      conduct = _data.getStudentConduct(className: className, studentId: id);
-    }
-    final openCases = DisciplineService.instance.allCases.where((c) {
-      if (c.isClosed) return false;
+    final now = DateTime.now();
+    final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    final matches = DisciplineService.instance.allCases.where((c) {
+      if (c.createdAt.isAfter(end)) return false;
       if (id != null &&
           id.isNotEmpty &&
           c.studentId.trim().toUpperCase() == id.toUpperCase()) {
         return true;
       }
       return c.studentName == studentName && c.className == className;
-    }).toList();
-
-    if (conduct == null && openCases.isEmpty) return null;
-
-    final base = switch (conduct) {
-      StudentConductRating.excellent => 100.0,
-      StudentConductRating.satisfactory => 80.0,
-      StudentConductRating.needsAttention => 40.0,
-      null => 80.0,
-    };
-    final penalty = openCases.length * 15.0;
-    final score = (base - penalty).clamp(0.0, 100.0);
-    final parts = <String>[];
-    if (conduct != null) {
-      parts.add(switch (conduct) {
-        StudentConductRating.excellent => 'Conduct: excellent',
-        StudentConductRating.satisfactory => 'Conduct: satisfactory',
-        StudentConductRating.needsAttention => 'Conduct: needs attention',
-      });
-    }
-    if (openCases.isNotEmpty) {
-      parts.add(
-        '${openCases.length} open ${openCases.length == 1 ? 'case' : 'cases'}',
-      );
-    }
-    return (score, parts.join(' · '));
+    }).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return [
+      for (final c in matches)
+        BehaviourIncident(
+          id: c.id,
+          title: c.title,
+          kindLabel: c.kind == DisciplineCaseKind.behaviour
+              ? 'Behaviour'
+              : 'Incident',
+          statusLabel: c.status.name,
+          createdAt: c.createdAt,
+          description: c.description,
+          open: c.isOpen,
+        ),
+    ];
   }
 
   TeacherClassInsight _insightForClass(

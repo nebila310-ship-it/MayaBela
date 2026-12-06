@@ -102,16 +102,16 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
           title: const Text('At-risk rules'),
           subtitle: Text(
             widget.canManage
-                ? 'Weights, cutoffs, and extra factors staff can score when they evaluate a student.'
-                : 'School weights: grades, attendance, participation, and behaviour. Expand a student to assess.',
+                ? 'Four-factor average: grades and attendance are automatic; teachers score participation and behaviour. Red below 75%, orange 75%–85%, green above 85%.'
+                : 'Red below 75%, orange 75%–85%, green above 85%. Teachers enter participation and behaviour.',
           ),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
             Text(
-              'A factor fails when its score is below its cutoff. A student is '
-              'at-risk when failing factors cover the school share of weight, '
-              'or when two or more factors fail. Missing data is skipped until '
-              'staff enter a score. Grade cutoff defaults to below 75%.',
+              'Standing is the average of grades (markbook), attendance (smart '
+              'attendance), participation (teacher), and behaviour (teacher, after '
+              'incidents). Below 75% is red, 75%–85% is orange, above 85% is green. '
+              'Reds stay at the top. You can still add extra factors for staff to score.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
