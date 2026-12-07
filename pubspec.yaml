@@ -100,6 +100,20 @@ flutter:
     - assets/branding/app_icon.png
     - assets/sounds/scan_success.wav
 
+  # Noto Naskh Arabic — connected naskh joining forms (CanvasKit cannot
+  # shape Arabic with the default Latin fallback).
+  fonts:
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoNaskhArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoNaskhArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+          weight: 700
+
 flutter_launcher_icons:
   android: true
   ios: true

@@ -1256,11 +1256,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 )
               : Text(
-                  s.login.toUpperCase(),
-                  style: const TextStyle(
+                  AppLocale.instance.isRtl ? s.login : s.login.toUpperCase(),
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 1.4,
+                    letterSpacing: AppLocale.tracking(1.4),
                   ),
                 ),
         ),
@@ -1303,10 +1303,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 )
               : Text(
                   s.login,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
+                    letterSpacing: AppLocale.tracking(0.3),
                   ),
                 ),
         ),

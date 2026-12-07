@@ -305,12 +305,12 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 12, 4),
       child: Text(
-        text.toUpperCase(),
+        AppLocale.instance.isRtl ? text : text.toUpperCase(),
         style: TextStyle(
           color: ClassroomPalette.mutedOf(context),
           fontSize: 10,
           fontWeight: FontWeight.w800,
-          letterSpacing: 1.1,
+          letterSpacing: AppLocale.tracking(1.1),
         ),
       ),
     );

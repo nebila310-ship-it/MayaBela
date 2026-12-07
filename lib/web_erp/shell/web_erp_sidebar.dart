@@ -167,7 +167,7 @@ class WebErpSidebar extends StatelessWidget {
               color: ClassroomPalette.mutedOf(context),
               fontSize: 10,
               fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
+              letterSpacing: AppLocale.tracking(1.1),
             ),
           );
         },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/theme/classroom_palette.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 
@@ -44,11 +45,11 @@ class DashboardModuleSection extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  title.toUpperCase(),
-                  style: const TextStyle(
+                  AppLocale.instance.isRtl ? title : title.toUpperCase(),
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
+                    letterSpacing: AppLocale.tracking(1.0),
                     color: ClassroomPalette.muted,
                   ),
                 ),

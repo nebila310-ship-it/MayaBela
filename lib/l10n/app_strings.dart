@@ -4360,6 +4360,10 @@ class AppLocale extends ChangeNotifier {
   String get code => _code;
   bool get isRtl => _code == 'ar';
 
+  /// Extra tracking for Latin small-caps labels. Always 0 in Arabic so
+  /// joining forms stay connected.
+  static double tracking(double latin) => instance.isRtl ? 0 : latin;
+
   /// Flutter Material/Cupertino widgets (date pickers, etc.) — Oromo falls back to English.
   String get materialLocaleCode {
     if (_code == 'am') return 'am';
