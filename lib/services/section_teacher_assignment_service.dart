@@ -2,6 +2,7 @@ import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/class_structure_service.dart';
 import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
+import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 
 /// Section-centric teacher assignment (Academic Management).
@@ -55,7 +56,7 @@ class SectionTeacherAssignmentService {
       final next = teacher.classAssignments
           .where(
             (a) =>
-                !(a.className == targetClass &&
+                !(_sameClass(a.className, targetClass) &&
                     a.role == TeacherStaffRole.homeroomTeacher),
           )
           .toList();
@@ -78,12 +79,12 @@ class SectionTeacherAssignmentService {
       teacher.classAssignments,
     )..removeWhere(
         (a) =>
-            a.className == targetClass &&
+            _sameClass(a.className, targetClass) &&
             a.role == TeacherStaffRole.homeroomTeacher,
       );
     // Keep any existing subject row for this class; add HR row.
     final existingSubjects = assignments
-        .where((a) => a.className == targetClass)
+        .where((a) => _sameClass(a.className, targetClass))
         .expand((a) => a.teachingSlots)
         .toList();
     assignments.add(
@@ -127,7 +128,7 @@ class SectionTeacherAssignmentService {
     final existing = teacher.classAssignments
         .where(
           (a) =>
-              a.className == targetClass &&
+              _sameClass(a.className, targetClass) &&
               a.role == TeacherStaffRole.subjectTeacher,
         )
         .expand((a) => a.teachingSlots)
@@ -137,7 +138,7 @@ class SectionTeacherAssignmentService {
       teacher.classAssignments,
     )..removeWhere(
         (a) =>
-            a.className == targetClass &&
+            _sameClass(a.className, targetClass) &&
             a.role == TeacherStaffRole.subjectTeacher,
       );
 
@@ -170,12 +171,12 @@ class SectionTeacherAssignmentService {
 
     final wasHomeroom = teacher.classAssignments.any(
       (a) =>
-          a.className == targetClass &&
+          _sameClass(a.className, targetClass) &&
           a.role == TeacherStaffRole.homeroomTeacher,
     );
 
     final assignments = teacher.classAssignments
-        .where((a) => a.className != targetClass)
+        .where((a) => !_sameClass(a.className, targetClass))
         .toList();
     final updated = _withDerivedFields(teacher, assignments);
     if (updated != null) {
@@ -189,4 +190,7 @@ class SectionTeacherAssignmentService {
       SchoolDataService.instance.syncEnrollmentFromRegistry();
     }
   }
+
+  static bool _sameClass(String a, String b) =>
+      StudentRegistryService.classNamesMatch(a, b);
 }

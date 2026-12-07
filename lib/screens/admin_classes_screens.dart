@@ -6,6 +6,7 @@ import 'package:mayabela/services/class_structure_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/section_teacher_assignment_service.dart';
+import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/utils/scroll_safe_area.dart';
 import 'package:mayabela/widgets/admin_classes_ui.dart';
@@ -333,7 +334,9 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
 
   List<String> _subjectsForClass(AdminTeacherRecord teacher, String className) {
     final names = teacher.classAssignments
-        .where((a) => a.className == className)
+        .where(
+          (a) => StudentRegistryService.classNamesMatch(a.className, className),
+        )
         .expand((a) => a.subjectNames)
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)

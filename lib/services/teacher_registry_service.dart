@@ -117,17 +117,12 @@ class AdminTeacherRecord {
     final subjects = rawSubjects == null
         ? const <String>[]
         : rawSubjects.map((item) => item.toString()).toList();
-    final rawAssignments = map['classAssignments'] as List?;
-    final classAssignments = rawAssignments == null
-        ? const <TeacherClassAssignment>[]
-        : rawAssignments
-              .whereType<Map>()
-              .map(
-                (item) => TeacherClassAssignment.fromMap(
-                  Map<String, dynamic>.from(item),
-                ),
-              )
-              .toList();
+    final rawAssignments = map['classAssignments'];
+    final classAssignments = <TeacherClassAssignment>[
+      for (final item in (rawAssignments is List ? rawAssignments : const []))
+        if (item is Map)
+          TeacherClassAssignment.fromMap(Map<String, dynamic>.from(item)),
+    ];
 
     return AdminTeacherRecord(
       teacherId: (map['teacherId'] as String? ?? '').trim().toUpperCase(),
