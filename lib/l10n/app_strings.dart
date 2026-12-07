@@ -280,7 +280,11 @@ class AppStrings implements AppStringsLike {
       t('Passwords do not match', 'የይለፍ ቃሎች አይዛመዱም');
   String get addAtLeastOneChild => t('Add at least one student with valid ID', 'ቢያንስ አንድ ተማሪ መለያ ጨምሩ');
   String get teacherId =>
+      t('Teacher ID', 'የመምህር መለያ', 'ID Barsiisaa');
+  String get administrationStaffId =>
       t('Administration Staff ID', 'የአስተዳደር ሰራተኛ መለያ', 'ID Hojjettaa Bulchiinsaa');
+  String rosterPersonIdLabel({required bool administrationStaff}) =>
+      administrationStaff ? administrationStaffId : teacherId;
   String get lookupTeacher => t(
         'Look up Administration Staff',
         'የአስተዳደር ሰራተኛ ፈልግ',

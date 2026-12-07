@@ -89,7 +89,12 @@ class ProfileScreen extends StatelessWidget {
                   _row(s.schoolId, schoolId ?? '—'),
                   _row('School', schoolName),
                   if (teacherRecord != null) ...[
-                    _row(s.teacherId, teacherRecord.teacherId),
+                    _row(
+                      s.rosterPersonIdLabel(
+                        administrationStaff: AuthService.isAdministrationStaff,
+                      ),
+                      teacherRecord.teacherId,
+                    ),
                     if (teacherRecord.employeeId != null)
                       _row(s.employeeId, teacherRecord.employeeId!),
                     if (teacherRecord.subject.isNotEmpty)
