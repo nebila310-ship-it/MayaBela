@@ -1498,18 +1498,9 @@ class _LoginScreenState extends State<LoginScreen> {
             SafeArea(
               child: compact
                   ? SingleChildScrollView(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: loginCard,
-                      ),
+                      child: WebLoginCardStage(compact: true, card: loginCard),
                     )
-                  : Row(
-                      children: [
-                        const Spacer(flex: 3),
-                        loginCard,
-                        const Spacer(flex: 2),
-                      ],
-                    ),
+                  : WebLoginCardStage(card: loginCard),
             ),
           if (!phone) ...[
             Positioned(
