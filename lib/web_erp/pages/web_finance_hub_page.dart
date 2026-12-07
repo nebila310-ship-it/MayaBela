@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/finance_models.dart';
 import 'package:mayabela/screens/finance_coming_soon_screen.dart';
 import 'package:mayabela/services/class_structure_service.dart';
@@ -85,17 +86,15 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Finance',
+          Text(tr('Finance'),
             style: WebErpTheme.sectionTitle(context).copyWith(
               color: Colors.white,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            'Record fees, cash, expenses, and supplier bills. The ledger posts '
+          Text(tr('Record fees, cash, expenses, and supplier bills. The ledger posts '
             'every tile into trial balance, income & expenditure, balance sheet, '
-            'and cash flow. Payroll stays in Human Resource.',
+            'and cash flow. Payroll stays in Human Resource.'),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.92),
               height: 1.35,
@@ -225,7 +224,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
           onTap: () => widget.onNavigate?.call('inventory'),
         ),
         const SizedBox(height: 16),
-        Text('Recent audit', style: WebErpTheme.sectionTitle(context)),
+        Text(tr('Recent audit'), style: WebErpTheme.sectionTitle(context)),
         const SizedBox(height: 8),
         ...FinanceService.instance.auditForSchool().take(8).map(
               (e) => ListTile(
@@ -247,8 +246,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Fee plans by grade and student type',
+              child: Text(tr('Fee plans by grade and student type'),
                 style: WebErpTheme.sectionTitle(context),
               ),
             ),
@@ -256,20 +254,19 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               FilledButton.icon(
                 onPressed: _addStructure,
                 icon: const Icon(Icons.add),
-                label: const Text('Add plan'),
+                label: Text(tr('Add plan')),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        Text(
-          'Regular and scholarship students can have different amounts. '
+        Text(tr('Regular and scholarship students can have different amounts. '
           'Installments split the annual fee. Late fees, due day, and a '
-          'collections cashbox stay on the plan.',
+          'collections cashbox stay on the plan.'),
           style: TextStyle(color: Colors.grey.shade700),
         ),
         const SizedBox(height: 12),
         if (rows.isEmpty)
-          const Text('No fee plans yet. Add one for each grade you bill.')
+          Text(tr('No fee plans yet. Add one for each grade you bill.'))
         else
           ...rows.map((s) {
             final box = s.collectionCashboxId == null
@@ -300,7 +297,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                       children: [
                         TextButton(
                           onPressed: () => _editStructure(s),
-                          child: const Text('Edit'),
+                          child: Text(tr('Edit')),
                         ),
                         TextButton(
                           onPressed: () {
@@ -315,7 +312,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                                   : 'Created $n invoice(s) from ${s.title}.',
                             );
                           },
-                          child: const Text('Generate'),
+                          child: Text(tr('Generate')),
                         ),
                       ],
                     ),
@@ -335,13 +332,13 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('Student invoices', style: WebErpTheme.sectionTitle(context)),
+            Text(tr('Student invoices'), style: WebErpTheme.sectionTitle(context)),
             SizedBox(
               width: 140,
               child: TextField(
                 controller: TextEditingController(text: _year),
-                decoration: const InputDecoration(
-                  labelText: 'Academic year',
+                decoration: InputDecoration(
+                  labelText: tr('Academic year'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -361,13 +358,13 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                   );
                 },
                 icon: const Icon(Icons.auto_awesome),
-                label: const Text('Generate invoices'),
+                label: Text(tr('Generate invoices')),
               ),
           ],
         ),
         const SizedBox(height: 12),
         if (rows.isEmpty)
-          const Text('Generate invoices from fee plans to start collections.')
+          Text(tr('Generate invoices from fee plans to start collections.'))
         else
           ...rows.map((inv) {
             return _tile(
@@ -380,7 +377,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                   ? null
                   : TextButton(
                       onPressed: () => _recordPayment(inv),
-                      child: const Text('Record payment'),
+                      child: Text(tr('Record payment')),
                     ),
               onTap: () => _showStatement(inv.studentId),
             );
@@ -397,24 +394,23 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         Row(
           children: [
             Expanded(
-              child: Text('Cashboxes', style: WebErpTheme.sectionTitle(context)),
+              child: Text(tr('Cashboxes'), style: WebErpTheme.sectionTitle(context)),
             ),
             if (_canManage)
               FilledButton.icon(
                 onPressed: _addCashbox,
                 icon: const Icon(Icons.add),
-                label: const Text('Add cashbox'),
+                label: Text(tr('Add cashbox')),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Treasury, fee collections, and dedicated budget cashboxes. '
+        Text(tr('Treasury, fee collections, and dedicated budget cashboxes. '
           'Pay expenses and supplier bills from a named box. '
-          'Transfer between boxes or close the day by counting cash.',
+          'Transfer between boxes or close the day by counting cash.'),
         ),
         const SizedBox(height: 12),
-        if (boxes.isEmpty) const Text('No cashboxes yet.') else
+        if (boxes.isEmpty) Text(tr('No cashboxes yet.')) else
           ...boxes.map((box) {
             final expected = FinanceService.instance.expectedCash(box.id);
             final color = switch (box.purpose) {
@@ -440,15 +436,15 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                       children: [
                         TextButton(
                           onPressed: () => _cashMove(box),
-                          child: const Text('Move'),
+                          child: Text(tr('Move')),
                         ),
                         TextButton(
                           onPressed: () => _transferCash(box),
-                          child: const Text('Transfer'),
+                          child: Text(tr('Transfer')),
                         ),
                         TextButton(
                           onPressed: () => _closeCash(box, expected),
-                          child: const Text('Close'),
+                          child: Text(tr('Close')),
                         ),
                       ],
                     ),
@@ -466,8 +462,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Operating expenses',
+              child: Text(tr('Operating expenses'),
                 style: WebErpTheme.sectionTitle(context),
               ),
             ),
@@ -475,18 +470,17 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               FilledButton.icon(
                 onPressed: _addExpense,
                 icon: const Icon(Icons.add),
-                label: const Text('Request expense'),
+                label: Text(tr('Request expense')),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        Text(
-          'Request → approve → pay from a cashbox. Charge a department budget '
-          'when the money should leave that budget cashbox. Salary stays in HR.',
+        Text(tr('Request → approve → pay from a cashbox. Charge a department budget '
+          'when the money should leave that budget cashbox. Salary stays in HR.'),
           style: TextStyle(color: Colors.grey.shade700),
         ),
         const SizedBox(height: 12),
-        if (rows.isEmpty) const Text('No expense requests yet.') else
+        if (rows.isEmpty) Text(tr('No expense requests yet.')) else
           ...rows.map((e) {
             final box = e.cashboxId == null
                 ? null
@@ -514,19 +508,19 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                             onPressed: () => _run(() {
                               FinanceService.instance.approveExpense(e.id);
                             }),
-                            child: const Text('Approve'),
+                            child: Text(tr('Approve')),
                           ),
                           TextButton(
                             onPressed: () => _run(() {
                               FinanceService.instance.rejectExpense(e.id);
                             }),
-                            child: const Text('Reject'),
+                            child: Text(tr('Reject')),
                           ),
                         ],
                         if (e.status == FinanceExpenseStatus.approved)
                           TextButton(
                             onPressed: () => _payExpense(e),
-                            child: const Text('Pay from cashbox'),
+                            child: Text(tr('Pay from cashbox')),
                           ),
                       ],
                     ),
@@ -544,8 +538,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Department budgets',
+              child: Text(tr('Department budgets'),
                 style: WebErpTheme.sectionTitle(context),
               ),
             ),
@@ -553,18 +546,17 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               FilledButton.icon(
                 onPressed: _addBudget,
                 icon: const Icon(Icons.add),
-                label: const Text('Add budget'),
+                label: Text(tr('Add budget')),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Allocate a ceiling, then disburse cash from treasury into a dedicated '
-          'budget cashbox. Spending is paid from that box and cannot exceed the allocation.',
+        Text(tr('Allocate a ceiling, then disburse cash from treasury into a dedicated '
+          'budget cashbox. Spending is paid from that box and cannot exceed the allocation.'),
         ),
         const SizedBox(height: 12),
         if (rows.isEmpty)
-          const Text('No budgets yet. Add one per department.')
+          Text(tr('No budgets yet. Add one per department.'))
         else
           ...rows.map((usage) {
             final color = usage.overrun
@@ -595,7 +587,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                   ? null
                   : TextButton(
                       onPressed: () => _disburseBudget(usage),
-                      child: const Text('Disburse'),
+                      child: Text(tr('Disburse')),
                     ),
             );
           }),
@@ -611,8 +603,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Supplier payables',
+              child: Text(tr('Supplier payables'),
                 style: WebErpTheme.sectionTitle(context),
               ),
             ),
@@ -620,18 +611,17 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               FilledButton.icon(
                 onPressed: _addPayable,
                 icon: const Icon(Icons.add),
-                label: const Text('Add supplier bill'),
+                label: Text(tr('Add supplier bill')),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Record the bill, approve it, then pay from a cashbox. '
-          'It is a liability until cash leaves. Charge a department budget when needed.',
+        Text(tr('Record the bill, approve it, then pay from a cashbox. '
+          'It is a liability until cash leaves. Charge a department budget when needed.'),
         ),
         const SizedBox(height: 12),
         if (rows.isEmpty)
-          const Text('No supplier bills yet.')
+          Text(tr('No supplier bills yet.'))
         else
           ...rows.map((bill) {
             final box = bill.cashboxId == null
@@ -661,12 +651,12 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                             onPressed: () => _run(() {
                               FinanceService.instance.approvePayable(bill.id);
                             }),
-                            child: const Text('Approve'),
+                            child: Text(tr('Approve')),
                           ),
                         if (bill.approved)
                           TextButton(
                             onPressed: () => _payPayable(bill),
-                            child: const Text('Pay from cashbox'),
+                            child: Text(tr('Pay from cashbox')),
                           ),
                       ],
                     ),
@@ -691,7 +681,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Finance reports', style: WebErpTheme.sectionTitle(context)),
+        Text(tr('Finance reports'), style: WebErpTheme.sectionTitle(context)),
         const SizedBox(height: 12),
         _tile(
           icon: Icons.account_balance_wallet_outlined,
@@ -921,15 +911,15 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               children: [
                 TextField(
                   controller: title,
-                  decoration: const InputDecoration(labelText: 'Title'),
+                  decoration: InputDecoration(labelText: tr('Title')),
                 ),
                 TextField(
                   controller: year,
-                  decoration: const InputDecoration(labelText: 'Academic year'),
+                  decoration: InputDecoration(labelText: tr('Academic year')),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: grade,
-                  decoration: const InputDecoration(labelText: 'Grade'),
+                  decoration: InputDecoration(labelText: tr('Grade')),
                   items: [
                     for (final g in (grades.isEmpty ? ['Grade 1'] : grades))
                       DropdownMenuItem(value: g, child: Text(g)),
@@ -938,15 +928,15 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: funding,
-                  decoration: const InputDecoration(labelText: 'Student type'),
-                  items: const [
+                  decoration: InputDecoration(labelText: tr('Student type')),
+                  items: [
                     DropdownMenuItem(
                       value: 'regular',
-                      child: Text('Regular student'),
+                      child: Text(tr('Regular student')),
                     ),
                     DropdownMenuItem(
                       value: 'scholarship',
-                      child: Text('Scholarship student'),
+                      child: Text(tr('Scholarship student')),
                     ),
                   ],
                   onChanged: (v) => funding = v ?? funding,
@@ -954,36 +944,36 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 TextField(
                   controller: amount,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Amount (ETB)'),
+                  decoration: InputDecoration(labelText: tr('Amount (ETB)')),
                 ),
                 TextField(
                   controller: installments,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Installments'),
+                  decoration: InputDecoration(labelText: tr('Installments')),
                 ),
                 TextField(
                   controller: dueDay,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Due day of month (optional)',
+                  decoration: InputDecoration(
+                    labelText: tr('Due day of month (optional)'),
                   ),
                 ),
                 TextField(
                   controller: lateFee,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Late fee if overdue (ETB)',
+                  decoration: InputDecoration(
+                    labelText: tr('Late fee if overdue (ETB)'),
                   ),
                 ),
                 DropdownButtonFormField<String?>(
                   initialValue: collectionId,
-                  decoration: const InputDecoration(
-                    labelText: 'Collections cashbox',
+                  decoration: InputDecoration(
+                    labelText: tr('Collections cashbox'),
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Any collections / treasury box'),
+                      child: Text(tr('Any collections / treasury box')),
                     ),
                     for (final box
                         in FinanceService.instance.cashboxesForSchool())
@@ -996,12 +986,12 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 ),
                 TextField(
                   controller: notes,
-                  decoration: const InputDecoration(labelText: 'Notes'),
+                  decoration: InputDecoration(labelText: tr('Notes')),
                 ),
                 if (existing != null)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Plan is active'),
+                    title: Text(tr('Plan is active')),
                     value: active,
                     onChanged: (v) => setDialog(() => active = v),
                   ),
@@ -1012,11 +1002,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
         ),
@@ -1074,11 +1064,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               TextField(
                 controller: amount,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Amount received'),
+                decoration: InputDecoration(labelText: tr('Amount received')),
               ),
               DropdownButtonFormField<FinancePaymentMethod>(
                 initialValue: method,
-                decoration: const InputDecoration(labelText: 'Method'),
+                decoration: InputDecoration(labelText: tr('Method')),
                 items: [
                   for (final m in FinancePaymentMethod.values)
                     DropdownMenuItem(value: m, child: Text(m.label)),
@@ -1092,8 +1082,8 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               ),
               TextField(
                 controller: reference,
-                decoration: const InputDecoration(
-                  labelText: 'Bank / mobile / cheque reference',
+                decoration: InputDecoration(
+                  labelText: tr('Bank / mobile / cheque reference'),
                 ),
               ),
             ],
@@ -1102,11 +1092,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save receipt'),
+            child: Text(tr('Save receipt')),
           ),
         ],
       ),
@@ -1155,7 +1145,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),
@@ -1172,18 +1162,18 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cashbox'),
+        title: Text(tr('Cashbox')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: name,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr('Name')),
               ),
               DropdownButtonFormField<FinanceCashboxPurpose>(
                 initialValue: purpose,
-                decoration: const InputDecoration(labelText: 'Purpose'),
+                decoration: InputDecoration(labelText: tr('Purpose')),
                 items: [
                   for (final p in FinanceCashboxPurpose.values)
                     DropdownMenuItem(value: p, child: Text(p.label)),
@@ -1192,13 +1182,13 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               ),
               DropdownButtonFormField<String?>(
                 initialValue: department,
-                decoration: const InputDecoration(
-                  labelText: 'Department (budget boxes)',
+                decoration: InputDecoration(
+                  labelText: tr('Department (budget boxes)'),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('Not department-specific'),
+                    child: Text(tr('Not department-specific')),
                   ),
                   for (final d in FinanceDepartments.values)
                     DropdownMenuItem(value: d, child: Text(d)),
@@ -1208,15 +1198,15 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               TextField(
                 controller: opening,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Opening balance'),
+                decoration: InputDecoration(labelText: tr('Opening balance')),
               ),
               TextField(
                 controller: cashier,
-                decoration: const InputDecoration(labelText: 'Custodian / cashier'),
+                decoration: InputDecoration(labelText: tr('Custodian / cashier')),
               ),
               TextField(
                 controller: location,
-                decoration: const InputDecoration(labelText: 'Location'),
+                decoration: InputDecoration(labelText: tr('Location')),
               ),
             ],
           ),
@@ -1224,11 +1214,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1266,22 +1256,22 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             TextField(
               controller: amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Amount'),
+              decoration: InputDecoration(labelText: tr('Amount')),
             ),
             TextField(
               controller: note,
-              decoration: const InputDecoration(labelText: 'Note'),
+              decoration: InputDecoration(labelText: tr('Note')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1319,7 +1309,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             Text('Available ${_etb(FinanceService.instance.expectedCash(from.id))}'),
             DropdownButtonFormField<String>(
               initialValue: toId,
-              decoration: const InputDecoration(labelText: 'To cashbox'),
+              decoration: InputDecoration(labelText: tr('To cashbox')),
               items: [
                 for (final box in others)
                   DropdownMenuItem(
@@ -1332,22 +1322,22 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             TextField(
               controller: amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Amount'),
+              decoration: InputDecoration(labelText: tr('Amount')),
             ),
             TextField(
               controller: note,
-              decoration: const InputDecoration(labelText: 'Note'),
+              decoration: InputDecoration(labelText: tr('Note')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Transfer'),
+            child: Text(tr('Transfer')),
           ),
         ],
       ),
@@ -1385,7 +1375,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 '${_etb(FinanceService.instance.expectedCash(box.id))}',
               ),
               const SizedBox(height: 12),
-              if (moves.isEmpty) const Text('No movements yet.'),
+              if (moves.isEmpty) Text(tr('No movements yet.')),
               for (final move in moves)
                 Text(
                   '${move.kind.label} ${_etb(move.amount)} · ${move.note ?? move.reference ?? move.recordedBy}',
@@ -1396,7 +1386,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),
@@ -1416,18 +1406,18 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             TextField(
               controller: counted,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Counted cash'),
+              decoration: InputDecoration(labelText: tr('Counted cash')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Close day'),
+            child: Text(tr('Close day')),
           ),
         ],
       ),
@@ -1454,7 +1444,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Expense request'),
+        title: Text(tr('Expense request')),
         content: SizedBox(
           width: 460,
           child: SingleChildScrollView(
@@ -1463,7 +1453,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: tr('Category')),
                   items: [
                     for (final c in FinanceExpenseCategories.values)
                       DropdownMenuItem(value: c, child: Text(c)),
@@ -1476,7 +1466,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: department,
-                  decoration: const InputDecoration(labelText: 'Department'),
+                  decoration: InputDecoration(labelText: tr('Department')),
                   items: [
                     for (final d in FinanceDepartments.values)
                       DropdownMenuItem(value: d, child: Text(d)),
@@ -1486,19 +1476,19 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 TextField(
                   controller: amount,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Amount (ETB)'),
+                  decoration: InputDecoration(labelText: tr('Amount (ETB)')),
                 ),
                 TextField(
                   controller: supplier,
-                  decoration: const InputDecoration(labelText: 'Supplier / payee'),
+                  decoration: InputDecoration(labelText: tr('Supplier / payee')),
                 ),
                 TextField(
                   controller: purpose,
-                  decoration: const InputDecoration(labelText: 'Purpose'),
+                  decoration: InputDecoration(labelText: tr('Purpose')),
                 ),
                 TextField(
                   controller: voucher,
-                  decoration: const InputDecoration(labelText: 'Voucher no.'),
+                  decoration: InputDecoration(labelText: tr('Voucher no.')),
                 ),
                 _budgetField(
                   value: budgetId,
@@ -1516,11 +1506,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Submit'),
+            child: Text(tr('Submit')),
           ),
         ],
       ),
@@ -1549,7 +1539,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Pay expense from cashbox'),
+        title: Text(tr('Pay expense from cashbox')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1569,18 +1559,18 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             ),
             TextField(
               controller: reference,
-              decoration: const InputDecoration(labelText: 'Reference / cheque'),
+              decoration: InputDecoration(labelText: tr('Reference / cheque')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Record'),
+            child: Text(tr('Record')),
           ),
         ],
       ),
@@ -1606,7 +1596,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Allocate department budget'),
+        title: Text(tr('Allocate department budget')),
         content: SizedBox(
           width: 460,
           child: SingleChildScrollView(
@@ -1615,7 +1605,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: department,
-                  decoration: const InputDecoration(labelText: 'Department'),
+                  decoration: InputDecoration(labelText: tr('Department')),
                   items: [
                     for (final d in FinanceDepartments.values)
                       DropdownMenuItem(value: d, child: Text(d)),
@@ -1624,39 +1614,38 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: period,
-                  decoration: const InputDecoration(labelText: 'Period'),
-                  items: const [
-                    DropdownMenuItem(value: 'Annual', child: Text('Annual')),
-                    DropdownMenuItem(value: 'Term', child: Text('Term')),
-                    DropdownMenuItem(value: 'Month', child: Text('Month')),
+                  decoration: InputDecoration(labelText: tr('Period')),
+                  items: [
+                    DropdownMenuItem(value: 'Annual', child: Text(tr('Annual'))),
+                    DropdownMenuItem(value: 'Term', child: Text(tr('Term'))),
+                    DropdownMenuItem(value: 'Month', child: Text(tr('Month'))),
                   ],
                   onChanged: (v) => period = v ?? period,
                 ),
                 TextField(
                   controller: year,
-                  decoration: const InputDecoration(labelText: 'Academic year'),
+                  decoration: InputDecoration(labelText: tr('Academic year')),
                 ),
                 TextField(
                   controller: amount,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Allocated ceiling (ETB)',
+                  decoration: InputDecoration(
+                    labelText: tr('Allocated ceiling (ETB)'),
                   ),
                 ),
                 TextField(
                   controller: custodian,
-                  decoration: const InputDecoration(
-                    labelText: 'Budget cashbox custodian',
+                  decoration: InputDecoration(
+                    labelText: tr('Budget cashbox custodian'),
                   ),
                 ),
                 TextField(
                   controller: notes,
-                  decoration: const InputDecoration(labelText: 'Notes'),
+                  decoration: InputDecoration(labelText: tr('Notes')),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'A dedicated budget cashbox is opened with zero cash. '
-                  'Use Disburse to move money from treasury into that box.',
+                Text(tr('A dedicated budget cashbox is opened with zero cash. '
+                  'Use Disburse to move money from treasury into that box.'),
                 ),
               ],
             ),
@@ -1665,11 +1654,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1714,7 +1703,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             ),
             DropdownButtonFormField<String>(
               initialValue: fromId,
-              decoration: const InputDecoration(labelText: 'From treasury cashbox'),
+              decoration: InputDecoration(labelText: tr('From treasury cashbox')),
               items: [
                 for (final box in sources)
                   DropdownMenuItem(
@@ -1727,26 +1716,26 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             TextField(
               controller: amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Amount to release'),
+              decoration: InputDecoration(labelText: tr('Amount to release')),
             ),
             TextField(
               controller: voucher,
-              decoration: const InputDecoration(labelText: 'Voucher / warrant no.'),
+              decoration: InputDecoration(labelText: tr('Voucher / warrant no.')),
             ),
             TextField(
               controller: note,
-              decoration: const InputDecoration(labelText: 'Note'),
+              decoration: InputDecoration(labelText: tr('Note')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Disburse'),
+            child: Text(tr('Disburse')),
           ),
         ],
       ),
@@ -1777,7 +1766,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Supplier bill'),
+        title: Text(tr('Supplier bill')),
         content: SizedBox(
           width: 460,
           child: SingleChildScrollView(
@@ -1786,11 +1775,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
               children: [
                 TextField(
                   controller: supplier,
-                  decoration: const InputDecoration(labelText: 'Supplier'),
+                  decoration: InputDecoration(labelText: tr('Supplier')),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: department,
-                  decoration: const InputDecoration(labelText: 'Department'),
+                  decoration: InputDecoration(labelText: tr('Department')),
                   items: [
                     for (final d in FinanceDepartments.values)
                       DropdownMenuItem(value: d, child: Text(d)),
@@ -1800,23 +1789,23 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 TextField(
                   controller: amount,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Amount owed'),
+                  decoration: InputDecoration(labelText: tr('Amount owed')),
                 ),
                 TextField(
                   controller: due,
-                  decoration: const InputDecoration(labelText: 'Due date YYYY-MM-DD'),
+                  decoration: InputDecoration(labelText: tr('Due date YYYY-MM-DD')),
                 ),
                 TextField(
                   controller: invoiceRef,
-                  decoration: const InputDecoration(labelText: 'Supplier invoice no.'),
+                  decoration: InputDecoration(labelText: tr('Supplier invoice no.')),
                 ),
                 TextField(
                   controller: voucher,
-                  decoration: const InputDecoration(labelText: 'Internal voucher no.'),
+                  decoration: InputDecoration(labelText: tr('Internal voucher no.')),
                 ),
                 TextField(
                   controller: purpose,
-                  decoration: const InputDecoration(labelText: 'Purpose'),
+                  decoration: InputDecoration(labelText: tr('Purpose')),
                 ),
                 _budgetField(
                   value: budgetId,
@@ -1829,11 +1818,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1868,7 +1857,7 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             TextField(
               controller: amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Amount paid'),
+              decoration: InputDecoration(labelText: tr('Amount paid')),
             ),
             DropdownButtonFormField<FinancePaymentMethod>(
               initialValue: method,
@@ -1885,18 +1874,18 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
             ),
             TextField(
               controller: reference,
-              decoration: const InputDecoration(labelText: 'Reference'),
+              decoration: InputDecoration(labelText: tr('Reference')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Record'),
+            child: Text(tr('Record')),
           ),
         ],
       ),
@@ -1960,9 +1949,9 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
       initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: [
-        const DropdownMenuItem<String?>(
+        DropdownMenuItem<String?>(
           value: null,
-          child: Text('Do not move a cashbox'),
+          child: Text(tr('Do not move a cashbox')),
         ),
         for (final box in boxes)
           DropdownMenuItem(value: box.id, child: Text(_cashboxLabel(box))),
@@ -1978,11 +1967,11 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
     final budgets = FinanceService.instance.budgetsForSchool();
     return DropdownButtonFormField<String?>(
       initialValue: value,
-      decoration: const InputDecoration(labelText: 'Charge department budget'),
+      decoration: InputDecoration(labelText: tr('Charge department budget')),
       items: [
-        const DropdownMenuItem<String?>(
+        DropdownMenuItem<String?>(
           value: null,
-          child: Text('No specific budget'),
+          child: Text(tr('No specific budget')),
         ),
         for (final budget in budgets)
           DropdownMenuItem(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/finance_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
@@ -55,7 +56,7 @@ class WebFinanceDashboardPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Finance Dashboard', style: WebErpTheme.sectionTitle(context)),
+          Text(tr('Finance Dashboard'), style: WebErpTheme.sectionTitle(context)),
           const SizedBox(height: 16),
           Wrap(
             spacing: 16,
@@ -108,11 +109,11 @@ class WebFinanceDashboardPage extends StatelessWidget {
             decoration: WebErpTheme.cardDecoration(context),
             child: WebErpHScroll(
               child: DataTable(
-              columns: const [
-                DataColumn(label: Text('Student')),
-                DataColumn(label: Text('Title')),
-                DataColumn(label: Text('Amount')),
-                DataColumn(label: Text('Status')),
+              columns: [
+                DataColumn(label: Text(tr('Student'))),
+                DataColumn(label: Text(tr('Title'))),
+                DataColumn(label: Text(tr('Amount'))),
+                DataColumn(label: Text(tr('Status'))),
               ],
               rows: [
                 for (final f in fees.take(12))

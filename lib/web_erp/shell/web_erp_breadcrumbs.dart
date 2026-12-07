@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
 import 'package:mayabela/web_erp/services/web_erp_prefs_service.dart';
 
@@ -27,7 +28,7 @@ class WebErpBreadcrumbs extends StatelessWidget {
       children: [
         if (onBack != null) ...[
           IconButton(
-            tooltip: 'Back',
+            tooltip: tr('Back'),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -36,14 +37,14 @@ class WebErpBreadcrumbs extends StatelessWidget {
           ),
           const SizedBox(width: 4),
         ],
-        _crumb(context, 'Home', 'dashboard'),
+        _crumb(context, tr('Home'), 'dashboard'),
         const _Sep(),
         if (section != null) ...[
           Text(
-            section,
+            tr(section),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const _Sep(),
         ],
@@ -51,15 +52,17 @@ class WebErpBreadcrumbs extends StatelessWidget {
           child: Text(
             webErpLabelForId(routeId),
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         const Spacer(),
         if (routeId != 'dashboard')
           IconButton(
-            tooltip: isFav ? 'Remove from favorites' : 'Pin to favorites',
+            tooltip: isFav
+                ? tr('Remove from favorites')
+                : tr('Pin to favorites'),
             icon: Icon(isFav ? Icons.star : Icons.star_border, size: 20),
             onPressed: onToggleFavorite,
           ),
@@ -73,9 +76,9 @@ class WebErpBreadcrumbs extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w600,
-            ),
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

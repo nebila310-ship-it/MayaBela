@@ -70,14 +70,13 @@ class _WebCctvPageState extends State<WebCctvPage> {
                         backgroundColor: ClassroomPalette.navy,
                       ),
                       icon: const Icon(Icons.add),
-                      label: const Text('Add camera'),
+                      label: Text(tr('Add camera')),
                     ),
                 ],
               ),
               const SizedBox(height: 12),
               if (sites.isEmpty && !_canManage)
-                Text(
-                  'No cameras added yet.',
+                Text(tr('No cameras added yet.'),
                   style: TextStyle(
                     color: WebErpTheme.paperInk.withValues(alpha: 0.65),
                   ),
@@ -505,7 +504,7 @@ class _CameraTile extends StatelessWidget {
               if (canManage)
                 PopupMenuButton<String>(
                   key: Key('cctv-menu-${site.id}'),
-                  tooltip: 'Camera options',
+                  tooltip: tr('Camera options'),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 180),
                   iconSize: 20,
@@ -515,12 +514,12 @@ class _CameraTile extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.more_vert),
                   onSelected: (v) => v == 'edit' ? onEdit() : onRemove(),
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'edit',
                       child: ListTile(
                         leading: Icon(Icons.edit_outlined),
-                        title: Text('Edit camera'),
+                        title: Text(tr('Edit camera')),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
@@ -528,7 +527,7 @@ class _CameraTile extends StatelessWidget {
                       value: 'remove',
                       child: ListTile(
                         leading: Icon(Icons.delete_outline, color: Colors.red),
-                        title: Text('Remove camera'),
+                        title: Text(tr('Remove camera')),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
@@ -597,7 +596,7 @@ class _AddCameraTile extends StatelessWidget {
               width: 1.5,
             ),
           ),
-          child: const Column(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
@@ -606,8 +605,7 @@ class _AddCameraTile extends StatelessWidget {
                 color: ClassroomPalette.navy,
               ),
               SizedBox(height: 10),
-              Text(
-                'Add camera',
+              Text(tr('Add camera'),
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
@@ -615,8 +613,7 @@ class _AddCameraTile extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 4),
-              Text(
-                'Gate, classroom, hall, lab…',
+              Text(tr('Gate, classroom, hall, lab…'),
                 style: TextStyle(fontSize: 12, color: Colors.black54),
               ),
             ],

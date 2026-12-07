@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/transfer_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
@@ -50,11 +51,10 @@ class _WebAlumniPageState extends State<WebAlumniPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Alumni', style: WebErpTheme.sectionTitle(context)),
+          Text(tr('Alumni'), style: WebErpTheme.sectionTitle(context)),
           const SizedBox(height: 4),
-          Text(
-            'Students who completed the lifecycle (graduated). '
-            'Promotion still happens in Transfers & Promotion.',
+          Text(tr('Students who completed the lifecycle (graduated). '
+            'Promotion still happens in Transfers & Promotion.'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -70,8 +70,8 @@ class _WebAlumniPageState extends State<WebAlumniPage> {
                 width: 260,
                 child: TextField(
                   controller: _search,
-                  decoration: const InputDecoration(
-                    hintText: 'Search name or student ID…',
+                  decoration: InputDecoration(
+                    hintText: tr('Search name or student ID…'),
                     prefixIcon: Icon(Icons.search),
                     isDense: true,
                     border: OutlineInputBorder(),
@@ -86,8 +86,8 @@ class _WebAlumniPageState extends State<WebAlumniPage> {
             child: Container(
               decoration: WebErpTheme.cardDecoration(context),
               child: alumni.isEmpty
-                  ? const Center(
-                      child: Text('No graduated students yet.'),
+                  ? Center(
+                      child: Text(tr('No graduated students yet.')),
                     )
                   : ListView.separated(
                       itemCount: alumni.length,

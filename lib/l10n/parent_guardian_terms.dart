@@ -1,9 +1,11 @@
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/l10n/parent_guardian_terms_am.dart';
+import 'package:mayabela/l10n/parent_guardian_terms_ar.dart';
+
 class ParentGuardianTerms {
   ParentGuardianTerms._();
 
-  static const registrationLanguages = ['en', 'am', 'om'];
+  static const registrationLanguages = ['en', 'am', 'om', 'ar'];
 
   static String bodyFor(String languageCode) {
     switch (languageCode) {
@@ -11,6 +13,8 @@ class ParentGuardianTerms {
         return ParentGuardianTermsAm.text;
       case 'om':
         return oromo;
+      case 'ar':
+        return ParentGuardianTermsAr.text;
       case 'en':
       default:
         return english;
@@ -23,6 +27,8 @@ class ParentGuardianTerms {
         return 'የወላጅ/አሳዳጊ ደንቦች እና መመሪያዎች';
       case 'om':
         return 'Seeraa fi Dambii Warraa/Eekaa';
+      case 'ar':
+        return 'قواعد وتعليمات ولي الأمر/الوصي';
       case 'en':
       default:
         return 'Parent/Guardian Rules and Regulations';
@@ -35,6 +41,8 @@ class ParentGuardianTerms {
         return 'የወላጅ/አሳዳጊ ደንቦች እና መመሪያዎችን አንብቤ እስማማለሁ';
       case 'om':
         return 'Seeraa fi dambii warraa/eekaa dubbisee nan fudhadha';
+      case 'ar':
+        return 'لقد قرأت وأوافق على قواعد وتعليمات ولي الأمر/الوصي';
       case 'en':
       default:
         return 'I have read and agree to the Parent/Guardian Rules and Regulations';
@@ -47,6 +55,8 @@ class ParentGuardianTerms {
         return 'እስማማለሁ';
       case 'om':
         return 'Nan fudhadha';
+      case 'ar':
+        return 'أوافق';
       case 'en':
       default:
         return 'I Agree';
@@ -59,6 +69,8 @@ class ParentGuardianTerms {
         return 'ሰርዝ';
       case 'om':
         return 'Dhiisi';
+      case 'ar':
+        return 'إلغاء';
       case 'en':
       default:
         return 'Cancel';
@@ -71,6 +83,8 @@ class ParentGuardianTerms {
         return 'ውሎቹን በዚህ ቋንቋ ይክሱ';
       case 'om':
         return 'Seera kana afaan kanaan dubbisaa';
+      case 'ar':
+        return 'اقرأ الشروط بهذه اللغة';
       case 'en':
       default:
         return 'Read terms in';
@@ -81,6 +95,7 @@ class ParentGuardianTerms {
     return switch (AppLocale.instance.code) {
       'am' => 'am',
       'om' => 'om',
+      'ar' => 'ar',
       _ => 'en',
     };
   }

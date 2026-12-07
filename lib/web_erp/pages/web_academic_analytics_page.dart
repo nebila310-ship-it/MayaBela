@@ -43,7 +43,7 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
   Widget build(BuildContext context) {
     final narrow = WebViewport.isNarrow(context);
     if (!_canView) {
-      return const Center(child: Text('You do not have access to analytics.'));
+      return Center(child: Text(tr('You do not have access to analytics.')));
     }
     final intel = AttendanceIntelligenceService.instance;
     final atRisk = intel.profiles().where((p) => p.isAtRisk).toList();
@@ -65,16 +65,14 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Academic analytics',
+              Text(tr('Academic analytics'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Exports and rule-based at-risk flags. A student is at-risk from '
+              Text(tr('Exports and rule-based at-risk flags. A student is at-risk from '
                 'weighted grades (below 75%), attendance, participation, and '
                 'behaviour. This is not a replacement for Excel BI and it does '
-                'not run predictive ML.',
+                'not run predictive ML.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -86,11 +84,11 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
                 children: [
                   TextButton(
                     onPressed: () => widget.onNavigate?.call('at_risk'),
-                    child: const Text('Attendance intelligence'),
+                    child: Text(tr('Attendance intelligence')),
                   ),
                   TextButton(
                     onPressed: () => widget.onNavigate?.call('reports'),
-                    child: const Text('Spreadsheet reports'),
+                    child: Text(tr('Spreadsheet reports')),
                   ),
                 ],
               ),
@@ -103,12 +101,12 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
                 tabs: [
                   Tab(text: 'At-risk (${atRisk.length})'),
                   Tab(text: 'Low marks ($lowMarkCount)'),
-                  const Tab(text: 'Breakdown'),
+                  Tab(text: tr('Breakdown')),
                   Tab(
                     text:
                         'Teachers (${TeacherPerformanceInsights.instance.rows().length})',
                   ),
-                  const Tab(text: 'Exports'),
+                  Tab(text: tr('Exports')),
                 ],
               ),
             ],
@@ -158,9 +156,9 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
 
   Widget _riskTab(List<StudentRiskProfile> atRisk) {
     if (atRisk.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(16),
-        child: Text('No students currently meet the low-grades + high-absence rule.'),
+        child: Text(tr('No students currently meet the low-grades + high-absence rule.')),
       );
     }
     return ListView(
@@ -192,10 +190,9 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
 
   Widget _gradesTab(GradeAnalyticsSnapshot snapshot) {
     if (snapshot.underperformers.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(16),
-        child: Text(
-          'No students are below the 50% markbook average rule.',
+        child: Text(tr('No students are below the 50% markbook average rule.'),
         ),
       );
     }
@@ -251,9 +248,8 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Assessment-type averages from the existing markbook. '
-          'This is not a new grade store.',
+        Text(tr('Assessment-type averages from the existing markbook. '
+          'This is not a new grade store.'),
         ),
         const SizedBox(height: 12),
         if (categories.isNotEmpty)
@@ -266,7 +262,7 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
             ),
           ),
         if (categories.isEmpty)
-          const Text('No category marks entered yet.')
+          Text(tr('No category marks entered yet.'))
         else
           for (final row in categories)
             Padding(
@@ -283,13 +279,12 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
               ),
             ),
         const SizedBox(height: 20),
-        const Text(
-          'Marks next to the live attendance register — the same sessions '
-          'teachers save, not a second store.',
+        Text(tr('Marks next to the live attendance register — the same sessions '
+          'teachers save, not a second store.'),
         ),
         const SizedBox(height: 12),
         if (joined.isEmpty)
-          const Text('No graded students to compare with attendance yet.')
+          Text(tr('No graded students to compare with attendance yet.'))
         else
           for (final row in joined.take(20))
             Padding(
@@ -316,20 +311,18 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
   Widget _teachersTab() {
     final rows = TeacherPerformanceInsights.instance.rows();
     if (rows.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(16),
-        child: Text(
-          'No curriculum evaluations or QA observations yet. '
-          'Those records stay on their existing desks.',
+        child: Text(tr('No curriculum evaluations or QA observations yet. '
+          'Those records stay on their existing desks.'),
         ),
       );
     }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Read-only averages from teacher_evaluations and teaching_observations. '
-          'This is not a second evaluation store.',
+        Text(tr('Read-only averages from teacher_evaluations and teaching_observations. '
+          'This is not a second evaluation store.'),
         ),
         const SizedBox(height: 12),
         for (final row in rows)
@@ -360,9 +353,8 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Download CSV or Excel of the existing registers. These files are '
-          'for staff review — they are not a live BI dashboard.',
+        Text(tr('Download CSV or Excel of the existing registers. These files are '
+          'for staff review — they are not a live BI dashboard.'),
         ),
         const SizedBox(height: 16),
         _gradeWorkbookButton(),
@@ -418,7 +410,7 @@ class _WebAcademicAnalyticsPageState extends State<WebAcademicAnalyticsPage>
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.insights_outlined),
-          label: const Text('Grade analytics Excel'),
+          label: Text(tr('Grade analytics Excel')),
         ),
       ),
     );

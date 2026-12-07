@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/exam_service.dart';
@@ -58,9 +59,8 @@ class ExamPaperStaffPreview extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-        Text(
-          'Questions as students will sit them. Answers are hidden. '
-          'Parents never see this paper.',
+        Text(tr('Questions as students will sit them. Answers are hidden. '
+          'Parents never see this paper.'),
           style: theme.textTheme.bodySmall,
         ),
         if (ExamService.instance.coverageFor(paper).isNotEmpty) ...[
@@ -82,13 +82,12 @@ class ExamPaperStaffPreview extends StatelessWidget {
         ],
         if (questions.isEmpty && paper.attachmentPaths.isEmpty) ...[
           const SizedBox(height: 12),
-          const Text('This draft has no questions and no attached file yet.'),
+          Text(tr('This draft has no questions and no attached file yet.')),
         ],
         if (questions.isEmpty && paper.attachmentPaths.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const Text(
-            'This draft is a filled paper file. Open the attachment to read '
-            'the questions.',
+          Text(tr('This draft is a filled paper file. Open the attachment to read '
+            'the questions.'),
           ),
         ],
         for (var i = 0; i < questions.length; i++) ...[
@@ -183,14 +182,14 @@ Future<void> showExamPaperStaffPreview(
       AuthService.currentUser?.roleKey == AuthService.roleStudent) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Parents and students cannot open exam drafts.')),
+      SnackBar(content: Text(tr('Parents and students cannot open exam drafts.'))),
     );
     return;
   }
   if (!ExamService.instance.canViewPaper(paper)) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('You cannot open this exam draft.')),
+      SnackBar(content: Text(tr('You cannot open this exam draft.'))),
     );
     return;
   }
@@ -235,8 +234,8 @@ Future<void> showExamPaperStaffPreview(
                           TextField(
                             controller: notes,
                             maxLines: 4,
-                            decoration: const InputDecoration(
-                              labelText: 'Notes for the teacher',
+                            decoration: InputDecoration(
+                              labelText: tr('Notes for the teacher'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -261,7 +260,7 @@ Future<void> showExamPaperStaffPreview(
                           context,
                           ExamPaperReviewDecision.changesRequested,
                         ),
-                        child: const Text('Request changes'),
+                        child: Text(tr('Request changes')),
                       ),
                       FilledButton(
                         onPressed: () => Navigator.pop(

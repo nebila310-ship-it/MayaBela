@@ -131,12 +131,12 @@ class _WebLibraryPageState extends State<WebLibraryPage>
             ),
           ),
           const SizedBox(height: 8),
-          Text('Access', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Access'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('Free'), icon: Icon(Icons.lock_open)),
-              ButtonSegment(value: false, label: Text('Paid'), icon: Icon(Icons.payments_outlined)),
+            segments: [
+              ButtonSegment(value: true, label: Text(tr('Free')), icon: Icon(Icons.lock_open)),
+              ButtonSegment(value: false, label: Text(tr('Paid')), icon: Icon(Icons.payments_outlined)),
             ],
             selected: {isFree},
             onSelectionChanged: (v) => setDialogState(() => isFree = v.first),
@@ -181,13 +181,13 @@ class _WebLibraryPageState extends State<WebLibraryPage>
     if (title.isEmpty || author.isEmpty) return;
     if (filePath == null && existing == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please upload a file')),
+        SnackBar(content: Text(tr('Please upload a file'))),
       );
       return;
     }
     if (!isFree && (price == null || price <= 0)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a price for paid items')),
+        SnackBar(content: Text(tr('Enter a price for paid items'))),
       );
       return;
     }
@@ -239,7 +239,7 @@ class _WebLibraryPageState extends State<WebLibraryPage>
         .toList();
     if (books.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add an e-Book first')),
+        SnackBar(content: Text(tr('Add an e-Book first'))),
       );
       return;
     }
@@ -347,9 +347,9 @@ class _WebLibraryPageState extends State<WebLibraryPage>
             ),
           const SizedBox(height: 8),
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Free'), icon: Icon(Icons.lock_open)),
-              ButtonSegment(value: true, label: Text('Paid'), icon: Icon(Icons.payments_outlined)),
+            segments: [
+              ButtonSegment(value: false, label: Text(tr('Free')), icon: Icon(Icons.lock_open)),
+              ButtonSegment(value: true, label: Text(tr('Paid')), icon: Icon(Icons.payments_outlined)),
             ],
             selected: {isPaid},
             onSelectionChanged: (v) => setDialogState(() => isPaid = v.first),
@@ -379,13 +379,13 @@ class _WebLibraryPageState extends State<WebLibraryPage>
     if (!mounted) return;
     if (selectedStudent == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select a student')),
+        SnackBar(content: Text(tr('Select a student'))),
       );
       return;
     }
     if (isPaid && (price == null || price <= 0)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter the paid amount')),
+        SnackBar(content: Text(tr('Enter the paid amount'))),
       );
       return;
     }
@@ -433,7 +433,7 @@ class _WebLibraryPageState extends State<WebLibraryPage>
         .toList();
     if (books.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add an e-Book first')),
+        SnackBar(content: Text(tr('Add an e-Book first'))),
       );
       return;
     }
@@ -504,7 +504,7 @@ class _WebLibraryPageState extends State<WebLibraryPage>
         .toList();
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No available copies. Add copies first.')),
+        SnackBar(content: Text(tr('No available copies. Add copies first.'))),
       );
       return;
     }
@@ -621,7 +621,7 @@ class _WebLibraryPageState extends State<WebLibraryPage>
     if (selectedStudent == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select a student')),
+        SnackBar(content: Text(tr('Select a student'))),
       );
       return;
     }
@@ -667,32 +667,31 @@ class _WebLibraryPageState extends State<WebLibraryPage>
             FilledButton.icon(
               onPressed: _canManage ? () => _addCopies() : null,
               icon: const Icon(Icons.library_add_outlined),
-              label: const Text('Add copies'),
+              label: Text(tr('Add copies')),
             ),
             OutlinedButton.icon(
               onPressed: _canManage ? () => _checkoutCopy() : null,
               icon: const Icon(Icons.outbox_outlined),
-              label: const Text('Checkout copy'),
+              label: Text(tr('Checkout copy')),
             ),
             OutlinedButton.icon(
               onPressed: overdue.isEmpty ? null : _exportOverdue,
               icon: const Icon(Icons.download_outlined),
-              label: const Text('Export overdue CSV'),
+              label: Text(tr('Export overdue CSV')),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          'Overdue',
+        Text(tr('Overdue'),
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
         ),
         if (overdue.isEmpty)
-          const ListTile(
+          ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text('No overdue copies.'),
+            title: Text(tr('No overdue copies.')),
           )
         else
           for (final loan in overdue)
@@ -710,22 +709,21 @@ class _WebLibraryPageState extends State<WebLibraryPage>
                   ? TextButton(
                       onPressed: () =>
                           LibraryRentalService.instance.markReturned(loan.id),
-                      child: const Text('Return'),
+                      child: Text(tr('Return')),
                     )
                   : null,
             ),
         const SizedBox(height: 8),
-        Text(
-          'Copies',
+        Text(tr('Copies'),
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
         ),
         if (copies.isEmpty)
-          const ListTile(
+          ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text('No physical copies yet. Use Add copies.'),
+            title: Text(tr('No physical copies yet. Use Add copies.')),
           )
         else
           for (final copy in copies)
@@ -745,7 +743,7 @@ class _WebLibraryPageState extends State<WebLibraryPage>
               trailing: copy.isAvailable && _canManage
                   ? TextButton(
                       onPressed: () => _checkoutCopy(preset: copy),
-                      child: const Text('Checkout'),
+                      child: Text(tr('Checkout')),
                     )
                   : null,
             ),
@@ -765,11 +763,11 @@ class _WebLibraryPageState extends State<WebLibraryPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (narrow) ...[
-            Text('Library', style: WebErpTheme.sectionTitle(context)),
+            Text(tr('Library'), style: WebErpTheme.sectionTitle(context)),
             const SizedBox(height: 8),
             TextField(
-              decoration: const InputDecoration(
-                hintText: 'Search e-Books…',
+              decoration: InputDecoration(
+                hintText: tr('Search e-Books…'),
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
                 border: OutlineInputBorder(),
@@ -784,25 +782,25 @@ class _WebLibraryPageState extends State<WebLibraryPage>
                 FilledButton.icon(
                   onPressed: _canManage ? () => _addBook() : null,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add e-Book'),
+                  label: Text(tr('Add e-Book')),
                 ),
                 OutlinedButton.icon(
                   onPressed: _canManage ? () => _rentBook() : null,
                   icon: const Icon(Icons.handshake_outlined),
-                  label: const Text('Rent a Book'),
+                  label: Text(tr('Rent a Book')),
                 ),
               ],
             ),
           ] else
             Row(
               children: [
-                Text('Library', style: WebErpTheme.sectionTitle(context)),
+                Text(tr('Library'), style: WebErpTheme.sectionTitle(context)),
                 const Spacer(),
                 SizedBox(
                   width: 220,
                   child: TextField(
-                    decoration: const InputDecoration(
-                      hintText: 'Search e-Books…',
+                    decoration: InputDecoration(
+                      hintText: tr('Search e-Books…'),
                       prefixIcon: Icon(Icons.search),
                       isDense: true,
                       border: OutlineInputBorder(),
@@ -814,20 +812,19 @@ class _WebLibraryPageState extends State<WebLibraryPage>
                 OutlinedButton.icon(
                   onPressed: _canManage ? () => _rentBook() : null,
                   icon: const Icon(Icons.handshake_outlined),
-                  label: const Text('Rent a Book'),
+                  label: Text(tr('Rent a Book')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: _canManage ? () => _addBook() : null,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add e-Book'),
+                  label: Text(tr('Add e-Book')),
                 ),
               ],
             ),
           const SizedBox(height: 8),
-          Text(
-            'Publish e-Books, rent digital copies, and circulate physical copies. '
-            'Overdue stays on this desk — not a second inventory ledger.',
+          Text(tr('Publish e-Books, rent digital copies, and circulate physical copies. '
+            'Overdue stays on this desk — not a second inventory ledger.'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -836,10 +833,10 @@ class _WebLibraryPageState extends State<WebLibraryPage>
           TabBar(
             controller: _tabs,
             isScrollable: true,
-            tabs: const [
-              Tab(text: 'e-Book and Material'),
-              Tab(text: 'Loans'),
-              Tab(text: 'Circulation'),
+            tabs: [
+              Tab(text: tr('e-Book and Material')),
+              Tab(text: tr('Loans')),
+              Tab(text: tr('Circulation')),
             ],
           ),
           const SizedBox(height: 12),
@@ -849,8 +846,7 @@ class _WebLibraryPageState extends State<WebLibraryPage>
               children: [
                 books.isEmpty
                     ? Center(
-                        child: Text(
-                          'No e-Books yet. Click Add e-Book to publish.',
+                        child: Text(tr('No e-Books yet. Click Add e-Book to publish.'),
                           style: TextStyle(color: Colors.grey.shade600),
                         ),
                       )
@@ -919,13 +915,13 @@ class _WebLibraryPageState extends State<WebLibraryPage>
                                       onPressed: _canManage
                                           ? () => _addBook(existing: book)
                                           : null,
-                                      child: const Text('Edit'),
+                                      child: Text(tr('Edit')),
                                     ),
                                     TextButton(
                                       onPressed: _canManage
                                           ? () => _rentBook(preset: book)
                                           : null,
-                                      child: const Text('Rent'),
+                                      child: Text(tr('Rent')),
                                     ),
                                   ],
                                 ),
@@ -936,8 +932,7 @@ class _WebLibraryPageState extends State<WebLibraryPage>
                       ),
                 rentals.isEmpty
                     ? Center(
-                        child: Text(
-                          'No rentals yet. Use Rent a Book.',
+                        child: Text(tr('No rentals yet. Use Rent a Book.'),
                           style: TextStyle(color: Colors.grey.shade600),
                         ),
                       )
@@ -975,9 +970,9 @@ class _WebLibraryPageState extends State<WebLibraryPage>
                                       await LibraryRentalService.instance
                                           .markReturned(r.id);
                                     },
-                                    child: const Text('Return'),
+                                    child: Text(tr('Return')),
                                   )
-                                : const Text('Closed'),
+                                : Text(tr('Closed')),
                           );
                         },
                       ),

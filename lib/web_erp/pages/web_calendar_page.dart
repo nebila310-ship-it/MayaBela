@@ -247,7 +247,7 @@ class _WebCalendarPageState extends State<WebCalendarPage> {
             children: [
               Row(
                 children: [
-                  Text('Calendar', style: WebErpTheme.sectionTitle(context)),
+                  Text(tr('Calendar'), style: WebErpTheme.sectionTitle(context)),
                   const Spacer(),
                   FilledButton.icon(
                     onPressed: _canManage ? () => _scheduleEvent() : null,

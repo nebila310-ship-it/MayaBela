@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/lesson_plan_pace_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
@@ -24,8 +25,7 @@ class LessonPlanProgressBoard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: WebErpTheme.cardDecoration(context),
-        child: const Text(
-          'Progress appears here once teachers prepare weekly or term plans.',
+        child: Text(tr('Progress appears here once teachers prepare weekly or term plans.'),
         ),
       );
     }
@@ -36,13 +36,11 @@ class LessonPlanProgressBoard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Progress against the weekly plan',
+          Text(tr('Progress against the weekly plan'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 4),
-          Text(
-            'Red = late. Green = on track. Orange = ahead of the calendar.',
+          Text(tr('Red = late. Green = on track. Orange = ahead of the calendar.'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),

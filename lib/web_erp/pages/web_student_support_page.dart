@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/student_support_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
@@ -212,7 +213,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               FilledButton.icon(
                 onPressed: _addHealth,
                 icon: const Icon(Icons.add),
-                label: const Text('Log clinic / vaccine / alert'),
+                label: Text(tr('Log clinic / vaccine / alert')),
               ),
             TextButton.icon(
               onPressed: _pickClinicDay,
@@ -270,7 +271,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
         ),
         const SizedBox(height: 12),
         if (items.isEmpty)
-          const Text('No clinic notes in this view.')
+          Text(tr('No clinic notes in this view.'))
         else
           for (final row in items)
             _card(
@@ -328,7 +329,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           ? FilledButton.icon(
               onPressed: _addMedStock,
               icon: const Icon(Icons.add),
-              label: const Text('Add medication'),
+              label: Text(tr('Add medication')),
             )
           : null,
       banner: StudentSupportPlaybook.banners['meds'],
@@ -380,11 +381,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                         reason: 'receive',
                         note: 'Restock +1',
                       ),
-                      child: const Text('+1 restock'),
+                      child: Text(tr('+1 restock')),
                     ),
                     TextButton(
                       onPressed: () => _dispenseMed(row),
-                      child: const Text('Dispense'),
+                      child: Text(tr('Dispense')),
                     ),
                   ],
                 ),
@@ -403,7 +404,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           ? FilledButton.icon(
               onPressed: _addVaultDoc,
               icon: const Icon(Icons.folder_open_outlined),
-              label: const Text('Add student file'),
+              label: Text(tr('Add student file')),
             )
           : null,
       banner: StudentSupportPlaybook.banners['vault'],
@@ -467,7 +468,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           ? FilledButton.icon(
               onPressed: _addSel,
               icon: const Icon(Icons.add),
-              label: const Text('SEL observation (1–5)'),
+              label: Text(tr('SEL observation (1–5)')),
             )
           : null,
       banner: StudentSupportPlaybook.banners['sel'],
@@ -513,7 +514,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           ? FilledButton.icon(
               onPressed: _addCounseling,
               icon: const Icon(Icons.add),
-              label: const Text('Session / appointment / referral'),
+              label: Text(tr('Session / appointment / referral')),
             )
           : null,
       banner: StudentSupportPlaybook.banners['counseling'],
@@ -560,9 +561,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 Text('External referral: ${row.referralTo}'),
               if (row.followUpAt != null)
                 Text('Follow-up ${_dateLabel(row.followUpAt!)}'),
-              Text(
-                'Confidential unless DSL override. Risk-watch does not open a '
-                'safeguarding case.',
+              Text(tr('Confidential unless DSL override. Risk-watch does not open a '
+                'safeguarding case.'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               _parentBtn(row.studentId),
@@ -584,7 +584,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           ? FilledButton.icon(
               onPressed: _addIep,
               icon: const Icon(Icons.add),
-              label: const Text('New IEP / MTSS plan'),
+              label: Text(tr('New IEP / MTSS plan')),
             )
           : null,
       banner: StudentSupportPlaybook.banners['iep'],
@@ -663,29 +663,29 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                       ),
                     TextButton(
                       onPressed: () => _editIepAccess(row),
-                      child: const Text('Access arrangements'),
+                      child: Text(tr('Access arrangements')),
                     ),
                     TextButton(
                       onPressed: () => _addIepEvaluation(row.id),
-                      child: const Text('Log evaluation'),
+                      child: Text(tr('Log evaluation')),
                     ),
                     TextButton(
                       onPressed: () => _addIepTraining(row.id),
-                      child: const Text('Log teacher / student training'),
+                      child: Text(tr('Log teacher / student training')),
                     ),
                     TextButton(
                       onPressed: () => _logIepHealth(
                         row.studentId,
                         HealthRecordType.medicalCheckup,
                       ),
-                      child: const Text('Medical check-up'),
+                      child: Text(tr('Medical check-up')),
                     ),
                     TextButton(
                       onPressed: () => _logIepHealth(
                         row.studentId,
                         HealthRecordType.accident,
                       ),
-                      child: const Text('Accident / incident'),
+                      child: Text(tr('Accident / incident')),
                     ),
                   ],
                 ),
@@ -706,7 +706,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           ? FilledButton.icon(
               onPressed: _addCollege,
               icon: const Icon(Icons.add),
-              label: const Text('College plan'),
+              label: Text(tr('College plan')),
             )
           : null,
       banner: StudentSupportPlaybook.banners['college'],
@@ -719,7 +719,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               TextButton.icon(
                 onPressed: _addCollegeEvent,
                 icon: const Icon(Icons.event_outlined),
-                label: const Text('College event (calendar)'),
+                label: Text(tr('College event (calendar)')),
               ),
             ],
           ),
@@ -782,12 +782,12 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   children: [
                     TextButton(
                       onPressed: () => _addCollegeArtifact(row.studentId),
-                      child: const Text('Add essay / rec / event / deadline'),
+                      child: Text(tr('Add essay / rec / event / deadline')),
                     ),
                     TextButton(
                       onPressed: () =>
                           _scheduleCollegeAppointment(row.studentId),
-                      child: const Text('Set session'),
+                      child: Text(tr('Set session')),
                     ),
                   ],
                 ),
@@ -855,16 +855,16 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   children: [
                     TextButton(
                       onPressed: () => _assignRequest(row),
-                      child: const Text('Assign / note'),
+                      child: Text(tr('Assign / note')),
                     ),
                     if (row.status == SupportRequestStatus.open)
                       TextButton(
                         onPressed: () => _svc.acknowledgeSupportRequest(row.id),
-                        child: const Text('Acknowledge'),
+                        child: Text(tr('Acknowledge')),
                       ),
                     FilledButton(
                       onPressed: () => _svc.completeSupportRequest(row.id),
-                      child: const Text('Complete'),
+                      child: Text(tr('Complete')),
                     ),
                   ],
                 ),
@@ -876,7 +876,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
 
   Widget _safeguardingTab() {
     if (!_canViewCp) {
-      return const Center(child: Text('Safeguarding files are restricted.'));
+      return Center(child: Text(tr('Safeguarding files are restricted.')));
     }
     final all = _svc.safeguardingForSchool(_schoolId);
     final reviews = _svc.safeguardingReviewsDue(schoolId: _schoolId);
@@ -886,7 +886,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           ? FilledButton.icon(
               onPressed: _addSafeguarding,
               icon: const Icon(Icons.shield_outlined),
-              label: const Text('Open case file'),
+              label: Text(tr('Open case file')),
             )
           : null,
       banner: StudentSupportPlaybook.banners['safeguarding'],
@@ -943,7 +943,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                       ),
                     TextButton(
                       onPressed: () => _addSafeguardingNote(row.id),
-                      child: const Text('Log chronology'),
+                      child: Text(tr('Log chronology')),
                     ),
                   ],
                 ),
@@ -1027,7 +1027,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       child: TextButton.icon(
         onPressed: () => _messageParent(studentId),
         icon: const Icon(Icons.chat_outlined),
-        label: const Text('Parent channel'),
+        label: Text(tr('Parent channel')),
       ),
     );
   }
@@ -1037,7 +1037,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
     if (students.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No active students found.')),
+          SnackBar(content: Text(tr('No active students found.'))),
         );
       }
       return null;
@@ -1047,11 +1047,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Student'),
+          title: Text(tr('Student')),
           content: DropdownButtonFormField<String>(
             key: ValueKey(studentId),
             initialValue: studentId,
-            decoration: const InputDecoration(labelText: 'Student'),
+            decoration: InputDecoration(labelText: tr('Student')),
             items: [
               for (final s in students)
                 DropdownMenuItem(
@@ -1064,11 +1064,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Continue'),
+              child: Text(tr('Continue')),
             ),
           ],
         ),
@@ -1123,7 +1123,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Clinic record'),
+          title: Text(tr('Clinic record')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -1134,31 +1134,31 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   DropdownButtonFormField<HealthRecordType>(
                     key: ValueKey(type),
                     initialValue: type,
-                    decoration: const InputDecoration(labelText: 'Type'),
-                    items: const [
+                    decoration: InputDecoration(labelText: tr('Type')),
+                    items: [
                       DropdownMenuItem(
                         value: HealthRecordType.clinicVisit,
-                        child: Text('Clinic visit'),
+                        child: Text(tr('Clinic visit')),
                       ),
                       DropdownMenuItem(
                         value: HealthRecordType.vaccination,
-                        child: Text('Vaccination'),
+                        child: Text(tr('Vaccination')),
                       ),
                       DropdownMenuItem(
                         value: HealthRecordType.medication,
-                        child: Text('Medication given'),
+                        child: Text(tr('Medication given')),
                       ),
                       DropdownMenuItem(
                         value: HealthRecordType.emergencyAlert,
-                        child: Text('Emergency alert'),
+                        child: Text(tr('Emergency alert')),
                       ),
                       DropdownMenuItem(
                         value: HealthRecordType.medicalCheckup,
-                        child: Text('Medical check-up'),
+                        child: Text(tr('Medical check-up')),
                       ),
                       DropdownMenuItem(
                         value: HealthRecordType.accident,
-                        child: Text('Accident / incident'),
+                        child: Text(tr('Accident / incident')),
                       ),
                     ],
                     onChanged: (v) =>
@@ -1167,18 +1167,18 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     initialValue: severity,
-                    decoration: const InputDecoration(labelText: 'Severity'),
-                    items: const [
-                      DropdownMenuItem(value: 'routine', child: Text('Routine')),
-                      DropdownMenuItem(value: 'urgent', child: Text('Urgent')),
+                    decoration: InputDecoration(labelText: tr('Severity')),
+                    items: [
+                      DropdownMenuItem(value: 'routine', child: Text(tr('Routine'))),
+                      DropdownMenuItem(value: 'urgent', child: Text(tr('Urgent'))),
                     ],
                     onChanged: (v) =>
                         setDialogState(() => severity = v ?? severity),
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: disposition,
-                    decoration: const InputDecoration(
-                      labelText: 'Disposition',
+                    decoration: InputDecoration(
+                      labelText: tr('Disposition'),
                     ),
                     items: [
                       for (final pair in StudentSupportPlaybook.dispositions)
@@ -1192,8 +1192,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: contactMethod,
-                    decoration: const InputDecoration(
-                      labelText: 'Parent contact method',
+                    decoration: InputDecoration(
+                      labelText: tr('Parent contact method'),
                     ),
                     items: [
                       for (final pair
@@ -1227,22 +1227,22 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   ),
                   TextField(
                     controller: title,
-                    decoration: const InputDecoration(
-                      labelText: 'Complaint / title',
+                    decoration: InputDecoration(
+                      labelText: tr('Complaint / title'),
                     ),
                   ),
                   TextField(
                     controller: details,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Treatment / details',
+                    decoration: InputDecoration(
+                      labelText: tr('Treatment / details'),
                     ),
                   ),
                   TextField(
                     controller: vitals,
-                    decoration: const InputDecoration(
-                      labelText: 'Vitals / observations',
-                      hintText: 'Temp, pulse, notes for the infirmary log',
+                    decoration: InputDecoration(
+                      labelText: tr('Vitals / observations'),
+                      hintText: tr('Temp, pulse, notes for the infirmary log'),
                     ),
                   ),
                   TextButton(
@@ -1282,7 +1282,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                     TextField(
                       controller: dose,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Dose number'),
+                      decoration: InputDecoration(labelText: tr('Dose number')),
                     ),
                     TextButton(
                       onPressed: () async {
@@ -1308,15 +1308,14 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   TextField(
                     controller: notes,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Staff notes (not shown to parents)',
+                    decoration: InputDecoration(
+                      labelText: tr('Staff notes (not shown to parents)'),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Clinic visits, accidents, and emergencies also go to '
+                  Text(tr('Clinic visits, accidents, and emergencies also go to '
                     'the homeroom teacher as an expandable class report. '
-                    'Clinic-only staff notes stay off that tile.',
+                    'Clinic-only staff notes stay off that tile.'),
                   ),
                 ],
               ),
@@ -1325,11 +1324,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -1376,7 +1375,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Counseling record'),
+          title: Text(tr('Counseling record')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -1398,7 +1397,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: format,
-                    decoration: const InputDecoration(labelText: 'Format'),
+                    decoration: InputDecoration(labelText: tr('Format')),
                     items: [
                       for (final pair
                           in StudentSupportPlaybook.counselingFormats)
@@ -1412,8 +1411,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: riskWatch,
-                    decoration: const InputDecoration(
-                      labelText: 'Risk watch (does not open a CP case)',
+                    decoration: InputDecoration(
+                      labelText: tr('Risk watch (does not open a CP case)'),
                     ),
                     items: [
                       for (final pair in StudentSupportPlaybook.riskWatch)
@@ -1427,13 +1426,13 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   ),
                   TextField(
                     controller: title,
-                    decoration: const InputDecoration(labelText: 'Title'),
+                    decoration: InputDecoration(labelText: tr('Title')),
                   ),
                   TextField(
                     controller: duration,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Duration (minutes)',
+                    decoration: InputDecoration(
+                      labelText: tr('Duration (minutes)'),
                     ),
                   ),
                   TextButton(
@@ -1457,14 +1456,14 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   TextField(
                     controller: summary,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Parent summary',
+                    decoration: InputDecoration(
+                      labelText: tr('Parent summary'),
                     ),
                   ),
                   TextField(
                     controller: referral,
-                    decoration: const InputDecoration(
-                      labelText: 'External referral (if needed)',
+                    decoration: InputDecoration(
+                      labelText: tr('External referral (if needed)'),
                     ),
                   ),
                   TextButton(
@@ -1489,8 +1488,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   TextField(
                     controller: notes,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Staff notes (not shown to parents)',
+                    decoration: InputDecoration(
+                      labelText: tr('Staff notes (not shown to parents)'),
                     ),
                   ),
                 ],
@@ -1500,11 +1499,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -1543,7 +1542,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-        title: const Text('IEP / MTSS learning-support plan'),
+        title: Text(tr('IEP / MTSS learning-support plan')),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -1552,28 +1551,28 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               children: [
                 DropdownButtonFormField<int>(
                   initialValue: tier,
-                  decoration: const InputDecoration(
-                    labelText: 'MTSS tier',
+                  decoration: InputDecoration(
+                    labelText: tr('MTSS tier'),
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: 1,
-                      child: Text('Tier 1 — classroom'),
+                      child: Text(tr('Tier 1 — classroom')),
                     ),
                     DropdownMenuItem(
                       value: 2,
-                      child: Text('Tier 2 — documented intervention'),
+                      child: Text(tr('Tier 2 — documented intervention')),
                     ),
                     DropdownMenuItem(
                       value: 3,
-                      child: Text('Tier 3 — IEP'),
+                      child: Text(tr('Tier 3 — IEP')),
                     ),
                   ],
                   onChanged: (v) => setDialogState(() => tier = v ?? tier),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: reviewCycle,
-                  decoration: const InputDecoration(labelText: 'Review cycle'),
+                  decoration: InputDecoration(labelText: tr('Review cycle')),
                   items: [
                     for (final pair in StudentSupportPlaybook.reviewCycles)
                       DropdownMenuItem(
@@ -1606,34 +1605,34 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 TextField(
                   controller: intake,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Intake assessment',
+                  decoration: InputDecoration(
+                    labelText: tr('Intake assessment'),
                   ),
                 ),
                 TextField(
                   controller: goals,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'SMART goals',
+                  decoration: InputDecoration(
+                    labelText: tr('SMART goals'),
                   ),
                 ),
                 TextField(
                   controller: accommodations,
                   maxLines: 3,
                   decoration:
-                      const InputDecoration(labelText: 'Classroom accommodations'),
+                      InputDecoration(labelText: tr('Classroom accommodations')),
                 ),
                 TextField(
                   controller: reportRef,
-                  decoration: const InputDecoration(
-                    labelText: 'External EP / psycho-ed report ref',
+                  decoration: InputDecoration(
+                    labelText: tr('External EP / psycho-ed report ref'),
                   ),
                 ),
                 TextField(
                   controller: agreement,
                   maxLines: 2,
                   decoration:
-                      const InputDecoration(labelText: 'Parent agreement text'),
+                      InputDecoration(labelText: tr('Parent agreement text')),
                 ),
                 TextButton(
                   onPressed: () async {
@@ -1657,8 +1656,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 TextField(
                   controller: notes,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Staff notes (not shown to parents)',
+                  decoration: InputDecoration(
+                    labelText: tr('Staff notes (not shown to parents)'),
                   ),
                 ),
               ],
@@ -1668,11 +1667,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1710,7 +1709,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('College guidance'),
+          title: Text(tr('College guidance')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -1732,8 +1731,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: applicationSystem,
-                    decoration: const InputDecoration(
-                      labelText: 'Application system',
+                    decoration: InputDecoration(
+                      labelText: tr('Application system'),
                     ),
                     items: [
                       for (final pair
@@ -1749,37 +1748,37 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                   ),
                   TextField(
                     controller: targets,
-                    decoration: const InputDecoration(
-                      labelText: 'Target universities',
+                    decoration: InputDecoration(
+                      labelText: tr('Target universities'),
                     ),
                   ),
                   TextField(
                     controller: testing,
-                    decoration: const InputDecoration(
-                      labelText: 'Testing plan (SAT / IELTS / …)',
+                    decoration: InputDecoration(
+                      labelText: tr('Testing plan (SAT / IELTS / …)'),
                     ),
                   ),
                   TextField(
                     controller: counselor,
-                    decoration: const InputDecoration(
-                      labelText: 'College counselor',
+                    decoration: InputDecoration(
+                      labelText: tr('College counselor'),
                     ),
                   ),
                   TextField(
                     controller: country,
-                    decoration: const InputDecoration(
-                      labelText: 'Destination country',
+                    decoration: InputDecoration(
+                      labelText: tr('Destination country'),
                     ),
                   ),
                   TextField(
                     controller: portfolio,
                     maxLines: 2,
-                    decoration: const InputDecoration(labelText: 'Portfolio'),
+                    decoration: InputDecoration(labelText: tr('Portfolio')),
                   ),
                   TextField(
                     controller: notes,
                     maxLines: 2,
-                    decoration: const InputDecoration(labelText: 'Notes'),
+                    decoration: InputDecoration(labelText: tr('Notes')),
                   ),
                 ],
               ),
@@ -1788,11 +1787,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -1825,7 +1824,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-        title: const Text('Safeguarding case file'),
+        title: Text(tr('Safeguarding case file')),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -1834,7 +1833,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
             children: [
               DropdownButtonFormField<String>(
                 initialValue: category,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: tr('Category')),
                 items: [
                   for (final pair
                       in StudentSupportPlaybook.safeguardingCategories)
@@ -1848,18 +1847,18 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               ),
               TextField(
                 controller: title,
-                decoration: const InputDecoration(labelText: 'Title'),
+                decoration: InputDecoration(labelText: tr('Title')),
               ),
               TextField(
                 controller: dsl,
-                decoration: const InputDecoration(
-                  labelText: 'DSL / DDSL name',
+                decoration: InputDecoration(
+                  labelText: tr('DSL / DDSL name'),
                 ),
               ),
               TextField(
                 controller: agency,
-                decoration: const InputDecoration(
-                  labelText: 'Agency referred (if any)',
+                decoration: InputDecoration(
+                  labelText: tr('Agency referred (if any)'),
                 ),
               ),
               TextButton(
@@ -1884,8 +1883,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               TextField(
                 controller: details,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Case details (never send in parent chat)',
+                decoration: InputDecoration(
+                  labelText: tr('Case details (never send in parent chat)'),
                 ),
               ),
             ],
@@ -1895,11 +1894,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Open file'),
+            child: Text(tr('Open file')),
           ),
         ],
       ),
@@ -1922,23 +1921,23 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Parent channel'),
+        title: Text(tr('Parent channel')),
         content: TextField(
           controller: body,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Message',
-            hintText: 'Do not include safeguarding case narrative.',
+          decoration: InputDecoration(
+            labelText: tr('Message'),
+            hintText: tr('Do not include safeguarding case narrative.'),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Send'),
+            child: Text(tr('Send')),
           ),
         ],
       ),
@@ -1948,7 +1947,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       await _svc.openParentChannel(studentId: studentId, body: body.text);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Parent message sent.')),
+          SnackBar(content: Text(tr('Parent message sent.'))),
         );
       }
     } catch (error) {
@@ -1975,7 +1974,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-        title: const Text('Clinic medication stock'),
+        title: Text(tr('Clinic medication stock')),
         content: SizedBox(
           width: 400,
           child: SingleChildScrollView(
@@ -1984,15 +1983,15 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
             children: [
               TextField(
                 controller: name,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr('Name')),
               ),
               TextField(
                 controller: unit,
-                decoration: const InputDecoration(labelText: 'Unit'),
+                decoration: InputDecoration(labelText: tr('Unit')),
               ),
               DropdownButtonFormField<String>(
                 initialValue: route,
-                decoration: const InputDecoration(labelText: 'Route'),
+                decoration: InputDecoration(labelText: tr('Route')),
                 items: [
                   for (final pair in StudentSupportPlaybook.medRoutes)
                     DropdownMenuItem(
@@ -2005,20 +2004,20 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               TextField(
                 controller: qty,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'On hand'),
+                decoration: InputDecoration(labelText: tr('On hand')),
               ),
               TextField(
                 controller: reorder,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Reorder level'),
+                decoration: InputDecoration(labelText: tr('Reorder level')),
               ),
               TextField(
                 controller: batch,
-                decoration: const InputDecoration(labelText: 'Batch number'),
+                decoration: InputDecoration(labelText: tr('Batch number')),
               ),
               TextField(
                 controller: prescriber,
-                decoration: const InputDecoration(labelText: 'Prescriber'),
+                decoration: InputDecoration(labelText: tr('Prescriber')),
               ),
               TextButton(
                 onPressed: () async {
@@ -2045,13 +2044,13 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 value: controlled,
                 onChanged: (v) =>
                     setDialogState(() => controlled = v ?? false),
-                title: const Text('Controlled drug (witness on dispense)'),
+                title: Text(tr('Controlled drug (witness on dispense)')),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: consent,
                 onChanged: (v) => setDialogState(() => consent = v ?? false),
-                title: const Text('Parent consent on file'),
+                title: Text(tr('Parent consent on file')),
               ),
             ],
           ),
@@ -2060,11 +2059,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -2099,8 +2098,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           mainAxisSize: MainAxisSize.min,
           children: [
             if (row.controlledDrug)
-              const Text(
-                'Controlled drug — record a second-staff witness.',
+              Text(tr('Controlled drug — record a second-staff witness.'),
               ),
             TextField(
               controller: qty,
@@ -2109,7 +2107,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
             ),
             TextField(
               controller: note,
-              decoration: const InputDecoration(labelText: 'Dose / note'),
+              decoration: InputDecoration(labelText: tr('Dose / note')),
             ),
             TextField(
               controller: witness,
@@ -2124,11 +2122,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Record'),
+            child: Text(tr('Record')),
           ),
         ],
       ),
@@ -2159,7 +2157,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Student document vault'),
+          title: Text(tr('Student document vault')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -2168,11 +2166,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               children: [
                 TextField(
                   controller: title,
-                  decoration: const InputDecoration(labelText: 'Title'),
+                  decoration: InputDecoration(labelText: tr('Title')),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: tr('Category')),
                   items: [
                     for (final pair in StudentSupportPlaybook.vaultCategories)
                       DropdownMenuItem(
@@ -2186,7 +2184,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 DropdownButtonFormField<String>(
                   initialValue: confidentiality,
                   decoration:
-                      const InputDecoration(labelText: 'Confidentiality'),
+                      InputDecoration(labelText: tr('Confidentiality')),
                   items: [
                     for (final pair in StudentSupportPlaybook.confidentiality)
                       DropdownMenuItem(
@@ -2200,8 +2198,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 ),
                 TextField(
                   controller: source,
-                  decoration: const InputDecoration(
-                    labelText: 'Source (EP / clinic / exam board)',
+                  decoration: InputDecoration(
+                    labelText: tr('Source (EP / clinic / exam board)'),
                   ),
                 ),
                 TextButton(
@@ -2256,11 +2254,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -2289,7 +2287,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('SEL observation'),
+          title: Text(tr('SEL observation')),
           content: SizedBox(
             width: 400,
             child: Column(
@@ -2309,7 +2307,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: rating,
-                  decoration: const InputDecoration(labelText: 'Rating 1–5'),
+                  decoration: InputDecoration(labelText: tr('Rating 1–5')),
                   items: [
                     for (var i = 1; i <= 5; i++)
                       DropdownMenuItem(value: i, child: Text('$i')),
@@ -2319,7 +2317,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 TextField(
                   controller: notes,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Notes'),
+                  decoration: InputDecoration(labelText: tr('Notes')),
                 ),
               ],
             ),
@@ -2327,11 +2325,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -2355,7 +2353,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-        title: const Text('IEP training (teachers or students)'),
+        title: Text(tr('IEP training (teachers or students)')),
         content: SizedBox(
           width: 400,
           child: Column(
@@ -2363,25 +2361,25 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
             children: [
               DropdownButtonFormField<String>(
                 initialValue: audience,
-                decoration: const InputDecoration(labelText: 'Audience'),
-                items: const [
-                  DropdownMenuItem(value: 'teacher', child: Text('Teachers')),
-                  DropdownMenuItem(value: 'student', child: Text('Students')),
+                decoration: InputDecoration(labelText: tr('Audience')),
+                items: [
+                  DropdownMenuItem(value: 'teacher', child: Text(tr('Teachers'))),
+                  DropdownMenuItem(value: 'student', child: Text(tr('Students'))),
                 ],
                 onChanged: (v) =>
                     setDialogState(() => audience = v ?? audience),
               ),
               TextField(
                 controller: topic,
-                decoration: const InputDecoration(labelText: 'Topic'),
+                decoration: InputDecoration(labelText: tr('Topic')),
               ),
               TextField(
                 controller: trainer,
-                decoration: const InputDecoration(labelText: 'Trainer'),
+                decoration: InputDecoration(labelText: tr('Trainer')),
               ),
               TextField(
                 controller: notes,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes')),
               ),
             ],
           ),
@@ -2389,11 +2387,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Log'),
+            child: Text(tr('Log')),
           ),
         ],
       ),
@@ -2418,7 +2416,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('College artifact'),
+          title: Text(tr('College artifact')),
           content: SizedBox(
             width: 420,
             child: Column(
@@ -2437,7 +2435,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 ),
                 TextField(
                   controller: title,
-                  decoration: const InputDecoration(labelText: 'Title'),
+                  decoration: InputDecoration(labelText: tr('Title')),
                 ),
                 const SizedBox(height: 8),
                 CourseAttachmentPicker(
@@ -2452,11 +2450,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Add'),
+              child: Text(tr('Add')),
             ),
           ],
         ),
@@ -2477,7 +2475,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('IB / Cambridge access arrangements'),
+          title: Text(tr('IB / Cambridge access arrangements')),
           content: Wrap(
             spacing: 6,
             children: [
@@ -2498,11 +2496,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -2524,7 +2522,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Assign support request'),
+          title: Text(tr('Assign support request')),
           content: SizedBox(
             width: 400,
             child: Column(
@@ -2532,7 +2530,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: priority,
-                  decoration: const InputDecoration(labelText: 'Priority'),
+                  decoration: InputDecoration(labelText: tr('Priority')),
                   items: [
                     for (final pair in StudentSupportPlaybook.requestPriorities)
                       DropdownMenuItem(
@@ -2545,8 +2543,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 ),
                 TextField(
                   controller: assignee,
-                  decoration: const InputDecoration(
-                    labelText: 'Assigned counselor / LST',
+                  decoration: InputDecoration(
+                    labelText: tr('Assigned counselor / LST'),
                   ),
                 ),
                 TextButton(
@@ -2569,8 +2567,8 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 TextField(
                   controller: note,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Last action note',
+                  decoration: InputDecoration(
+                    labelText: tr('Last action note'),
                   ),
                 ),
               ],
@@ -2579,11 +2577,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -2607,7 +2605,7 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Safeguarding chronology'),
+          title: Text(tr('Safeguarding chronology')),
           content: SizedBox(
             width: 420,
             child: Column(
@@ -2616,14 +2614,14 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
                 TextField(
                   controller: note,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Chronology note (DSL desk only)',
+                  decoration: InputDecoration(
+                    labelText: tr('Chronology note (DSL desk only)'),
                   ),
                 ),
                 TextField(
                   controller: agency,
-                  decoration: const InputDecoration(
-                    labelText: 'Agency referred (optional)',
+                  decoration: InputDecoration(
+                    labelText: tr('Agency referred (optional)'),
                   ),
                 ),
                 TextButton(
@@ -2651,11 +2649,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Log'),
+              child: Text(tr('Log')),
             ),
           ],
         ),
@@ -2675,22 +2673,22 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('IEP evaluation / progress report'),
+        title: Text(tr('IEP evaluation / progress report')),
         content: TextField(
           controller: notes,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Evaluation notes',
+          decoration: InputDecoration(
+            labelText: tr('Evaluation notes'),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -2722,23 +2720,23 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           children: [
             TextField(
               controller: title,
-              decoration: const InputDecoration(labelText: 'Title'),
+              decoration: InputDecoration(labelText: tr('Title')),
             ),
             TextField(
               controller: details,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Details'),
+              decoration: InputDecoration(labelText: tr('Details')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Log on health'),
+            child: Text(tr('Log on health')),
           ),
         ],
       ),
@@ -2775,20 +2773,20 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('College guidance event'),
+          title: Text(tr('College guidance event')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: title,
-                decoration: const InputDecoration(
-                  labelText: 'Fair / workshop / visit',
+                decoration: InputDecoration(
+                  labelText: tr('Fair / workshop / visit'),
                 ),
               ),
               TextField(
                 controller: details,
                 maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Details'),
+                decoration: InputDecoration(labelText: tr('Details')),
               ),
               TextButton(
                 onPressed: () async {
@@ -2809,11 +2807,11 @@ class _WebStudentSupportPageState extends State<WebStudentSupportPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Add to calendar'),
+              child: Text(tr('Add to calendar')),
             ),
           ],
         ),

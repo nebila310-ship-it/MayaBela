@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/content/training_manuals.dart';
 import 'package:mayabela/models/golive_models.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -59,17 +60,15 @@ class _WebGoLivePageState extends State<WebGoLivePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Go-live & compliance',
+              Text(tr('Go-live & compliance'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Authenticator is required for school Admin. Live dry-run '
+              Text(tr('Authenticator is required for school Admin. Live dry-run '
                 'sign-off, Supabase backup confirmation, consent, school '
                 'snapshots, Excel import, and short training stay on this '
                 'desk. This does not change markbook or exams, and it does '
-                'not claim 99.5% uptime.',
+                'not claim 99.5% uptime.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -79,14 +78,14 @@ class _WebGoLivePageState extends State<WebGoLivePage>
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(text: 'Overview'),
-                  Tab(text: 'Sign-off'),
-                  Tab(text: 'Authenticator'),
-                  Tab(text: 'Privacy'),
-                  Tab(text: 'Backups'),
-                  Tab(text: 'Import'),
-                  Tab(text: 'Training'),
+                tabs: [
+                  Tab(text: tr('Overview')),
+                  Tab(text: tr('Sign-off')),
+                  Tab(text: tr('Authenticator')),
+                  Tab(text: tr('Privacy')),
+                  Tab(text: tr('Backups')),
+                  Tab(text: tr('Import')),
+                  Tab(text: tr('Training')),
                 ],
               ),
             ],
@@ -163,12 +162,11 @@ class _OverviewTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        Text('Capacity checklist', style: Theme.of(context).textTheme.titleMedium),
+        Text(tr('Capacity checklist'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        const Text(
-          'Target for a serious LIA go-live: about 1,000 concurrent users and '
+        Text(tr('Target for a serious LIA go-live: about 1,000 concurrent users and '
           '99.5% availability. MayaBela records health signals here. It does '
-          'not claim those targets are already met.',
+          'not claim those targets are already met.'),
         ),
         const SizedBox(height: 8),
         _CheckRow(label: 'Supabase cloud reachable', ok: cap.cloudReady),
@@ -190,10 +188,9 @@ class _OverviewTab extends StatelessWidget {
         if (canManage)
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Require authenticator for Admin and Finance'),
-            subtitle: const Text(
-              'School Admin and Finance cannot turn MFA off while this is on. '
-              'Classroom teachers stay opt-in so lessons continue.',
+            title: Text(tr('Require authenticator for Admin and Finance')),
+            subtitle: Text(tr('School Admin and Finance cannot turn MFA off while this is on. '
+              'Classroom teachers stay opt-in so lessons continue.'),
             ),
             value: cap.mfaRequired,
             onChanged: (v) async {
@@ -275,10 +272,9 @@ class _SignOffTab extends StatelessWidget {
     final svc = GoliveService.instance;
     final signOff = svc.signOffForSchool();
     final children = <Widget>[
-      Text(
-        'Walk https://mayabela.pages.dev (Ctrl+Shift+R) with school TB-001 '
+      Text(tr('Walk https://mayabela.pages.dev (Ctrl+Shift+R) with school TB-001 '
         'or the pilot school. Mark each row after you have done it. This '
-        'desk records the walk — it does not run the checks for you.',
+        'desk records the walk — it does not run the checks for you.'),
         style: Theme.of(context).textTheme.bodyMedium,
       ),
       const SizedBox(height: 8),
@@ -335,16 +331,14 @@ class _SignOffTab extends StatelessWidget {
     }
     children.addAll([
       const SizedBox(height: 16),
-      Text('Supabase backup', style: Theme.of(context).textTheme.titleMedium),
+      Text(tr('Supabase backup'), style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 4),
-      const Text(
-        'Confirm the production project has daily backups (or paid PITR). '
-        'This records the check. It does not take a dump or enable PITR.',
+      Text(tr('Confirm the production project has daily backups (or paid PITR). '
+        'This records the check. It does not take a dump or enable PITR.'),
       ),
       const SizedBox(height: 8),
-      SelectableText(
-        'https://supabase.com/dashboard/project/'
-        '${GoliveService.defaultSupabaseProjectRef}',
+      SelectableText(tr('https://supabase.com/dashboard/project/'
+        '${GoliveService.defaultSupabaseProjectRef}'),
       ),
       const SizedBox(height: 8),
       Text(
@@ -359,7 +353,7 @@ class _SignOffTab extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: () => svc.confirmSupabaseBackup(),
             icon: const Icon(Icons.verified_outlined),
-            label: const Text('Confirm Supabase backup'),
+            label: Text(tr('Confirm Supabase backup')),
           ),
         ),
     ]);
@@ -378,10 +372,10 @@ class _MfaTab extends StatelessWidget {
       children: [
         const MfaSettingsCard(),
         const SizedBox(height: 16),
-        Text('School enrollments', style: Theme.of(context).textTheme.titleMedium),
+        Text(tr('School enrollments'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        const Text('Secrets are never listed. Only the enrolled user sees a secret once.'),
-        if (rows.isEmpty) const Text('No authenticator enrollments yet.'),
+        Text(tr('Secrets are never listed. Only the enrolled user sees a secret once.')),
+        if (rows.isEmpty) Text(tr('No authenticator enrollments yet.')),
         for (final row in rows)
           ListTile(
             title: Text(row.username),
@@ -413,26 +407,26 @@ class _PrivacyTab extends StatelessWidget {
             FilledButton.icon(
               onPressed: () => _recordConsent(context),
               icon: const Icon(Icons.verified_user_outlined),
-              label: const Text('Record consent'),
+              label: Text(tr('Record consent')),
             ),
             OutlinedButton.icon(
               onPressed: () => _fileRequest(context),
               icon: const Icon(Icons.assignment_ind_outlined),
-              label: const Text('File request'),
+              label: Text(tr('File request')),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        Text('Consent register', style: Theme.of(context).textTheme.titleMedium),
-        if (consents.isEmpty) const Text('No consents yet.'),
+        Text(tr('Consent register'), style: Theme.of(context).textTheme.titleMedium),
+        if (consents.isEmpty) Text(tr('No consents yet.')),
         for (final row in consents)
           ListTile(
             title: Text('${row.subjectName} · ${row.purpose.name}'),
             subtitle: Text('${row.state.name} · ${row.studentId} · ${row.authorUsername}'),
           ),
         const SizedBox(height: 16),
-        Text('Data-rights queue', style: Theme.of(context).textTheme.titleMedium),
-        if (rights.isEmpty) const Text('No access or erasure requests.'),
+        Text(tr('Data-rights queue'), style: Theme.of(context).textTheme.titleMedium),
+        if (rights.isEmpty) Text(tr('No access or erasure requests.')),
         for (final row in rights)
           Card(
             child: ListTile(
@@ -458,17 +452,17 @@ class _PrivacyTab extends StatelessWidget {
                         }
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: DataRightsStatus.reviewing,
-                          child: Text('Mark reviewing'),
+                          child: Text(tr('Mark reviewing')),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: DataRightsStatus.redacted,
-                          child: Text('Complete / redact'),
+                          child: Text(tr('Complete / redact')),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: DataRightsStatus.denied,
-                          child: Text('Deny'),
+                          child: Text(tr('Deny')),
                         ),
                       ],
                     )
@@ -486,17 +480,17 @@ class _PrivacyTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Record consent'),
+        title: Text(tr('Record consent')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: name,
-              decoration: const InputDecoration(labelText: 'Subject name'),
+              decoration: InputDecoration(labelText: tr('Subject name')),
             ),
             TextField(
               controller: studentId,
-              decoration: const InputDecoration(labelText: 'Student id'),
+              decoration: InputDecoration(labelText: tr('Student id')),
             ),
             DropdownButtonFormField<ConsentPurpose>(
               key: ValueKey(purpose),
@@ -514,11 +508,11 @@ class _PrivacyTab extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -542,21 +536,21 @@ class _PrivacyTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('File data-rights request'),
+        title: Text(tr('File data-rights request')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<DataRightsKind>(
               key: ValueKey(kind),
               initialValue: kind,
-              items: const [
+              items: [
                 DropdownMenuItem(
                   value: DataRightsKind.access,
-                  child: Text('Access / copy'),
+                  child: Text(tr('Access / copy')),
                 ),
                 DropdownMenuItem(
                   value: DataRightsKind.erasure,
-                  child: Text('Erasure / redact'),
+                  child: Text(tr('Erasure / redact')),
                 ),
               ],
               onChanged: (value) {
@@ -565,22 +559,22 @@ class _PrivacyTab extends StatelessWidget {
             ),
             TextField(
               controller: studentId,
-              decoration: const InputDecoration(labelText: 'Student id'),
+              decoration: InputDecoration(labelText: tr('Student id')),
             ),
             TextField(
               controller: details,
-              decoration: const InputDecoration(labelText: 'Details'),
+              decoration: InputDecoration(labelText: tr('Details')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Submit'),
+            child: Text(tr('Submit')),
           ),
         ],
       ),
@@ -617,11 +611,10 @@ class _BackupTab extends StatelessWidget {
                   'desk does not schedule backups automatically.',
         ),
         const SizedBox(height: 12),
-        const Text(
-          'School snapshots record counts and a student directory without '
+        Text(tr('School snapshots record counts and a student directory without '
           'passwords or authenticator secrets. Platform-owner registry restore '
           'is a separate drill (tools/restore_drill_staging.mjs). Confirm the '
-          'Supabase project backup on the Sign-off tab.',
+          'Supabase project backup on the Sign-off tab.'),
         ),
         const SizedBox(height: 12),
         _CheckRow(
@@ -638,7 +631,7 @@ class _BackupTab extends StatelessWidget {
                 note: 'Confirmed from Backups tab',
               ),
               icon: const Icon(Icons.verified_outlined),
-              label: const Text('Confirm Supabase backup'),
+              label: Text(tr('Confirm Supabase backup')),
             ),
           ),
         const SizedBox(height: 12),
@@ -662,10 +655,10 @@ class _BackupTab extends StatelessWidget {
               }
             },
             icon: const Icon(Icons.backup_outlined),
-            label: const Text('Write school snapshot'),
+            label: Text(tr('Write school snapshot')),
           ),
         const SizedBox(height: 16),
-        if (rows.isEmpty) const Text('No school snapshots yet.'),
+        if (rows.isEmpty) Text(tr('No school snapshots yet.')),
         for (final row in rows)
           ListTile(
             title: Text(row.id),
@@ -698,12 +691,11 @@ class _ImportTabState extends State<_ImportTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Fenote enrolment workbook (Student / Teacher / Staff form and '
+        Text(tr('Fenote enrolment workbook (Student / Teacher / Staff form and '
           'register sheets): full or partial rows. Gold office ID columns are '
           'ignored — MayaBela issues STU-####, TCH-####, and role-prefix IDs. '
           'Legacy class-list CSV/Excel (Full Name, Grade, Class, Date of Birth) '
-          'still works on the first sheet. Grades and exams are not written.',
+          'still works on the first sheet. Grades and exams are not written.'),
         ),
         const SizedBox(height: 12),
         if (widget.canManage)
@@ -713,7 +705,7 @@ class _ImportTabState extends State<_ImportTab> {
               FilledButton.icon(
                 onPressed: _pick,
                 icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('Pick CSV / Excel'),
+                label: Text(tr('Pick CSV / Excel')),
               ),
               if (fenoteReady > 0)
                 OutlinedButton.icon(

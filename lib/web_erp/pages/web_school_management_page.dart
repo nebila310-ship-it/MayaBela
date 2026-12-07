@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/academic_term.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
@@ -113,7 +114,7 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
     setState(() => _saving = false);
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('School profile saved')));
+    ).showSnackBar(SnackBar(content: Text(tr('School profile saved'))));
   }
 
   @override
@@ -124,7 +125,7 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('School Management', style: WebErpTheme.sectionTitle(context)),
+          Text(tr('School Management'), style: WebErpTheme.sectionTitle(context)),
           const SizedBox(height: 8),
           Text(
             school == null
@@ -136,7 +137,7 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
           ),
           const SizedBox(height: 20),
           if (school == null)
-            const Text('Sign in as a school owner to edit the profile.')
+            Text(tr('Sign in as a school owner to edit the profile.'))
           else
             Container(
               width: double.infinity,
@@ -147,8 +148,8 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                 children: [
                   TextField(
                     controller: _name,
-                    decoration: const InputDecoration(
-                      labelText: 'School name',
+                    decoration: InputDecoration(
+                      labelText: tr('School name'),
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -158,8 +159,8 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                       Expanded(
                         child: TextField(
                           controller: _city,
-                          decoration: const InputDecoration(
-                            labelText: 'City',
+                          decoration: InputDecoration(
+                            labelText: tr('City'),
                             border: OutlineInputBorder(),
                           ),
                         ),
@@ -168,8 +169,8 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                       Expanded(
                         child: TextField(
                           controller: _academicYear,
-                          decoration: const InputDecoration(
-                            labelText: 'Academic year',
+                          decoration: InputDecoration(
+                            labelText: tr('Academic year'),
                             hintText: '2025/2026',
                             border: OutlineInputBorder(),
                           ),
@@ -180,8 +181,8 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _address,
-                    decoration: const InputDecoration(
-                      labelText: 'Address',
+                    decoration: InputDecoration(
+                      labelText: tr('Address'),
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -191,8 +192,8 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                       Expanded(
                         child: TextField(
                           controller: _officePhone,
-                          decoration: const InputDecoration(
-                            labelText: 'Office phone',
+                          decoration: InputDecoration(
+                            labelText: tr('Office phone'),
                             border: OutlineInputBorder(),
                           ),
                         ),
@@ -201,8 +202,8 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                       Expanded(
                         child: TextField(
                           controller: _adminPhone,
-                          decoration: const InputDecoration(
-                            labelText: 'Admin contact phone',
+                          decoration: InputDecoration(
+                            labelText: tr('Admin contact phone'),
                             border: OutlineInputBorder(),
                           ),
                         ),
@@ -213,8 +214,8 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                   TextField(
                     controller: _notes,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes',
+                    decoration: InputDecoration(
+                      labelText: tr('Notes'),
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -257,7 +258,7 @@ class _WebSchoolManagementPageState extends State<WebSchoolManagementPage> {
                               ),
                             )
                           : const Icon(Icons.save_outlined),
-                      label: const Text('Save school profile'),
+                      label: Text(tr('Save school profile')),
                     ),
                   ),
                 ],

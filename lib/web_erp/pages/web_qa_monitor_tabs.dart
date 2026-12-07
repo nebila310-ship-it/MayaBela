@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/qa_monitor_models.dart';
 import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/qa_export_service.dart';
@@ -43,7 +44,7 @@ class _ObservationsTab extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => _addObservation(context),
                     icon: const Icon(Icons.add),
-                    label: const Text('New observation'),
+                    label: Text(tr('New observation')),
                   ),
                 OutlinedButton.icon(
                   onPressed: () => YearStartSheetService.instance.shareCsv(
@@ -52,14 +53,14 @@ class _ObservationsTab extends StatelessWidget {
                     subject: 'QA observations',
                   ),
                   icon: const Icon(Icons.download_outlined),
-                  label: const Text('Export CSV'),
+                  label: Text(tr('Export CSV')),
                 ),
               ],
             ),
             if (items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('No teaching observations yet.'),
+                child: Text(tr('No teaching observations yet.')),
               ),
             for (final row in items)
               _card(
@@ -76,7 +77,7 @@ class _ObservationsTab extends StatelessWidget {
                   if (canManage && row.status != ObservationStatus.shared)
                     TextButton(
                       onPressed: () => svc.shareObservation(row.id),
-                      child: const Text('Share with teacher'),
+                      child: Text(tr('Share with teacher')),
                     ),
                 ],
               ),
@@ -102,7 +103,7 @@ class _ObservationsTab extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Teaching observation'),
+          title: Text(tr('Teaching observation')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -123,18 +124,18 @@ class _ObservationsTab extends StatelessWidget {
                   ),
                 TextField(
                   controller: subject,
-                  decoration: const InputDecoration(labelText: 'Subject'),
+                  decoration: InputDecoration(labelText: tr('Subject')),
                 ),
                 if (units.isNotEmpty)
                   DropdownButtonFormField<String?>(
                     initialValue: unitId,
-                    decoration: const InputDecoration(
-                      labelText: 'Curriculum unit (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr('Curriculum unit (optional)'),
                     ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('None'),
+                        child: Text(tr('None')),
                       ),
                       for (final unit in units)
                         DropdownMenuItem(
@@ -147,7 +148,7 @@ class _ObservationsTab extends StatelessWidget {
                 DropdownButtonFormField<int>(
                   key: ValueKey('plan-$planning'),
                   initialValue: planning,
-                  decoration: const InputDecoration(labelText: 'Planning (1–5)'),
+                  decoration: InputDecoration(labelText: tr('Planning (1–5)')),
                   items: [
                     for (var i = 1; i <= 5; i++)
                       DropdownMenuItem(value: i, child: Text('$i')),
@@ -159,7 +160,7 @@ class _ObservationsTab extends StatelessWidget {
                   key: ValueKey('ins-$instruction'),
                   initialValue: instruction,
                   decoration:
-                      const InputDecoration(labelText: 'Instruction (1–5)'),
+                      InputDecoration(labelText: tr('Instruction (1–5)')),
                   items: [
                     for (var i = 1; i <= 5; i++)
                       DropdownMenuItem(value: i, child: Text('$i')),
@@ -171,7 +172,7 @@ class _ObservationsTab extends StatelessWidget {
                   key: ValueKey('eng-$engagement'),
                   initialValue: engagement,
                   decoration:
-                      const InputDecoration(labelText: 'Engagement (1–5)'),
+                      InputDecoration(labelText: tr('Engagement (1–5)')),
                   items: [
                     for (var i = 1; i <= 5; i++)
                       DropdownMenuItem(value: i, child: Text('$i')),
@@ -183,7 +184,7 @@ class _ObservationsTab extends StatelessWidget {
                   key: ValueKey('ass-$assessment'),
                   initialValue: assessment,
                   decoration:
-                      const InputDecoration(labelText: 'Assessment (1–5)'),
+                      InputDecoration(labelText: tr('Assessment (1–5)')),
                   items: [
                     for (var i = 1; i <= 5; i++)
                       DropdownMenuItem(value: i, child: Text('$i')),
@@ -193,7 +194,7 @@ class _ObservationsTab extends StatelessWidget {
                 ),
                 TextField(
                   controller: notes,
-                  decoration: const InputDecoration(labelText: 'Notes'),
+                  decoration: InputDecoration(labelText: tr('Notes')),
                 ),
               ],
             ),
@@ -201,11 +202,11 @@ class _ObservationsTab extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -254,7 +255,7 @@ class _AuditsTab extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => _addAudit(context),
                     icon: const Icon(Icons.add),
-                    label: const Text('Audit a unit'),
+                    label: Text(tr('Audit a unit')),
                   ),
                 OutlinedButton.icon(
                   onPressed: () => YearStartSheetService.instance.shareCsv(
@@ -263,14 +264,14 @@ class _AuditsTab extends StatelessWidget {
                     subject: 'QA audits',
                   ),
                   icon: const Icon(Icons.download_outlined),
-                  label: const Text('Export CSV'),
+                  label: Text(tr('Export CSV')),
                 ),
               ],
             ),
             if (items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('No curriculum audits yet.'),
+                child: Text(tr('No curriculum audits yet.')),
               ),
             for (final row in items)
               _card(
@@ -286,7 +287,7 @@ class _AuditsTab extends StatelessWidget {
                         id: row.id,
                         status: AuditStatus.completed,
                       ),
-                      child: const Text('Mark completed'),
+                      child: Text(tr('Mark completed')),
                     ),
                 ],
               ),
@@ -300,7 +301,7 @@ class _AuditsTab extends StatelessWidget {
     final units = CurriculumService.instance.unitsForSchool();
     if (units.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Create a curriculum unit first.')),
+        SnackBar(content: Text(tr('Create a curriculum unit first.'))),
       );
       return;
     }
@@ -311,7 +312,7 @@ class _AuditsTab extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Curriculum audit'),
+          title: Text(tr('Curriculum audit')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -335,18 +336,18 @@ class _AuditsTab extends StatelessWidget {
               ),
               TextField(
                 controller: notes,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes')),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -384,7 +385,7 @@ class _SurveysTab extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => _addSurvey(context),
                     icon: const Icon(Icons.add),
-                    label: const Text('New survey'),
+                    label: Text(tr('New survey')),
                   ),
                 OutlinedButton.icon(
                   onPressed: () => YearStartSheetService.instance.shareCsv(
@@ -393,14 +394,14 @@ class _SurveysTab extends StatelessWidget {
                     subject: 'QA surveys',
                   ),
                   icon: const Icon(Icons.download_outlined),
-                  label: const Text('Export CSV'),
+                  label: Text(tr('Export CSV')),
                 ),
               ],
             ),
             if (items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('No surveys yet.'),
+                child: Text(tr('No surveys yet.')),
               ),
             for (final row in items)
               _card(
@@ -416,7 +417,7 @@ class _SurveysTab extends StatelessWidget {
                   if (canManage && !row.published)
                     TextButton(
                       onPressed: () => svc.publishSurvey(row.id),
-                      child: const Text('Publish'),
+                      child: Text(tr('Publish')),
                     ),
                 ],
               ),
@@ -433,13 +434,13 @@ class _SurveysTab extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('QA survey'),
+          title: Text(tr('QA survey')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: title,
-                decoration: const InputDecoration(labelText: 'Title'),
+                decoration: InputDecoration(labelText: tr('Title')),
               ),
               DropdownButtonFormField<SurveyAudience>(
                 key: ValueKey(audience),
@@ -455,11 +456,11 @@ class _SurveysTab extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -495,7 +496,7 @@ class _ResearchTab extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => _addResearch(context),
                     icon: const Icon(Icons.add),
-                    label: const Text('New cycle'),
+                    label: Text(tr('New cycle')),
                   ),
                 OutlinedButton.icon(
                   onPressed: () => YearStartSheetService.instance.shareCsv(
@@ -504,14 +505,14 @@ class _ResearchTab extends StatelessWidget {
                     subject: 'QA action research',
                   ),
                   icon: const Icon(Icons.download_outlined),
-                  label: const Text('Export CSV'),
+                  label: Text(tr('Export CSV')),
                 ),
               ],
             ),
             if (items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('No action-research cycles yet.'),
+                child: Text(tr('No action-research cycles yet.')),
               ),
             for (final row in items)
               _card(
@@ -528,12 +529,12 @@ class _ResearchTab extends StatelessWidget {
                         row.id,
                         ActionResearchStatus.active,
                       ),
-                      child: const Text('Start'),
+                      child: Text(tr('Start')),
                     ),
                   if (canManage && row.status != ActionResearchStatus.complete)
                     TextButton(
                       onPressed: () => _completeResearch(context, row),
-                      child: const Text('Complete'),
+                      child: Text(tr('Complete')),
                     ),
                 ],
               ),
@@ -549,28 +550,28 @@ class _ResearchTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Complete cycle'),
+        title: Text(tr('Complete cycle')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: findings,
-              decoration: const InputDecoration(labelText: 'Findings'),
+              decoration: InputDecoration(labelText: tr('Findings')),
             ),
             TextField(
               controller: next,
-              decoration: const InputDecoration(labelText: 'Next steps'),
+              decoration: InputDecoration(labelText: tr('Next steps')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -591,32 +592,32 @@ class _ResearchTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Action research'),
+        title: Text(tr('Action research')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: title,
-              decoration: const InputDecoration(labelText: 'Title'),
+              decoration: InputDecoration(labelText: tr('Title')),
             ),
             TextField(
               controller: inquiry,
-              decoration: const InputDecoration(labelText: 'Inquiry'),
+              decoration: InputDecoration(labelText: tr('Inquiry')),
             ),
             TextField(
               controller: method,
-              decoration: const InputDecoration(labelText: 'Method'),
+              decoration: InputDecoration(labelText: tr('Method')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -641,9 +642,8 @@ class _AnalyticsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Read-only Phase F snapshot. This does not enter grades or '
-          'attendance, and students/parents never see at-risk labels here.',
+        Text(tr('Read-only Phase F snapshot. This does not enter grades or '
+          'attendance, and students/parents never see at-risk labels here.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -656,7 +656,7 @@ class _AnalyticsTab extends StatelessWidget {
               subject: 'QA desk export',
             ),
             icon: const Icon(Icons.download_outlined),
-            label: const Text('Export QA CSV'),
+            label: Text(tr('Export QA CSV')),
           ),
         ),
         const SizedBox(height: 12),
@@ -677,8 +677,7 @@ class _AnalyticsTab extends StatelessWidget {
         ),
         if (flagged.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(
-            'Flagged students',
+          Text(tr('Flagged students'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           for (final row in flagged.take(20))

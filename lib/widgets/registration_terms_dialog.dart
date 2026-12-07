@@ -23,7 +23,10 @@ Future<bool> showRegistrationTermsDialog({
       return StatefulBuilder(
         builder: (context, setDialogState) {
           return Dialog(
-            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
+            ),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 560),
               child: Column(
@@ -34,8 +37,8 @@ Future<bool> showRegistrationTermsDialog({
                     child: Text(
                       title,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const Divider(height: 1),
@@ -67,15 +70,17 @@ Future<bool> showRegistrationTermsDialog({
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => Navigator.pop(dialogContext, false),
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, false),
                             child: Text(cancelLabel),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton(
-                            onPressed:
-                                agreed ? () => Navigator.pop(dialogContext, true) : null,
+                            onPressed: agreed
+                                ? () => Navigator.pop(dialogContext, true)
+                                : null,
                             child: Text(agreeLabel),
                           ),
                         ),
@@ -94,7 +99,7 @@ Future<bool> showRegistrationTermsDialog({
   return result == true;
 }
 
-/// Parent registration terms with English, Amharic, and Afaan Oromoo language choice.
+/// Parent registration terms with English, Amharic, Afaan Oromoo, and Arabic language choice.
 Future<bool> showParentGuardianTermsDialog(BuildContext context) async {
   var termsLanguage = ParentGuardianTerms.defaultLanguageForApp();
   var agreed = false;
@@ -108,11 +113,15 @@ Future<bool> showParentGuardianTermsDialog(BuildContext context) async {
 
       return StatefulBuilder(
         builder: (context, setDialogState) {
-          final readLabel =
-              ParentGuardianTerms.readInLanguageLabelFor(termsLanguage);
+          final readLabel = ParentGuardianTerms.readInLanguageLabelFor(
+            termsLanguage,
+          );
 
           return Dialog(
-            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
+            ),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 560),
               child: Column(
@@ -123,8 +132,8 @@ Future<bool> showParentGuardianTermsDialog(BuildContext context) async {
                     child: Text(
                       ParentGuardianTerms.titleFor(termsLanguage),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   Padding(
@@ -143,18 +152,10 @@ Future<bool> showParentGuardianTermsDialog(BuildContext context) async {
                         const SizedBox(height: 8),
                         SegmentedButton<String>(
                           segments: [
-                            ButtonSegment(
-                              value: 'en',
-                              label: Text(ui.english),
-                            ),
-                            ButtonSegment(
-                              value: 'am',
-                              label: Text(ui.amharic),
-                            ),
-                            ButtonSegment(
-                              value: 'om',
-                              label: Text(ui.oromo),
-                            ),
+                            ButtonSegment(value: 'en', label: Text(ui.english)),
+                            ButtonSegment(value: 'am', label: Text(ui.amharic)),
+                            ButtonSegment(value: 'om', label: Text(ui.oromo)),
+                            ButtonSegment(value: 'ar', label: Text(ui.arabic)),
                           ],
                           selected: {termsLanguage},
                           onSelectionChanged: (value) {
@@ -196,7 +197,8 @@ Future<bool> showParentGuardianTermsDialog(BuildContext context) async {
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => Navigator.pop(dialogContext, false),
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, false),
                             child: Text(
                               ParentGuardianTerms.cancelLabelFor(termsLanguage),
                             ),
@@ -205,8 +207,9 @@ Future<bool> showParentGuardianTermsDialog(BuildContext context) async {
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton(
-                            onPressed:
-                                agreed ? () => Navigator.pop(dialogContext, true) : null,
+                            onPressed: agreed
+                                ? () => Navigator.pop(dialogContext, true)
+                                : null,
                             child: Text(
                               ParentGuardianTerms.agreeLabelFor(termsLanguage),
                             ),

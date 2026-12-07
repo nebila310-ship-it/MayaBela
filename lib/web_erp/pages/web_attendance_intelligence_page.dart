@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/attendance_intelligence_models.dart';
 import 'package:mayabela/services/attendance_intelligence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
@@ -58,7 +59,7 @@ class _WebAttendanceIntelligencePageState
   Widget build(BuildContext context) {
     final narrow = WebViewport.isNarrow(context);
     if (!_canView) {
-      return const Center(child: Text('You do not have access to at-risk flags.'));
+      return Center(child: Text(tr('You do not have access to at-risk flags.')));
     }
     return ListenableBuilder(
       listenable: _intel,
@@ -83,8 +84,7 @@ class _WebAttendanceIntelligencePageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Attendance intelligence',
+                  Text(tr('Attendance intelligence'),
                     style: WebErpTheme.sectionTitle(context),
                   ),
                   const SizedBox(height: 4),
@@ -109,15 +109,15 @@ class _WebAttendanceIntelligencePageState
                         child: DropdownButtonFormField<String?>(
                           key: ValueKey('ai-class-$_className'),
                           initialValue: _className,
-                          decoration: const InputDecoration(
-                            labelText: 'Class',
+                          decoration: InputDecoration(
+                            labelText: tr('Class'),
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
                           items: [
-                            const DropdownMenuItem<String?>(
+                            DropdownMenuItem<String?>(
                               value: null,
-                              child: Text('All classes'),
+                              child: Text(tr('All classes')),
                             ),
                             for (final name in _classes)
                               DropdownMenuItem(value: name, child: Text(name)),
@@ -127,11 +127,11 @@ class _WebAttendanceIntelligencePageState
                       ),
                       TextButton(
                         onPressed: () => widget.onNavigate?.call('attendance'),
-                        child: const Text('Daily attendance'),
+                        child: Text(tr('Daily attendance')),
                       ),
                       TextButton(
                         onPressed: () => widget.onNavigate?.call('grades'),
-                        child: const Text('Grade overview'),
+                        child: Text(tr('Grade overview')),
                       ),
                     ],
                   ),
@@ -142,7 +142,7 @@ class _WebAttendanceIntelligencePageState
                     tabs: [
                       Tab(text: 'At-risk (${atRisk.length})'),
                       Tab(text: 'Patterns (${patterned.length})'),
-                      Tab(text: 'Attendance vs grades'),
+                      Tab(text: tr('Attendance vs grades')),
                       Tab(text: 'Teacher insights (${insights.length})'),
                     ],
                   ),
@@ -208,10 +208,9 @@ class _WebAttendanceIntelligencePageState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Each row is one student: absence rate from the live register, '
+        Text(tr('Each row is one student: absence rate from the live register, '
           'average from the Phase B markbook, plus the weighted standing. '
-          'Nothing here writes a score.',
+          'Nothing here writes a score.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -220,8 +219,7 @@ class _WebAttendanceIntelligencePageState
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: WebErpTheme.cardDecoration(context),
-            child: const Text(
-              'Need both attendance sessions and subject marks to compare.',
+            child: Text(tr('Need both attendance sessions and subject marks to compare.'),
             ),
           )
         else
@@ -239,9 +237,8 @@ class _WebAttendanceIntelligencePageState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Class-level picture from the same attendance, markbook, participation, '
-          'and behaviour rows. Use this for academic check-ins, not HR or payroll.',
+        Text(tr('Class-level picture from the same attendance, markbook, participation, '
+          'and behaviour rows. Use this for academic check-ins, not HR or payroll.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -250,7 +247,7 @@ class _WebAttendanceIntelligencePageState
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: WebErpTheme.cardDecoration(context),
-            child: const Text('No class insights yet.'),
+            child: Text(tr('No class insights yet.')),
           )
         else
           for (final item in insights)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 
 class WebHelpFab extends StatelessWidget {
@@ -11,14 +12,14 @@ class WebHelpFab extends StatelessWidget {
     if (compact) {
       return FloatingActionButton(
         onPressed: () => _showHelp(context),
-        tooltip: 'Help',
+        tooltip: tr('Help'),
         child: const Icon(Icons.help_outline),
       );
     }
     return FloatingActionButton.extended(
       onPressed: () => _showHelp(context),
       icon: const Icon(Icons.help_outline),
-      label: const Text('Help'),
+      label: Text(tr('Help')),
     );
   }
 
@@ -26,28 +27,28 @@ class WebHelpFab extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('MaJo Web Admin — Quick Guide'),
-        content: const SingleChildScrollView(
+        title: Text(tr('MaJo Web Admin — Quick Guide')),
+        content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Keyboard shortcuts'),
+              Text(tr('Keyboard shortcuts')),
               SizedBox(height: 8),
-              Text('• Ctrl+K — Global search'),
-              Text('• Ctrl+/ — Global search'),
+              Text(tr('• Ctrl+K — Global search')),
+              Text(tr('• Ctrl+/ — Global search')),
               SizedBox(height: 16),
-              Text('Tips'),
+              Text(tr('Tips')),
               SizedBox(height: 8),
-              Text('• Pin pages with the star in breadcrumbs'),
-              Text('• Use Quick Add (+) for common tasks'),
-              Text('• Session auto-locks after 30 minutes idle'),
+              Text(tr('• Pin pages with the star in breadcrumbs')),
+              Text(tr('• Use Quick Add (+) for common tasks')),
+              Text(tr('• Session auto-locks after 30 minutes idle')),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),

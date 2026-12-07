@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/platform_audit_entry.dart';
 import 'package:mayabela/models/school_audit_entry.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -82,26 +83,25 @@ class _WebAuditLogPageState extends State<WebAuditLogPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Audit Log', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Audit Log'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 4),
-              Text(
-                'Who changed what — school operations with before/after, '
-                'plus platform-level events.',
+              Text(tr('Who changed what — school operations with before/after, '
+                'plus platform-level events.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
               const SizedBox(height: 12),
               SegmentedButton<int>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: 0,
-                    label: Text('School'),
+                    label: Text(tr('School')),
                     icon: Icon(Icons.school_outlined),
                   ),
                   ButtonSegment(
                     value: 1,
-                    label: Text('Platform'),
+                    label: Text(tr('Platform')),
                     icon: Icon(Icons.cloud_outlined),
                   ),
                 ],
@@ -117,9 +117,9 @@ class _WebAuditLogPageState extends State<WebAuditLogPage> {
                   SizedBox(
                     width: 280,
                     child: TextField(
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         prefixIcon: Icon(Icons.search),
-                        hintText: 'Search action, actor, entity…',
+                        hintText: tr('Search action, actor, entity…'),
                         isDense: true,
                       ),
                       onChanged: (v) => setState(() => _query = v),
@@ -128,20 +128,20 @@ class _WebAuditLogPageState extends State<WebAuditLogPage> {
                   if (_tab == 0)
                     DropdownButton<String>(
                       value: _entityType,
-                      items: const [
+                      items: [
                         DropdownMenuItem(
                           value: 'all',
-                          child: Text('All entities'),
+                          child: Text(tr('All entities')),
                         ),
-                        DropdownMenuItem(value: 'bus', child: Text('Buses')),
+                        DropdownMenuItem(value: 'bus', child: Text(tr('Buses'))),
                         DropdownMenuItem(
                           value: 'transfer',
-                          child: Text('Transfers'),
+                          child: Text(tr('Transfers')),
                         ),
-                        DropdownMenuItem(value: 'staff', child: Text('Staff')),
+                        DropdownMenuItem(value: 'staff', child: Text(tr('Staff'))),
                         DropdownMenuItem(
                           value: 'procurement',
-                          child: Text('Procurement'),
+                          child: Text(tr('Procurement')),
                         ),
                       ],
                       onChanged: (v) =>
@@ -164,7 +164,7 @@ class _WebAuditLogPageState extends State<WebAuditLogPage> {
 
   Widget _schoolList(List<SchoolAuditEntry> entries) {
     if (entries.isEmpty) {
-      return const Center(child: Text('No school audit entries yet.'));
+      return Center(child: Text(tr('No school audit entries yet.')));
     }
     return Container(
       decoration: WebErpTheme.cardDecoration(context),
@@ -202,7 +202,7 @@ class _WebAuditLogPageState extends State<WebAuditLogPage> {
 
   Widget _platformList(List<PlatformAuditEntry> entries) {
     if (entries.isEmpty) {
-      return const Center(child: Text('No platform audit entries yet.'));
+      return Center(child: Text(tr('No platform audit entries yet.')));
     }
     return Container(
       decoration: WebErpTheme.cardDecoration(context),
@@ -267,14 +267,14 @@ class _WebAuditLogPageState extends State<WebAuditLogPage> {
                   ].join('\n'),
                 ),
                 const SizedBox(height: 16),
-                Text('Before', style: Theme.of(ctx).textTheme.titleSmall),
+                Text(tr('Before'), style: Theme.of(ctx).textTheme.titleSmall),
                 const SizedBox(height: 4),
                 SelectableText(
                   pretty(e.before),
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
                 const SizedBox(height: 16),
-                Text('After', style: Theme.of(ctx).textTheme.titleSmall),
+                Text(tr('After'), style: Theme.of(ctx).textTheme.titleSmall),
                 const SizedBox(height: 4),
                 SelectableText(
                   pretty(e.after),
@@ -287,7 +287,7 @@ class _WebAuditLogPageState extends State<WebAuditLogPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),

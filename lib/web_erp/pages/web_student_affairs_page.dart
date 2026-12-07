@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/discipline_case.dart';
 import 'package:mayabela/models/leave_request.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -79,7 +80,7 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Student Affairs', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Student Affairs'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 4),
               Text(
                 _isClassroomTeacher
@@ -102,9 +103,9 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(text: 'Discipline Cases'),
-                  Tab(text: 'Leave Requests'),
+                tabs: [
+                  Tab(text: tr('Discipline Cases')),
+                  Tab(text: tr('Leave Requests')),
                 ],
               ),
             ],
@@ -346,29 +347,29 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
                     onPressed: () =>
                         _updateStatus(c, DisciplineCaseStatus.investigating),
                     icon: const Icon(Icons.search),
-                    label: const Text('Start Investigation'),
+                    label: Text(tr('Start Investigation')),
                   ),
                 OutlinedButton.icon(
                   onPressed: () => _showScheduleHearingDialog(context, c),
                   icon: const Icon(Icons.gavel_outlined),
-                  label: const Text('Schedule Hearing'),
+                  label: Text(tr('Schedule Hearing')),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => _showOutcomeDialog(context, c),
                   icon: const Icon(Icons.rule_outlined),
-                  label: const Text('Record Outcome'),
+                  label: Text(tr('Record Outcome')),
                 ),
                 if (_canManage)
                   OutlinedButton.icon(
                     onPressed: () => _showEscalateDialog(context, c),
                     icon: const Icon(Icons.trending_up),
-                    label: const Text('Escalate'),
+                    label: Text(tr('Escalate')),
                   ),
                 if (_canManage)
                   TextButton.icon(
                     onPressed: () => _dismissCase(c),
                     icon: const Icon(Icons.close),
-                    label: const Text('Dismiss'),
+                    label: Text(tr('Dismiss')),
                   ),
               ],
             ),
@@ -420,7 +421,7 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
       ..sort((a, b) => a.fullName.compareTo(b.fullName));
     if (students.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No active students found.')),
+        SnackBar(content: Text(tr('No active students found.'))),
       );
       return;
     }
@@ -448,7 +449,7 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
                 children: [
                   DropdownButtonFormField<String>(
                     initialValue: studentId,
-                    decoration: const InputDecoration(labelText: 'Student'),
+                    decoration: InputDecoration(labelText: tr('Student')),
                     items: [
                       for (final s in students)
                         DropdownMenuItem(
@@ -461,15 +462,15 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
                   const SizedBox(height: 10),
                   DropdownButtonFormField<DisciplineCaseKind>(
                     initialValue: kind,
-                    decoration: const InputDecoration(labelText: 'Report type'),
-                    items: const [
+                    decoration: InputDecoration(labelText: tr('Report type')),
+                    items: [
                       DropdownMenuItem(
                         value: DisciplineCaseKind.behaviour,
-                        child: Text('Behaviour report (homeroom)'),
+                        child: Text(tr('Behaviour report (homeroom)')),
                       ),
                       DropdownMenuItem(
                         value: DisciplineCaseKind.incident,
-                        child: Text('Incident report (subject/classroom)'),
+                        child: Text(tr('Incident report (subject/classroom)')),
                       ),
                     ],
                     onChanged: (v) => setDialogState(
@@ -484,16 +485,16 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
                   const SizedBox(height: 10),
                   TextField(
                     controller: titleCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Summary',
-                      hintText: 'e.g. Repeated class disruption',
+                    decoration: InputDecoration(
+                      labelText: tr('Summary'),
+                      hintText: tr('e.g. Repeated class disruption'),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: descCtrl,
                     maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Details'),
+                    decoration: InputDecoration(labelText: tr('Details')),
                   ),
                 ],
               ),
@@ -502,11 +503,11 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('File Report'),
+              child: Text(tr('File Report')),
             ),
           ],
         ),
@@ -544,7 +545,7 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Schedule Hearing'),
+          title: Text(tr('Schedule Hearing')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,7 +553,7 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
               Text('${c.studentName} — ${_dateLabel(date)}'),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Invite / notify parent'),
+                title: Text(tr('Invite / notify parent')),
                 value: inviteParent,
                 onChanged: (v) =>
                     setDialogState(() => inviteParent = v ?? true),
@@ -562,11 +563,11 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Schedule'),
+              child: Text(tr('Schedule')),
             ),
           ],
         ),
@@ -598,23 +599,23 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
               children: [
                 DropdownButtonFormField<DisciplineOutcome>(
                   initialValue: outcome,
-                  decoration: const InputDecoration(labelText: 'Decision'),
-                  items: const [
+                  decoration: InputDecoration(labelText: tr('Decision')),
+                  items: [
                     DropdownMenuItem(
                       value: DisciplineOutcome.warning,
-                      child: Text('Warning'),
+                      child: Text(tr('Warning')),
                     ),
                     DropdownMenuItem(
                       value: DisciplineOutcome.detention,
-                      child: Text('Detention'),
+                      child: Text(tr('Detention')),
                     ),
                     DropdownMenuItem(
                       value: DisciplineOutcome.suspension,
-                      child: Text('Suspension'),
+                      child: Text(tr('Suspension')),
                     ),
                     DropdownMenuItem(
                       value: DisciplineOutcome.restorative,
-                      child: Text('Restorative action'),
+                      child: Text(tr('Restorative action')),
                     ),
                   ],
                   onChanged: (v) => setDialogState(
@@ -625,8 +626,8 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
                 TextField(
                   controller: notesCtrl,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes shared with teacher & parent',
+                  decoration: InputDecoration(
+                    labelText: tr('Notes shared with teacher & parent'),
                   ),
                 ),
               ],
@@ -635,11 +636,11 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Resolve Case'),
+              child: Text(tr('Resolve Case')),
             ),
           ],
         ),
@@ -666,19 +667,19 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
     final target = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Escalate critical case to'),
+        title: Text(tr('Escalate critical case to')),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, 'section_director'),
-            child: const Text('Section Director'),
+            child: Text(tr('Section Director')),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, 'vice_president'),
-            child: const Text('Vice Principal'),
+            child: Text(tr('Vice Principal')),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, 'principal'),
-            child: const Text('Principal'),
+            child: Text(tr('Principal')),
           ),
         ],
       ),
@@ -796,12 +797,12 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
                 FilledButton.icon(
                   onPressed: () => _reviewLeave(context, r, approve: true),
                   icon: const Icon(Icons.check),
-                  label: const Text('Approve'),
+                  label: Text(tr('Approve')),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => _reviewLeave(context, r, approve: false),
                   icon: const Icon(Icons.close),
-                  label: const Text('Reject'),
+                  label: Text(tr('Reject')),
                 ),
               ],
             ),
@@ -825,14 +826,14 @@ class _WebStudentAffairsPageState extends State<WebStudentAffairsPage>
         ),
         content: TextField(
           controller: noteCtrl,
-          decoration: const InputDecoration(
-            labelText: 'Note to parent (optional)',
+          decoration: InputDecoration(
+            labelText: tr('Note to parent (optional)'),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),

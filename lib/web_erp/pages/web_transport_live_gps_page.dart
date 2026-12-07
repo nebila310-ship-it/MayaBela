@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/maps/free_map_links.dart';
 import 'package:mayabela/models/transport_passenger.dart';
 import 'package:mayabela/screens/transport_live_map_screen.dart';
@@ -50,7 +51,7 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the map link.')),
+        SnackBar(content: Text(tr('Could not open the map link.'))),
       );
     }
   }
@@ -106,15 +107,13 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Live bus GPS',
+                        Text(tr('Live bus GPS'),
                           style: WebErpTheme.sectionTitle(context),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          'A moving pin appears only while a driver is signed in '
+                        Text(tr('A moving pin appears only while a driver is signed in '
                           'on a phone with location on. The map uses free Esri and '
-                          'OpenStreetMap tiles — no Google or CARTO API key.',
+                          'OpenStreetMap tiles — no Google or CARTO API key.'),
                           style:
                               Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: Theme.of(context)
@@ -129,7 +128,7 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                     OutlinedButton.icon(
                       onPressed: () => widget.onNavigate!('add_driver'),
                       icon: const Icon(Icons.person_add_alt_1_outlined),
-                      label: const Text('Register driver'),
+                      label: Text(tr('Register driver')),
                     ),
                 ],
               ),
@@ -139,9 +138,8 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(32),
                   decoration: WebErpTheme.cardDecoration(context),
-                  child: const Text(
-                    'No buses yet. Register a driver in Human Resource → '
-                    'Transport, or add a bus first.',
+                  child: Text(tr('No buses yet. Register a driver in Human Resource → '
+                    'Transport, or add a bus first.'),
                   ),
                 )
               else ...[
@@ -170,7 +168,7 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                   padding: const EdgeInsets.all(20),
                   decoration: WebErpTheme.cardDecoration(context),
                   child: selected == null
-                      ? const Text('Select a bus.')
+                      ? Text(tr('Select a bus.'))
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -240,7 +238,7 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                                       ),
                                     ),
                                     icon: const Icon(Icons.public),
-                                    label: const Text('OpenStreetMap'),
+                                    label: Text(tr('OpenStreetMap')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () => _openExternalMap(
@@ -250,7 +248,7 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                                       ),
                                     ),
                                     icon: const Icon(Icons.map_outlined),
-                                    label: const Text('Google Maps'),
+                                    label: Text(tr('Google Maps')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () => _openExternalMap(
@@ -260,13 +258,13 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                                       ),
                                     ),
                                     icon: const Icon(Icons.phone_iphone),
-                                    label: const Text('Apple Maps'),
+                                    label: Text(tr('Apple Maps')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () =>
                                         _openInAppMap(selected.driverId),
                                     icon: const Icon(Icons.fullscreen),
-                                    label: const Text('Full map'),
+                                    label: Text(tr('Full map')),
                                   ),
                                 ],
                               ),
@@ -276,7 +274,7 @@ class _WebTransportLiveGpsPageState extends State<WebTransportLiveGpsPage> {
                                 onPressed: () =>
                                     _openInAppMap(selected.driverId),
                                 icon: const Icon(Icons.fullscreen),
-                                label: const Text('Open waiting map'),
+                                label: Text(tr('Open waiting map')),
                               ),
                             ],
                           ],

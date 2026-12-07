@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/screens/messages_screen.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/lms_classroom_service.dart';
@@ -28,9 +29,8 @@ class WebLmsHubPage extends StatelessWidget {
         content: SizedBox(
           width: 420,
           child: students.isEmpty
-              ? const Text(
-                  'No registry students in this class. The SIS profile is the '
-                  'same student record used by Students — this is not a second roster.',
+              ? Text(tr('No registry students in this class. The SIS profile is the '
+                  'same student record used by Students — this is not a second roster.'),
                 )
               : ListView(
                   shrinkWrap: true,
@@ -59,7 +59,7 @@ class WebLmsHubPage extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),
@@ -73,12 +73,11 @@ class WebLmsHubPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('Learning Management', style: WebErpTheme.sectionTitle(context)),
+        Text(tr('Learning Management'), style: WebErpTheme.sectionTitle(context)),
         const SizedBox(height: 6),
-        Text(
-          'Courses are class + subject spaces. Lesson notes, worksheets, and '
+        Text(tr('Courses are class + subject spaces. Lesson notes, worksheets, and '
           'exams stay in their existing desks — this hub shows them together '
-          'and replaces Telegram groups with class discussion.',
+          'and replaces Telegram groups with class discussion.'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -91,23 +90,23 @@ class WebLmsHubPage extends StatelessWidget {
             if (onNavigate != null) ...[
               FilledButton.tonal(
                 onPressed: () => onNavigate!('lesson_plans'),
-                child: const Text('Lesson plans'),
+                child: Text(tr('Lesson plans')),
               ),
               FilledButton.tonal(
                 onPressed: () => onNavigate!('homework'),
-                child: const Text('Homework'),
+                child: Text(tr('Homework')),
               ),
               FilledButton.tonal(
                 onPressed: () => onNavigate!('learning_materials'),
-                child: const Text('Materials'),
+                child: Text(tr('Materials')),
               ),
               FilledButton.tonal(
                 onPressed: () => onNavigate!('exam_bank'),
-                child: const Text('Exams'),
+                child: Text(tr('Exams')),
               ),
               FilledButton.tonal(
                 onPressed: () => onNavigate!('curriculum'),
-                child: const Text('Curriculum'),
+                child: Text(tr('Curriculum')),
               ),
             ],
           ],
@@ -118,9 +117,8 @@ class WebLmsHubPage extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: WebErpTheme.cardDecoration(context),
-            child: const Text(
-              'No class/subject courses yet. Publish a lesson plan, homework, '
-              'material, or exam paper to create one.',
+            child: Text(tr('No class/subject courses yet. Publish a lesson plan, homework, '
+              'material, or exam paper to create one.'),
             ),
           )
         else
@@ -181,13 +179,13 @@ class WebLmsHubPage extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.forum_outlined),
-                            label: const Text('Class discussion'),
+                            label: Text(tr('Class discussion')),
                           ),
                           TextButton.icon(
                             onPressed: () =>
                                 _openSisRoster(context, course.className),
                             icon: const Icon(Icons.badge_outlined),
-                            label: const Text('SIS roster'),
+                            label: Text(tr('SIS roster')),
                           ),
                         ],
                       ),

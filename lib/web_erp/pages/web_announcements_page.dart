@@ -93,7 +93,7 @@ class _WebAnnouncementsPageState extends State<WebAnnouncementsPage> {
             children: [
               Row(
                 children: [
-                  Text('Announcements', style: WebErpTheme.sectionTitle(context)),
+                  Text(tr('Announcements'), style: WebErpTheme.sectionTitle(context)),
                   const Spacer(),
                   FilledButton.icon(
                     onPressed: ModuleAccess.canManage('announcements')
@@ -105,8 +105,7 @@ class _WebAnnouncementsPageState extends State<WebAnnouncementsPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                'Create and publish announcements with text, attachments, and videos.',
+              Text(tr('Create and publish announcements with text, attachments, and videos.'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

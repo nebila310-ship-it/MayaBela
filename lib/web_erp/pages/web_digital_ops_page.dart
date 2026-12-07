@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/content/training_manuals.dart';
 import 'package:mayabela/models/digital_ops_models.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -56,15 +57,13 @@ class _WebDigitalOpsPageState extends State<WebDigitalOpsPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Digital operations',
+              Text(tr('Digital operations'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Administration Staff desk: devices, parent access help, '
+              Text(tr('Administration Staff desk: devices, parent access help, '
                 'go-live buttons, campus systems, and the Friday checklist. '
-                'This is not Full Access and does not change markbook or fees.',
+                'This is not Full Access and does not change markbook or fees.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -74,12 +73,12 @@ class _WebDigitalOpsPageState extends State<WebDigitalOpsPage>
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(text: '1 · People & devices'),
-                  Tab(text: '2 · Access help'),
-                  Tab(text: '3 · Go-live ops'),
-                  Tab(text: '4 · Campus systems'),
-                  Tab(text: '5 · Weekly ritual'),
+                tabs: [
+                  Tab(text: tr('1 · People & devices')),
+                  Tab(text: tr('2 · Access help')),
+                  Tab(text: tr('3 · Go-live ops')),
+                  Tab(text: tr('4 · Campus systems')),
+                  Tab(text: tr('5 · Weekly ritual')),
                 ],
               ),
             ],
@@ -133,11 +132,10 @@ class _DevicesTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Issue first passwords from HR / Admin. This register is yours: '
+        Text(tr('Issue first passwords from HR / Admin. This register is yours: '
           'whose laptop, whose phone, which driver phone, which lab PC. '
           'Tell staff: web is https://mayabela.pages.dev — hard-refresh '
-          'Ctrl+Shift+R. Keep the phone app closed until web is stable.',
+          'Ctrl+Shift+R. Keep the phone app closed until web is stable.'),
         ),
         const SizedBox(height: 12),
         if (canManage)
@@ -146,12 +144,12 @@ class _DevicesTab extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: () => _editDevice(context),
               icon: const Icon(Icons.add),
-              label: const Text('Add device'),
+              label: Text(tr('Add device')),
             ),
           ),
         const SizedBox(height: 12),
         if (devices.isEmpty)
-          const Text('No devices recorded yet.')
+          Text(tr('No devices recorded yet.'))
         else
           for (final row in devices)
             Card(
@@ -212,7 +210,7 @@ Future<void> _editDevice(
                     DropdownButtonFormField<IctDeviceKind>(
                       key: ValueKey(kind),
                       initialValue: kind,
-                      decoration: const InputDecoration(labelText: 'Kind'),
+                      decoration: InputDecoration(labelText: tr('Kind')),
                       items: [
                         for (final k in IctDeviceKind.values)
                           DropdownMenuItem(value: k, child: Text(k.label)),
@@ -224,28 +222,28 @@ Future<void> _editDevice(
                     ),
                     TextField(
                       controller: label,
-                      decoration: const InputDecoration(
-                        labelText: 'Label (e.g. Lab PC 3)',
+                      decoration: InputDecoration(
+                        labelText: tr('Label (e.g. Lab PC 3)'),
                       ),
                     ),
                     TextField(
                       controller: assigned,
-                      decoration: const InputDecoration(
-                        labelText: 'Assigned to',
+                      decoration: InputDecoration(
+                        labelText: tr('Assigned to'),
                       ),
                     ),
                     TextField(
                       controller: location,
-                      decoration: const InputDecoration(labelText: 'Location'),
+                      decoration: InputDecoration(labelText: tr('Location')),
                     ),
                     TextField(
                       controller: notes,
-                      decoration: const InputDecoration(labelText: 'Notes'),
+                      decoration: InputDecoration(labelText: tr('Notes')),
                     ),
                     if (kind == IctDeviceKind.driverPhone)
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('GPS permission on'),
+                        title: Text(tr('GPS permission on')),
                         value: gps,
                         onChanged: (v) => setLocal(() => gps = v),
                       ),
@@ -260,11 +258,11 @@ Future<void> _editDevice(
                     await DigitalOpsService.instance.removeDevice(existing.id);
                     if (ctx.mounted) Navigator.pop(ctx, true);
                   },
-                  child: const Text('Remove'),
+                  child: Text(tr('Remove')),
                 ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               FilledButton(
                 onPressed: () async {
@@ -280,7 +278,7 @@ Future<void> _editDevice(
                   );
                   if (ctx.mounted) Navigator.pop(ctx, true);
                 },
-                child: const Text('Save'),
+                child: Text(tr('Save')),
               ),
             ],
           );
@@ -294,7 +292,7 @@ Future<void> _editDevice(
   notes.dispose();
   if (saved == true && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Device register saved')),
+      SnackBar(content: Text(tr('Device register saved'))),
     );
   }
 }
@@ -327,9 +325,8 @@ class _AccessHelpTabState extends State<_AccessHelpTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'You help people get in. Registrar / VP still approve parent links. '
-          'Do not enter grades or fees from this desk.',
+        Text(tr('You help people get in. Registrar / VP still approve parent links. '
+          'Do not enter grades or fees from this desk.'),
         ),
         const SizedBox(height: 12),
         Card(
@@ -343,16 +340,15 @@ class _AccessHelpTabState extends State<_AccessHelpTab> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Help the parent: School ID, student ID (STU-####), date of '
+                Text(tr('Help the parent: School ID, student ID (STU-####), date of '
                   'birth. Then tell them to wait. Escalate the row to registrar '
-                  '— do not approve it here unless Admin gave you Parents.',
+                  '— do not approve it here unless Admin gave you Parents.'),
                 ),
                 if (ModuleAccess.canView('parents')) ...[
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: widget.onOpenParents,
-                    child: const Text('Open parent-link queue'),
+                    child: Text(tr('Open parent-link queue')),
                   ),
                 ],
                 if (pending.isNotEmpty) ...[
@@ -367,7 +363,7 @@ class _AccessHelpTabState extends State<_AccessHelpTab> {
                         '${row.studentId} · ${row.relationship.name}',
                       ),
                       trailing: IconButton(
-                        tooltip: 'Copy student id for registrar',
+                        tooltip: tr('Copy student id for registrar'),
                         icon: const Icon(Icons.copy),
                         onPressed: () async {
                           await Clipboard.setData(
@@ -393,9 +389,9 @@ class _AccessHelpTabState extends State<_AccessHelpTab> {
         const SizedBox(height: 16),
         TextField(
           controller: _lookup,
-          decoration: const InputDecoration(
-            labelText: 'Look up student ID',
-            hintText: 'STU-1001',
+          decoration: InputDecoration(
+            labelText: tr('Look up student ID'),
+            hintText: tr('STU-1001'),
           ),
           textCapitalization: TextCapitalization.characters,
           onSubmitted: (_) => _runLookup(),
@@ -405,7 +401,7 @@ class _AccessHelpTabState extends State<_AccessHelpTab> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             onPressed: _runLookup,
-            child: const Text('Check ID'),
+            child: Text(tr('Check ID')),
           ),
         ),
         if (_lookupResult != null) ...[
@@ -447,16 +443,15 @@ class _GoLiveOpsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Admin owns policy. You run the buttons: Friday snapshot, help a '
+        Text(tr('Admin owns policy. You run the buttons: Friday snapshot, help a '
           'colleague enroll authenticator, Excel import when registry sends a '
-          'sheet, train teachers from the manuals.',
+          'sheet, train teachers from the manuals.'),
         ),
         const SizedBox(height: 12),
         Card(
           child: ListTile(
             leading: const Icon(Icons.backup_outlined),
-            title: const Text('Last school snapshot'),
+            title: Text(tr('Last school snapshot')),
             subtitle: Text(
               last == null
                   ? 'None yet — open Go-live → Backups'
@@ -465,22 +460,22 @@ class _GoLiveOpsTab extends StatelessWidget {
             trailing: ModuleAccess.canView('go_live')
                 ? TextButton(
                     onPressed: onOpenGoLive,
-                    child: const Text('Open Go-live'),
+                    child: Text(tr('Open Go-live')),
                   )
                 : null,
           ),
         ),
         const SizedBox(height: 12),
-        Text('Training to give staff', style: Theme.of(context).textTheme.titleMedium),
+        Text(tr('Training to give staff'), style: Theme.of(context).textTheme.titleMedium),
         for (final article in articles)
           ListTile(
             title: Text(article.title),
             subtitle: Text(article.summary),
           ),
         if (!canManage)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text('Ask Admin to tick Digital operations manage for backups.'),
+            child: Text(tr('Ask Admin to tick Digital operations manage for backups.')),
           ),
       ],
     );
@@ -513,11 +508,10 @@ class _CampusTab extends StatelessWidget {
         return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Hardware and access stay with Administration Staff. Academics stay '
+        Text(tr('Hardware and access stay with Administration Staff. Academics stay '
           'with teachers. Tick GPS on the driver phone, keep lab PCs on this '
           'register, open CCTV when the school has cameras. CCTV footage stays '
-          'on the school NVR — it is not uploaded to the MayaBela cloud.',
+          'on the school NVR — it is not uploaded to the MayaBela cloud.'),
         ),
         const SizedBox(height: 12),
         Card(
@@ -525,7 +519,7 @@ class _CampusTab extends StatelessWidget {
             leading: const Icon(Icons.videocam_outlined),
             title: Text('CCTV sites · $wired wired / ${sites.length} listed'),
             trailing: ModuleAccess.canView('cctv')
-                ? TextButton(onPressed: onOpenCctv, child: const Text('Open CCTV'))
+                ? TextButton(onPressed: onOpenCctv, child: Text(tr('Open CCTV')))
                 : null,
           ),
         ),
@@ -533,9 +527,9 @@ class _CampusTab extends StatelessWidget {
           child: ListTile(
             leading: const Icon(Icons.gps_fixed),
             title: Text('Driver phones without a fresh GPS fix: $missingGps'),
-            subtitle: const Text('Ask the driver to allow location on the MayaBela app.'),
+            subtitle: Text(tr('Ask the driver to allow location on the MayaBela app.')),
             trailing: ModuleAccess.canView('transport_live_gps')
-                ? TextButton(onPressed: onOpenGps, child: const Text('Live map'))
+                ? TextButton(onPressed: onOpenGps, child: Text(tr('Live map')))
                 : null,
           ),
         ),
@@ -543,15 +537,14 @@ class _CampusTab extends StatelessWidget {
           child: ListTile(
             leading: const Icon(Icons.computer_outlined),
             title: Text('Lab PCs on the device register: $labPcs'),
-            subtitle: const Text('Add them under People & devices.'),
+            subtitle: Text(tr('Add them under People & devices.')),
           ),
         ),
         if (!canManage)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'Read-only: ask Administration Staff to update CCTV wiring '
-              'or the lab-PC register.',
+            child: Text(tr('Read-only: ask Administration Staff to update CCTV wiring '
+              'or the lab-PC register.'),
             ),
           ),
       ],
@@ -611,9 +604,8 @@ class _WeeklyTabState extends State<_WeeklyTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Ten minutes, you chair, Admin in the room. MaJo only joins if the '
-          'whole school cannot log in.',
+        Text(tr('Ten minutes, you chair, Admin in the room. MaJo only joins if the '
+          'whole school cannot log in.'),
         ),
         const SizedBox(height: 12),
         CheckboxListTile(
@@ -621,46 +613,46 @@ class _WeeklyTabState extends State<_WeeklyTab> {
           onChanged: widget.canManage
               ? (v) => setState(() => _logins = v ?? false)
               : null,
-          title: const Text('Login issues this week reviewed'),
+          title: Text(tr('Login issues this week reviewed')),
         ),
         CheckboxListTile(
           value: _parents,
           onChanged: widget.canManage
               ? (v) => setState(() => _parents = v ?? false)
               : null,
-          title: const Text('Parent-link pile checked (escalated, not approved)'),
+          title: Text(tr('Parent-link pile checked (escalated, not approved)')),
         ),
         CheckboxListTile(
           value: _backup,
           onChanged: widget.canManage
               ? (v) => setState(() => _backup = v ?? false)
               : null,
-          title: const Text('Last backup date confirmed'),
+          title: Text(tr('Last backup date confirmed')),
         ),
         CheckboxListTile(
           value: _refresh,
           onChanged: widget.canManage
               ? (v) => setState(() => _refresh = v ?? false)
               : null,
-          title: const Text('Hard-refresh (Ctrl+Shift+R) reminder given'),
+          title: Text(tr('Hard-refresh (Ctrl+Shift+R) reminder given')),
         ),
         CheckboxListTile(
           value: _devices,
           onChanged: widget.canManage
               ? (v) => setState(() => _devices = v ?? false)
               : null,
-          title: const Text('Device / driver-phone register checked'),
+          title: Text(tr('Device / driver-phone register checked')),
         ),
         TextField(
           controller: _chair,
           enabled: widget.canManage,
-          decoration: const InputDecoration(labelText: 'Chair (your name)'),
+          decoration: InputDecoration(labelText: tr('Chair (your name)')),
         ),
         TextField(
           controller: _notes,
           enabled: widget.canManage,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Notes for Admin'),
+          decoration: InputDecoration(labelText: tr('Notes for Admin')),
         ),
         const SizedBox(height: 12),
         if (widget.canManage)
@@ -677,16 +669,16 @@ class _WeeklyTabState extends State<_WeeklyTab> {
               );
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Weekly ritual saved')),
+                  SnackBar(content: Text(tr('Weekly ritual saved'))),
                 );
               }
             },
-            child: const Text('Save this week'),
+            child: Text(tr('Save this week')),
           ),
         const SizedBox(height: 16),
-        Text('Earlier weeks', style: Theme.of(context).textTheme.titleMedium),
+        Text(tr('Earlier weeks'), style: Theme.of(context).textTheme.titleMedium),
         if (history.isEmpty)
-          const Text('No rituals saved yet.')
+          Text(tr('No rituals saved yet.'))
         else
           for (final row in history.take(8))
             ListTile(

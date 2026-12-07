@@ -98,7 +98,7 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
             children: [
               if (widget.onOpenMenu != null) ...[
                 IconButton(
-                  tooltip: 'Menu',
+                  tooltip: tr('Menu'),
                   onPressed: widget.onOpenMenu,
                   icon: const Icon(Icons.menu),
                 ),
@@ -106,7 +106,7 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
               ],
               if (narrow && widget.onBack != null) ...[
                 IconButton(
-                  tooltip: 'Back',
+                  tooltip: tr('Back'),
                   onPressed: widget.onBack,
                   icon: const Icon(Icons.arrow_back),
                 ),
@@ -134,7 +134,7 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                     onTap: widget.onOpenSearch,
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: 'Search… (Ctrl+K)',
+                      hintText: tr('Search… (Ctrl+K)'),
                       prefixIcon: const Icon(Icons.search, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -158,18 +158,23 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                 const SizedBox(width: 8),
               ] else
                 IconButton(
-                  tooltip: 'Search',
+                  tooltip: tr('Search'),
                   onPressed: widget.onOpenSearch,
                   icon: const Icon(Icons.search),
                 ),
               if (!narrow)
                 PopupMenuButton<String>(
-                  tooltip: 'Language',
+                  tooltip: tr('Language'),
                   onSelected: (code) => AppLocale.instance.setLanguage(code),
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'en', child: Text('English')),
-                    PopupMenuItem(value: 'am', child: Text('አማርኛ')),
-                  ],
+                  itemBuilder: (context) {
+                    final s = AppLocale.instance.strings;
+                    return [
+                      PopupMenuItem(value: 'en', child: Text(s.english)),
+                      PopupMenuItem(value: 'am', child: Text(s.amharic)),
+                      PopupMenuItem(value: 'om', child: Text(s.oromo)),
+                      PopupMenuItem(value: 'ar', child: Text(s.arabic)),
+                    ];
+                  },
                   child: _iconBtn(Icons.translate, null),
                 ),
               _iconBtn(
@@ -192,11 +197,11 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                 _iconBtn(Icons.task_alt_outlined, null, () {}),
                 if (_quickAddItems.isNotEmpty)
                   PopupMenuButton<String>(
-                    tooltip: 'Quick add',
+                    tooltip: tr('Quick add'),
                     onSelected: widget.onNavigate,
                     itemBuilder: (context) => [
                       for (final item in _quickAddItems)
-                        PopupMenuItem(value: item.$1, child: Text(item.$2)),
+                        PopupMenuItem(value: item.$1, child: Text(tr(item.$2))),
                     ],
                     child: _iconBtn(Icons.add_circle_outline, null),
                   ),
@@ -221,11 +226,8 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                             ),
                     ),
                   ),
-                  const PopupMenuItem(
-                    value: 'settings',
-                    child: Text('Settings'),
-                  ),
-                  const PopupMenuItem(value: 'logout', child: Text('Logout')),
+                  PopupMenuItem(value: 'settings', child: Text(tr('Settings'))),
+                  PopupMenuItem(value: 'logout', child: Text(tr('Logout'))),
                 ],
                 child: CircleAvatar(
                   radius: narrow ? 14 : 16,
@@ -239,7 +241,7 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                   listenable: UserPreferencesService.instance,
                   builder: (context, _) {
                     return IconButton(
-                      tooltip: 'Toggle dark mode',
+                      tooltip: tr('Toggle dark mode'),
                       onPressed: () =>
                           UserPreferencesService.instance.setDarkMode(
                             !UserPreferencesService.instance.darkMode,
@@ -282,7 +284,7 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Online',
+                      tr('Online'),
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ],
@@ -308,7 +310,7 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
   String _campusLabel(String? schoolId) {
     final campuses = SchoolRegistryService.instance.campusesForSchool(schoolId);
     if (campuses.length == 1) return campuses.first;
-    return '${campuses.length} campuses';
+    return '${campuses.length} ${tr('campuses')}';
   }
 
   Widget _chip(BuildContext context, String label, IconData icon) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/transfer_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/class_structure_service.dart';
@@ -46,12 +47,11 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Transfers', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Transfers'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 4),
-              Text(
-                'Internal moves need academic approval. External '
+              Text(tr('Internal moves need academic approval. External '
                 'transfer-out or withdrawal needs the school owner. '
-                'Promotion rolls a whole class forward.',
+                'Promotion rolls a whole class forward.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -67,19 +67,19 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                       OutlinedButton.icon(
                         onPressed: () => _showCreateInternal(context),
                         icon: const Icon(Icons.swap_horiz),
-                        label: const Text('Internal Transfer'),
+                        label: Text(tr('Internal Transfer')),
                       ),
                       OutlinedButton.icon(
                         onPressed: () => _showCreateExternal(context),
                         icon: const Icon(Icons.logout),
-                        label: const Text('Transfer out / Withdrawal'),
+                        label: Text(tr('Transfer out / Withdrawal')),
                       ),
                     ],
                     if (TransferPermissions.canPromoteStudents)
                       FilledButton.icon(
                         onPressed: () => _showPromote(context),
                         icon: const Icon(Icons.stairs_outlined),
-                        label: const Text('Promote Class'),
+                        label: Text(tr('Promote Class')),
                       ),
                   ],
                 ),
@@ -109,8 +109,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   padding: const EdgeInsets.all(40),
                   decoration: WebErpTheme.cardDecoration(context),
                   child: Center(
-                    child: Text(
-                      'No transfer requests yet.',
+                    child: Text(tr('No transfer requests yet.'),
                       style: TextStyle(color: Colors.grey.shade600),
                     ),
                   ),
@@ -122,14 +121,14 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Date')),
-                        DataColumn(label: Text('Student')),
-                        DataColumn(label: Text('Type')),
-                        DataColumn(label: Text('Change')),
-                        DataColumn(label: Text('Requested By')),
-                        DataColumn(label: Text('Status')),
-                        DataColumn(label: Text('Actions')),
+                      columns: [
+                        DataColumn(label: Text(tr('Date'))),
+                        DataColumn(label: Text(tr('Student'))),
+                        DataColumn(label: Text(tr('Type'))),
+                        DataColumn(label: Text(tr('Change'))),
+                        DataColumn(label: Text(tr('Requested By'))),
+                        DataColumn(label: Text(tr('Status'))),
+                        DataColumn(label: Text(tr('Actions'))),
                       ],
                       rows: [for (final r in requests) _row(context, r)],
                     ),
@@ -165,7 +164,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Approve',
+                      tooltip: tr('Approve'),
                       icon: Icon(Icons.check_circle_outline,
                           color: Colors.green.shade700),
                       onPressed: () async {
@@ -178,7 +177,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                       },
                     ),
                     IconButton(
-                      tooltip: 'Reject',
+                      tooltip: tr('Reject'),
                       icon: Icon(Icons.cancel_outlined,
                           color: Colors.red.shade700),
                       onPressed: () async {
@@ -263,25 +262,25 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
     final reason = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Reject transfer'),
+        title: Text(tr('Reject transfer')),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 2,
-          decoration: const InputDecoration(
-            labelText: 'Reason',
+          decoration: InputDecoration(
+            labelText: tr('Reason'),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Reject'),
+            child: Text(tr('Reject')),
           ),
         ],
       ),
@@ -312,7 +311,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
               ? toSection
               : (sections.isNotEmpty ? sections.first : '');
           return AlertDialog(
-            title: const Text('Internal Transfer Request'),
+            title: Text(tr('Internal Transfer Request')),
             content: SizedBox(
               width: 420,
               child: Column(
@@ -321,8 +320,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   DropdownButtonFormField<AdminStudentRecord>(
                     initialValue: student,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Student',
+                    decoration: InputDecoration(
+                      labelText: tr('Student'),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -343,8 +342,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   DropdownButtonFormField<String>(
                     initialValue: grades.contains(toGrade) ? toGrade : null,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'To grade',
+                    decoration: InputDecoration(
+                      labelText: tr('To grade'),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -360,8 +359,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                     initialValue:
                         sections.contains(toSection) ? toSection : null,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'To section',
+                    decoration: InputDecoration(
+                      labelText: tr('To section'),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -376,8 +375,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   TextField(
                     controller: reasonController,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Reason (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr('Reason (optional)'),
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -387,11 +386,11 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Submit'),
+                child: Text(tr('Submit')),
               ),
             ],
           );
@@ -452,7 +451,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Transfer out / Withdrawal'),
+          title: Text(tr('Transfer out / Withdrawal')),
           content: SizedBox(
             width: 420,
             child: Column(
@@ -461,8 +460,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                 DropdownButtonFormField<AdminStudentRecord>(
                   initialValue: student,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Student',
+                  decoration: InputDecoration(
+                    labelText: tr('Student'),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -479,19 +478,19 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                 const SizedBox(height: 10),
                 DropdownButtonFormField<ExternalTransferOutcome>(
                   initialValue: outcome,
-                  decoration: const InputDecoration(
-                    labelText: 'Outcome',
+                  decoration: InputDecoration(
+                    labelText: tr('Outcome'),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: ExternalTransferOutcome.transferred,
-                      child: Text('Transferred to another school'),
+                      child: Text(tr('Transferred to another school')),
                     ),
                     DropdownMenuItem(
                       value: ExternalTransferOutcome.left,
-                      child: Text('Withdrawal (left the school)'),
+                      child: Text(tr('Withdrawal (left the school)')),
                     ),
                   ],
                   onChanged: (v) =>
@@ -501,15 +500,14 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                 TextField(
                   controller: reasonController,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason (required)',
+                  decoration: InputDecoration(
+                    labelText: tr('Reason (required)'),
                     border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'Requires school-owner approval. The student becomes inactive '
-                  'once approved.',
+                Text(tr('Requires school-owner approval. The student becomes inactive '
+                  'once approved.'),
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                 ),
               ],
@@ -518,11 +516,11 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Submit'),
+              child: Text(tr('Submit')),
             ),
           ],
         ),
@@ -594,7 +592,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
               .length;
 
           return AlertDialog(
-            title: const Text('Promote Class'),
+            title: Text(tr('Promote Class')),
             content: SizedBox(
               width: 440,
               child: Column(
@@ -606,8 +604,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           initialValue: fromGrade,
-                          decoration: const InputDecoration(
-                            labelText: 'From grade',
+                          decoration: InputDecoration(
+                            labelText: tr('From grade'),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -629,8 +627,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                           initialValue: fromSections.contains(fromSection)
                               ? fromSection
                               : null,
-                          decoration: const InputDecoration(
-                            labelText: 'Section',
+                          decoration: InputDecoration(
+                            labelText: tr('Section'),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -649,7 +647,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   const SizedBox(height: 12),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Mark as graduated (final year)'),
+                    title: Text(tr('Mark as graduated (final year)')),
                     value: graduate || next == null,
                     onChanged: next == null
                         ? null
@@ -665,8 +663,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             initialValue: toGrade,
-                            decoration: const InputDecoration(
-                              labelText: 'To grade',
+                            decoration: InputDecoration(
+                              labelText: tr('To grade'),
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -684,8 +682,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                             initialValue: toSections.contains(toSection)
                                 ? toSection
                                 : null,
-                            decoration: const InputDecoration(
-                              labelText: 'To section',
+                            decoration: InputDecoration(
+                              labelText: tr('To section'),
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -703,8 +701,8 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: yearController,
-                    decoration: const InputDecoration(
-                      labelText: 'New academic year (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr('New academic year (optional)'),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -715,7 +713,7 @@ class _WebTransfersPageState extends State<WebTransfersPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               FilledButton(
                 onPressed: count == 0

@@ -82,33 +82,34 @@ import 'package:mayabela/platform/login_chrome_brand.dart';
 import 'package:mayabela/widgets/launch_school_splash.dart';
 import 'package:mayabela/widgets/system_nav_safe_scope.dart';
 
-
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   CrashReporting.install();
-  await runZonedGuarded(() async {
-    StartupProfiler.start('main.total');
-    await StartupProfiler.track(
-      'main.loginPrefs',
-      LoginPrefsService.instance.load,
-    );
-    LoginChromeBrand.apply(
-      schoolId: LoginPrefsService.instance.lastSchoolId ?? '',
-    );
-    await StartupProfiler.track(
-      'main.supabaseInitialize',
-      () => SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true),
-    );
-    CriticalBootstrapGate.bind(_bootstrapCriticalForLogin);
-    await CloudOutboxService.instance.ensureLoaded();
-    CloudConnectivityLifecycleObserver.instance.attach();
-    unawaited(CloudConnectivitySync.start());
-    StartupProfiler.end('main.total');
-    runApp(const MayaSchoolApp());
-  }, (error, stack) {
-    unawaited(CrashReporting.report(error, stack, fatal: true));
-  });
+  await runZonedGuarded(
+    () async {
+      StartupProfiler.start('main.total');
+      await StartupProfiler.track(
+        'main.loginPrefs',
+        LoginPrefsService.instance.load,
+      );
+      LoginChromeBrand.apply(
+        schoolId: LoginPrefsService.instance.lastSchoolId ?? '',
+      );
+      await StartupProfiler.track(
+        'main.supabaseInitialize',
+        () => SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true),
+      );
+      CriticalBootstrapGate.bind(_bootstrapCriticalForLogin);
+      await CloudOutboxService.instance.ensureLoaded();
+      CloudConnectivityLifecycleObserver.instance.attach();
+      unawaited(CloudConnectivitySync.start());
+      StartupProfiler.end('main.total');
+      runApp(const MayaSchoolApp());
+    },
+    (error, stack) {
+      unawaited(CrashReporting.report(error, stack, fatal: true));
+    },
+  );
 }
 
 bool _backgroundBootstrapStarted = false;
@@ -170,34 +171,38 @@ Future<void> bootstrapBackgroundServices() async {
 
   StartupProfiler.start('bootstrap.background.total');
 
-  await StartupProfiler.track('bootstrap.background.heavyPersistence', () async {
-    await Future.wait([
-      StudentPersistenceService.instance.loadMedicalOverrides(),
-      AdmissionPersistenceService.instance.loadIntoService(),
-      ExamPersistenceService.instance.loadIntoService(),
-      LessonPlanPersistenceService.instance.loadIntoService(),
-      CurriculumPersistenceService.instance.loadIntoService(),
-      StudentSupportPersistenceService.instance.loadIntoService(),
-      DosaPersistenceService.instance.loadIntoService(),
-      QaMonitorPersistenceService.instance.loadIntoService(),
-      GolivePersistenceService.instance.loadIntoService(),
-      DigitalOpsPersistenceService.instance.loadIntoService(),
-      GradePersistenceService.instance.loadIntoSchoolDataService(),
-      GradeAuditPersistenceService.instance.loadIntoService(),
-      DailyActivityPersistenceService.instance.loadIntoSchoolDataService(),
-      HomeworkPersistenceService.instance.loadIntoSchoolDataService(),
-      LearningMaterialsPersistenceService.instance.loadIntoSchoolDataService(),
-      MaterialPurchaseService.instance.load(),
-      InventoryPersistenceService.instance.loadIntoService(),
-      FinancePersistenceService.instance.loadIntoService(),
-      MessagePersistenceService.instance.loadIntoSchoolDataService(),
-      SchoolContentPersistenceService.instance.loadIntoSchoolDataService(),
-      TimetablePersistenceService.instance.loadIntoTimetableService(),
-      PlatformOwnerService.instance.load(),
-      PlatformAuditLogService.instance.load(),
-      SchoolAuditLogService.instance.load(),
-    ]);
-  });
+  await StartupProfiler.track(
+    'bootstrap.background.heavyPersistence',
+    () async {
+      await Future.wait([
+        StudentPersistenceService.instance.loadMedicalOverrides(),
+        AdmissionPersistenceService.instance.loadIntoService(),
+        ExamPersistenceService.instance.loadIntoService(),
+        LessonPlanPersistenceService.instance.loadIntoService(),
+        CurriculumPersistenceService.instance.loadIntoService(),
+        StudentSupportPersistenceService.instance.loadIntoService(),
+        DosaPersistenceService.instance.loadIntoService(),
+        QaMonitorPersistenceService.instance.loadIntoService(),
+        GolivePersistenceService.instance.loadIntoService(),
+        DigitalOpsPersistenceService.instance.loadIntoService(),
+        GradePersistenceService.instance.loadIntoSchoolDataService(),
+        GradeAuditPersistenceService.instance.loadIntoService(),
+        DailyActivityPersistenceService.instance.loadIntoSchoolDataService(),
+        HomeworkPersistenceService.instance.loadIntoSchoolDataService(),
+        LearningMaterialsPersistenceService.instance
+            .loadIntoSchoolDataService(),
+        MaterialPurchaseService.instance.load(),
+        InventoryPersistenceService.instance.loadIntoService(),
+        FinancePersistenceService.instance.loadIntoService(),
+        MessagePersistenceService.instance.loadIntoSchoolDataService(),
+        SchoolContentPersistenceService.instance.loadIntoSchoolDataService(),
+        TimetablePersistenceService.instance.loadIntoTimetableService(),
+        PlatformOwnerService.instance.load(),
+        PlatformAuditLogService.instance.load(),
+        SchoolAuditLogService.instance.load(),
+      ]);
+    },
+  );
 
   AuthService.ensureRegistryLoginAccounts();
 
@@ -209,21 +214,25 @@ Future<void> bootstrapBackgroundServices() async {
 
   await StartupProfiler.track(
     'bootstrap.background.schoolDatabase',
-    () => SchoolDatabaseService.instance.initialize(
-      useFirestore: firebaseReady,
-    ),
+    () =>
+        SchoolDatabaseService.instance.initialize(useFirestore: firebaseReady),
   );
 
   if (firebaseReady && SchoolDatabaseService.instance.useFirestore) {
     try {
-      await SchoolDatabaseService.instance
-          .syncFromRegistries()
-          .timeout(const Duration(seconds: 3));
+      await SchoolDatabaseService.instance.syncFromRegistries().timeout(
+        const Duration(seconds: 3),
+      );
     } catch (_) {}
   }
 
   if (firebaseReady) {
-    unawaited(StartupProfiler.track('bootstrap.background.fcm', FcmService.instance.init));
+    unawaited(
+      StartupProfiler.track(
+        'bootstrap.background.fcm',
+        FcmService.instance.init,
+      ),
+    );
     unawaited(
       StartupProfiler.track(
         'bootstrap.background.firebaseStorage',
@@ -234,14 +243,18 @@ Future<void> bootstrapBackgroundServices() async {
 
   SchoolDataService.instance.syncEnrollmentFromRegistry();
 
-  unawaited(StartupProfiler.track(
-    'bootstrap.background.pushNotifications',
-    PushNotificationService.instance.init,
-  ));
-  unawaited(StartupProfiler.track(
-    'bootstrap.background.platformExpiryAlerts',
-    PlatformExpiryAlertService.instance.checkAndNotifyOwner,
-  ));
+  unawaited(
+    StartupProfiler.track(
+      'bootstrap.background.pushNotifications',
+      PushNotificationService.instance.init,
+    ),
+  );
+  unawaited(
+    StartupProfiler.track(
+      'bootstrap.background.platformExpiryAlerts',
+      PlatformExpiryAlertService.instance.checkAndNotifyOwner,
+    ),
+  );
 
   unawaited(_syncStudentsInBackground());
 
@@ -262,24 +275,14 @@ Future<void> _syncStudentsInBackground() async {
   SchoolDataService.instance.publishDueCalendarAnnouncements();
 }
 
-
-
 class MayaSchoolApp extends StatefulWidget {
-
   const MayaSchoolApp({super.key});
 
-
-
   @override
-
   State<MayaSchoolApp> createState() => _MayaSchoolAppState();
-
 }
 
-
-
 class _MayaSchoolAppState extends State<MayaSchoolApp> {
-
   @override
   void initState() {
     super.initState();
@@ -303,16 +306,10 @@ class _MayaSchoolAppState extends State<MayaSchoolApp> {
     return false;
   }
 
-
-
   void _rebuild() => setState(() {});
 
-
-
   @override
-
   Widget build(BuildContext context) {
-
     final prefs = UserPreferencesService.instance;
     final sessionName = SchoolRegistryService.instance
         .lookup(AuthService.activeSchoolId)
@@ -330,10 +327,7 @@ class _MayaSchoolAppState extends State<MayaSchoolApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('en'),
-        Locale('am'),
-      ],
+      supportedLocales: const [Locale('en'), Locale('am'), Locale('ar')],
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: prefs.darkMode ? ThemeMode.dark : ThemeMode.light,
@@ -356,9 +350,7 @@ class _MayaSchoolAppState extends State<MayaSchoolApp> {
       },
       home: const AppBootstrap(),
     );
-
   }
-
 }
 
 class AppBootstrap extends StatefulWidget {
@@ -372,9 +364,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
   late Widget _home = kIsWeb
       ? const LoginScreen()
       : LaunchSchoolSplash(
-          brand: (LoginPrefsService.instance.lastSchoolId ?? '')
-                  .trim()
-                  .isNotEmpty
+          brand:
+              (LoginPrefsService.instance.lastSchoolId ?? '').trim().isNotEmpty
               ? LoginPrefsService.instance.rememberedBrand
               : null,
         );
@@ -408,9 +399,9 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
       restored = await StartupProfiler.track(
         'bootstrap.sessionRestore',
-        () => SessionPrefsService.instance
-            .restoreActiveSession()
-            .timeout(Duration(seconds: kIsWeb ? 12 : 8)),
+        () => SessionPrefsService.instance.restoreActiveSession().timeout(
+          Duration(seconds: kIsWeb ? 12 : 8),
+        ),
       );
       if (restored) {
         AppLockService.instance.ensureSessionMonitoring();
@@ -442,4 +433,3 @@ class _AppBootstrapState extends State<AppBootstrap> {
   @override
   Widget build(BuildContext context) => _home;
 }
-

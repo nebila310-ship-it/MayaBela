@@ -195,6 +195,7 @@ class _WebErpAdminShellState extends State<WebErpAdminShell> {
         ConversationRealtimeSync.instance,
         AuthService.sessionListenable,
         InstitutionService.instance,
+        AppLocale.instance,
       ]),
       builder: (context, _) {
         final narrow = WebViewport.isNarrow(context);

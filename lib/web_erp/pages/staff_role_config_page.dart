@@ -180,8 +180,8 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
       if (err != 'cloud_failed' && err != 'cloud_session') return;
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Custom role added.'),
+        SnackBar(
+          content: Text(tr('Custom role added.')),
           backgroundColor: Colors.green,
         ),
       );
@@ -206,7 +206,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
             labelText: role.builtIn
                 ? 'New title for this position only'
                 : 'Title for this titled position',
-            hintText: 'e.g. Principal 1-8',
+            hintText: tr('e.g. Principal 1-8'),
             helperText: role.builtIn
                 ? 'Leaves the original ${staffRoleLabel(role, s)} for everyone else. Modules stay separate.'
                 : 'People on this titled position keep these modules.',
@@ -275,7 +275,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete custom role?'),
+        title: Text(tr('Delete custom role?')),
         content: Text('Remove "${role.labelEn}" from this school?'),
         actions: [
           TextButton(
@@ -297,9 +297,8 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
   @override
   Widget build(BuildContext context) {
     if (!AuthService.canConfigureRolePermissions) {
-      return const Center(
-        child: Text(
-          'Only the school owner can open Role Permissions, unless they have given this right to School Owner / Full Access or General Manager.',
+      return Center(
+        child: Text(tr('Only the school owner can open Role Permissions, unless they have given this right to School Owner / Full Access or General Manager.'),
         ),
       );
     }
@@ -347,10 +346,9 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text(
-              'Staff roles',
+            child: Text(tr('Staff roles'),
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
           ),
@@ -363,10 +361,9 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
           ),
           if (_isSchoolOwner) ...[
             const SizedBox(height: 8),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: Text(
-                'Who else may edit role permissions',
+              child: Text(tr('Who else may edit role permissions'),
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
             ),
@@ -385,8 +382,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                         staffRoleLabel(StaffRoles.lookup(key)!, s),
                         style: const TextStyle(fontSize: 13),
                       ),
-                      subtitle: const Text(
-                        "May edit other roles' permissions",
+                      subtitle: Text(tr("May edit other roles' permissions"),
                         style: TextStyle(fontSize: 11),
                       ),
                     ),
@@ -418,13 +414,13 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                tooltip: 'Rename role',
+                                tooltip: tr('Rename role'),
                                 icon: const Icon(Icons.edit_outlined, size: 18),
                                 onPressed: () => _renameRole(role),
                               ),
                               if (_isSchoolOwner && !role.builtIn)
                                 IconButton(
-                                  tooltip: 'Delete',
+                                  tooltip: tr('Delete'),
                                   icon: const Icon(
                                     Icons.delete_outline,
                                     size: 18,
@@ -445,9 +441,9 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                 children: [
                   TextField(
                     controller: _customLabel,
-                    decoration: const InputDecoration(
-                      labelText: 'Add custom role',
-                      hintText: 'e.g. Discipline Officer',
+                    decoration: InputDecoration(
+                      labelText: tr('Add custom role'),
+                      hintText: tr('e.g. Discipline Officer'),
                       isDense: true,
                     ),
                   ),
@@ -456,7 +452,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                     alignment: Alignment.centerRight,
                     child: FilledButton.tonal(
                       onPressed: _addCustom,
-                      child: const Text('Add role'),
+                      child: Text(tr('Add role')),
                     ),
                   ),
                 ],
@@ -470,7 +466,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
   Widget _buildModulesPane(StaffRole? selected, {required bool narrow}) {
     return Card(
       child: selected == null
-          ? const Center(child: Text('Select a role'))
+          ? Center(child: Text(tr('Select a role')))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -500,8 +496,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                 if (selected.ownerOnly)
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: narrow ? 12 : 20),
-                    child: const Text(
-                      'Full Access always includes every feature. Only the school owner can grant or revoke it.',
+                    child: Text(tr('Full Access always includes every feature. Only the school owner can grant or revoke it.'),
                     ),
                   )
                 else ...[
@@ -512,8 +507,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                       narrow ? 12 : 20,
                       8,
                     ),
-                    child: const Text(
-                      'None hides the desk. Read lets the role open it without changing records. Edit allows changes. A section shows Partial when its sub-modules mix those rights.',
+                    child: Text(tr('None hides the desk. Read lets the role open it without changing records. Edit allows changes. A section shows Partial when its sub-modules mix those rights.'),
                       style: TextStyle(fontSize: 12, height: 1.35),
                     ),
                   ),
@@ -552,7 +546,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                                   ModuleRight.none,
                                 );
                           }),
-                          child: const Text('Clear all'),
+                          child: Text(tr('Clear all')),
                         ),
                         TextButton(
                           onPressed: () => setState(() {
@@ -562,7 +556,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                                   ModuleRight.read,
                                 );
                           }),
-                          child: const Text('All read'),
+                          child: Text(tr('All read')),
                         ),
                         TextButton(
                           onPressed: () => setState(() {
@@ -572,7 +566,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                                   ModuleRight.edit,
                                 );
                           }),
-                          child: const Text('All edit'),
+                          child: Text(tr('All edit')),
                         ),
                       ],
                     ),
@@ -586,10 +580,10 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                     ),
                     child: TextField(
                       controller: _filter,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         isDense: true,
                         prefixIcon: Icon(Icons.search, size: 20),
-                        hintText: 'Filter modules and sub-modules',
+                        hintText: tr('Filter modules and sub-modules'),
                       ),
                     ),
                   ),
@@ -797,11 +791,11 @@ class _RightSelector extends StatelessWidget {
       spacing: 4,
       children: [
         if (partial)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(right: 4),
             child: Chip(
               visualDensity: VisualDensity.compact,
-              label: Text('Partial', style: TextStyle(fontSize: 11)),
+              label: Text(tr('Partial'), style: TextStyle(fontSize: 11)),
             ),
           ),
         _chip('None', ModuleRight.none, const Color(0xFF616161)),

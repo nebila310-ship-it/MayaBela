@@ -157,8 +157,7 @@ class _LessonPlanApprovalBody extends StatelessWidget {
             _planCard(context, plan, approvalStage: true),
         if (showHistory && done.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(
-            'Who reviewed and who approved',
+          Text(tr('Who reviewed and who approved'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
@@ -244,21 +243,21 @@ class _LessonPlanApprovalBody extends StatelessWidget {
         content: TextField(
           controller: notes,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Notes for the teacher',
+          decoration: InputDecoration(
+            labelText: tr('Notes for the teacher'),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(
               context,
               LessonPlanReviewDecision.changesRequested,
             ),
-            child: const Text('Request changes'),
+            child: Text(tr('Request changes')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(

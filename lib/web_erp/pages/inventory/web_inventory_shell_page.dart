@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/inventory_models.dart';
 import 'package:mayabela/models/procurement_models.dart';
 import 'package:mayabela/services/inventory_service.dart';
@@ -101,7 +102,7 @@ class _WebInventoryShellPageState extends State<WebInventoryShellPage> {
                         ? _section
                         : (_visibleNav.isEmpty ? null : _visibleNav.first.$1),
                     decoration: InputDecoration(
-                      labelText: 'Section',
+                      labelText: tr('Section'),
                       prefixIcon: Icon(
                         () {
                           for (final item in _visibleNav) {
@@ -166,8 +167,7 @@ class _WebInventoryShellPageState extends State<WebInventoryShellPage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: Text(
-                      'Inventory',
+                    child: Text(tr('Inventory'),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: WebErpTheme.primary,

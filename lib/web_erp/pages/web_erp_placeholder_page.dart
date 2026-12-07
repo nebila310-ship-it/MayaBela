@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 
 class WebErpPlaceholderPage extends StatelessWidget {
@@ -47,7 +48,7 @@ class WebErpPlaceholderPage extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () {},
                 icon: const Icon(Icons.notifications_active_outlined),
-                label: const Text('Notify me when available'),
+                label: Text(tr('Notify me when available')),
               ),
             ],
           ),
