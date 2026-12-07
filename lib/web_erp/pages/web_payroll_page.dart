@@ -543,7 +543,7 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
                             'TOTAL',
                             emphasize: true,
                             color: ClassroomPalette.teal,
-                            letterSpacing: 0.8,
+                            letterSpacing: AppLocale.tracking(0.8),
                           ),
                           _cell(
                             '${paid.length} staff',
@@ -968,11 +968,11 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              label.toUpperCase(),
+              AppLocale.instance.isRtl ? label : label.toUpperCase(),
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.85),
                 fontSize: 10.5,
-                letterSpacing: 0.8,
+                letterSpacing: AppLocale.tracking(0.8),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1107,7 +1107,9 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
           fontSize: header ? 10.5 : 12.5,
           height: 1.25,
           fontWeight: header || emphasize ? FontWeight.w800 : FontWeight.w500,
-          letterSpacing: letterSpacing ?? (header ? 0.2 : -0.15),
+          letterSpacing:
+              letterSpacing ??
+              (header ? AppLocale.tracking(0.2) : -0.15),
           color: color ?? (muted ? ClassroomPalette.muted : ClassroomPalette.ink),
           decoration: strike ? TextDecoration.lineThrough : null,
         ),

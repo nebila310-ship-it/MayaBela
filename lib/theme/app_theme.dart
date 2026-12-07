@@ -1,8 +1,67 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
+
 /// Shared light / dark themes for the whole app.
 class AppTheme {
   AppTheme._();
+
+  /// Connected naskh family bundled in [pubspec.yaml]. Used whenever the UI
+  /// is Arabic so HarfBuzz can join letters; Roboto/latin fallbacks render
+  /// isolated glyphs.
+  static const arabicFontFamily = 'NotoNaskhArabic';
+
+  /// Light or dark theme, with Arabic script applied when the locale is RTL.
+  static ThemeData localized({required bool dark}) {
+    final base = dark ? AppTheme.dark : AppTheme.light;
+    if (!AppLocale.instance.isRtl) return base;
+    return withArabicScript(base);
+  }
+
+  static ThemeData withArabicScript(ThemeData base) {
+    TextStyle? ar(TextStyle? style) {
+      if (style == null) return null;
+      return style.copyWith(
+        fontFamily: arabicFontFamily,
+        letterSpacing: 0,
+        fontFamilyFallback: const [arabicFontFamily],
+      );
+    }
+
+    TextTheme arabicize(TextTheme theme) {
+      return theme.copyWith(
+        displayLarge: ar(theme.displayLarge),
+        displayMedium: ar(theme.displayMedium),
+        displaySmall: ar(theme.displaySmall),
+        headlineLarge: ar(theme.headlineLarge),
+        headlineMedium: ar(theme.headlineMedium),
+        headlineSmall: ar(theme.headlineSmall),
+        titleLarge: ar(theme.titleLarge),
+        titleMedium: ar(theme.titleMedium),
+        titleSmall: ar(theme.titleSmall),
+        bodyLarge: ar(theme.bodyLarge),
+        bodyMedium: ar(theme.bodyMedium),
+        bodySmall: ar(theme.bodySmall),
+        labelLarge: ar(theme.labelLarge),
+        labelMedium: ar(theme.labelMedium),
+        labelSmall: ar(theme.labelSmall),
+      );
+    }
+
+    return base.copyWith(
+      textTheme: arabicize(base.textTheme),
+      primaryTextTheme: arabicize(base.primaryTextTheme),
+      appBarTheme: base.appBarTheme.copyWith(
+        titleTextStyle: ar(
+          base.appBarTheme.titleTextStyle ??
+              base.textTheme.titleLarge?.copyWith(
+                color: base.appBarTheme.foregroundColor,
+              ),
+        ),
+        toolbarTextStyle: ar(base.appBarTheme.toolbarTextStyle),
+      ),
+    );
+  }
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(

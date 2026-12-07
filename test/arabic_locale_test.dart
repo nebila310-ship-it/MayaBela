@@ -6,6 +6,7 @@ import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/l10n/arabic_catalog.dart';
 import 'package:mayabela/l10n/parent_guardian_terms.dart';
 import 'package:mayabela/models/enrollment.dart';
+import 'package:mayabela/theme/app_theme.dart';
 import 'package:mayabela/widgets/settings_ui.dart';
 
 void main() {
@@ -136,6 +137,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppLocale.instance.code, 'ar');
     expect(AppLocale.instance.isRtl, isTrue);
+  });
+
+  test('Arabic theme uses Noto Naskh Arabic with no tracking', () {
+    AppLocale.instance.setLanguage('ar');
+    expect(AppLocale.tracking(1.1), 0);
+    final theme = AppTheme.localized(dark: false);
+    expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.arabicFontFamily);
+    expect(theme.textTheme.bodyMedium?.letterSpacing, 0);
+    expect(theme.textTheme.titleSmall?.letterSpacing, 0);
+    expect(theme.textTheme.titleLarge?.fontFamily, AppTheme.arabicFontFamily);
+    AppLocale.instance.setLanguage('en');
+    expect(AppLocale.tracking(1.1), 1.1);
+    expect(
+      AppTheme.localized(dark: false).textTheme.bodyMedium?.fontFamily,
+      isNot(AppTheme.arabicFontFamily),
+    );
+  });
+
+  test('Arabic wording is connected MSA, not leftover English', () {
+    AppLocale.instance.setLanguage('ar');
+    final s = AppLocale.instance.strings;
+    expect(s.tr('Homeroom'), 'معلم الصف');
+    expect(s.tr('Homeroom Class'), 'صف المعلم المسؤول');
+    expect(s.tr('Full name'), 'الاسم الكامل');
+    expect(s.tr('Assignment title'), 'عنوان الواجب');
+    expect(s.tr('Homework desk'), 'مكتب الواجبات');
+    expect(s.tr('Homework details'), 'تفاصيل الواجب');
+    expect(
+      s.tr('Enter a valid email address'),
+      'أدخل عنوان بريد إلكتروني صالحاً',
+    );
+    expect(s.tr('Admin credentials saved'), isNot(contains('credentials')));
+    expect(s.tr('Homework posted'), isNot(contains('posted')));
+    expect(s.homeworkAssignmentTitle, 'عنوان الواجب');
+    expect(s.homeroomTeacherShort, 'معلم الصف');
+  });
+
+  test('parent/guardian Arabic uses connected أنك not isolated ك', () {
+    expect(ParentGuardianTerms.bodyFor('ar'), contains('أنك ولي الأمر'));
+    expect(ParentGuardianTerms.bodyFor('ar'), isNot(contains('•ك')));
+  });
+
+  testWidgets('Arabic text inherits Noto Naskh Arabic', (tester) async {
+    AppLocale.instance.setLanguage('ar');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.localized(dark: false),
+        locale: const Locale('ar'),
+        home: const Scaffold(body: Text('مرحباً')),
+      ),
+    );
+    final style = DefaultTextStyle.of(
+      tester.element(find.text('مرحباً')),
+    ).style;
+    expect(style.fontFamily, AppTheme.arabicFontFamily);
+    expect(style.letterSpacing, 0);
   });
 
   test('FAQ mentions Arabic as a language option', () {

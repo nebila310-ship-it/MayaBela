@@ -328,20 +328,28 @@ class _MayaSchoolAppState extends State<MayaSchoolApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en'), Locale('am'), Locale('ar')],
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.localized(dark: false),
+      darkTheme: AppTheme.localized(dark: true),
       themeMode: prefs.darkMode ? ThemeMode.dark : ThemeMode.light,
       builder: (context, child) {
         // Do NOT put sync/Maya overlays in a Stack here. On Flutter web,
         // builder-level Stack siblings of the navigator grey the whole page
         // when those chips are hovered. Overlays live in [AppFloatingChrome].
+        Widget wrapped = child ?? const SizedBox.shrink();
+        if (AppLocale.instance.isRtl) {
+          wrapped = DefaultTextStyle.merge(
+            style: const TextStyle(
+              fontFamily: AppTheme.arabicFontFamily,
+              letterSpacing: 0,
+            ),
+            child: wrapped,
+          );
+        }
         return Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) => CloudIdleSync.bumpActivity(),
           onPointerSignal: (_) => CloudIdleSync.bumpActivity(),
-          child: SystemNavSafeScope(
-            child: AppLockGate(child: child ?? const SizedBox.shrink()),
-          ),
+          child: SystemNavSafeScope(child: AppLockGate(child: wrapped)),
         );
       },
       routes: {
