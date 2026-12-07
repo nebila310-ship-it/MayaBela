@@ -7664,15 +7664,26 @@ class SchoolDataService {
     }
 
     final schoolId = AuthService.activeSchoolId?.trim();
+    final sid = (schoolId == null || schoolId.isEmpty) ? null : schoolId;
     for (final className in StudentRegistryService.instance.classNamesForSchool(
-      (schoolId == null || schoolId.isEmpty) ? null : schoolId,
+      sid,
     )) {
       add(className);
     }
-    if (names.isEmpty) {
-      for (final key in _classRosters.keys) {
-        add(key);
+    for (final className in SchoolRegistryService.instance.sectionsForSchool(
+      sid,
+    )) {
+      add(className);
+    }
+    for (final teacher in TeacherRegistryService.instance.visibleTeachers(
+      schoolId: sid,
+    )) {
+      for (final className in teacher.assignedClassNames) {
+        add(className);
       }
+    }
+    for (final key in _classRosters.keys) {
+      add(key);
     }
     names.sort();
     return names;

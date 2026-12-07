@@ -2798,17 +2798,18 @@ class CloudAppStore {
     }
 
     if (keptTeachers.isNotEmpty) {
-      TeacherRegistryService.instance.applyPersistedTeachers(
-        keptTeachers,
-        nextId: maxId,
-      );
+      final healedAssignments = TeacherRegistryService.instance
+          .applyPersistedTeachers(
+            keptTeachers,
+            nextId: maxId,
+          );
       final restored = TeacherRegistryService.instance
           .restoreMissingStaffRoles();
       final mayRepair =
           AuthService.currentUser?.roleKey == AuthService.roleAdmin ||
           AuthService.canAssignStaffRoles;
       await TeacherPersistenceService.instance.saveRegistryFromService(
-        pushCloud: restored && mayRepair,
+        pushCloud: (healedAssignments || restored) && mayRepair,
         notifyStaff: false,
       );
     }

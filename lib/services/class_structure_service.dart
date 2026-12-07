@@ -47,6 +47,17 @@ class ClassStructureService {
       final label = StudentRegistryService.sectionLabelForGrade(className, grade);
       if (label != null && label.isNotEmpty) sections.add(label);
     }
+    for (final teacher in TeacherRegistryService.instance.teachersForSchool(
+      schoolId ?? '',
+    )) {
+      for (final className in teacher.assignedClassNames) {
+        final label = StudentRegistryService.sectionLabelForGrade(
+          className,
+          grade,
+        );
+        if (label != null && label.isNotEmpty) sections.add(label);
+      }
+    }
     final list = sections.toList()..sort();
     return list;
   }
