@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/constants/school_subjects.dart';
 import 'package:mayabela/models/exam_models.dart';
 import 'package:mayabela/models/lesson_plan_models.dart';
@@ -117,7 +118,7 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
         return ListView(
           padding: EdgeInsets.all(narrow ? 12 : 20),
           children: [
-            Text('Lesson plans', style: WebErpTheme.sectionTitle(context)),
+            Text(tr('Lesson plans'), style: WebErpTheme.sectionTitle(context)),
             const SizedBox(height: 4),
             Text(
               _teacherScoped
@@ -163,22 +164,22 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
                   FilledButton.icon(
                     onPressed: () => _edit(),
                     icon: const Icon(Icons.add),
-                    label: const Text('New weekly plan'),
+                    label: Text(tr('New weekly plan')),
                   ),
                 SizedBox(
                   width: 200,
                   child: DropdownButtonFormField<String?>(
                     key: ValueKey('lp-class-$_className'),
                     initialValue: _className,
-                    decoration: const InputDecoration(
-                      labelText: 'Class',
+                    decoration: InputDecoration(
+                      labelText: tr('Class'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('All classes'),
+                        child: Text(tr('All classes')),
                       ),
                       for (final name in _classes)
                         DropdownMenuItem(value: name, child: Text(name)),
@@ -191,15 +192,15 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
                   child: DropdownButtonFormField<String?>(
                     key: ValueKey('lp-subject-$_subject'),
                     initialValue: _subject,
-                    decoration: const InputDecoration(
-                      labelText: 'Subject',
+                    decoration: InputDecoration(
+                      labelText: tr('Subject'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('All subjects'),
+                        child: Text(tr('All subjects')),
                       ),
                       for (final name in _subjects)
                         DropdownMenuItem(value: name, child: Text(name)),
@@ -209,11 +210,11 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
                 ),
                 TextButton(
                   onPressed: () => widget.onNavigate?.call('learning_materials'),
-                  child: const Text('Open materials'),
+                  child: Text(tr('Open materials')),
                 ),
                 TextButton(
                   onPressed: () => widget.onNavigate?.call('exam_bank'),
-                  child: const Text('Open exam bank'),
+                  child: Text(tr('Open exam bank')),
                 ),
               ],
             ),
@@ -223,10 +224,9 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: WebErpTheme.cardDecoration(context),
-                child: const Text(
-                  'No lesson plans yet. Download the weekly or year/term template, '
+                child: Text(tr('No lesson plans yet. Download the weekly or year/term template, '
                   'fill it, and upload — or write one week here. Submit so the '
-                  'reviewer can track progress.',
+                  'reviewer can track progress.'),
                 ),
               )
             else
@@ -283,20 +283,20 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
             TextButton(
               onPressed: () =>
                   _plans.setStatus(plan.id, LessonPlanStatus.published),
-              child: const Text('Publish'),
+              child: Text(tr('Publish')),
             )
           else
             TextButton(
               onPressed: () =>
                   _plans.setStatus(plan.id, LessonPlanStatus.draft),
-              child: const Text('Unpublish'),
+              child: Text(tr('Unpublish')),
             ),
         ],
         if (_canManage || _teacherScoped)
           FilledButton.tonalIcon(
             onPressed: () => _edit(plan),
             icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Edit'),
+            label: Text(tr('Edit')),
           ),
       ],
     );
@@ -359,7 +359,7 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Evaluate lesson plan'),
+        title: Text(tr('Evaluate lesson plan')),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -376,19 +376,18 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
               TextField(
                 controller: percent,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Achievement %',
+                decoration: InputDecoration(
+                  labelText: tr('Achievement %'),
                   hintText: '0–100',
-                  helperText:
-                      'How well this weekly plan met its learning aims.',
+                  helperText: tr('How well this weekly plan met its learning aims.'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: notes,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Evaluation notes (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Evaluation notes (optional)'),
                 ),
               ),
             ],
@@ -397,11 +396,11 @@ class _WebLessonPlansPageState extends State<WebLessonPlansPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -600,8 +599,8 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
     });
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Read the weekly plan from the file. Review, then save.'),
+      SnackBar(
+        content: Text(tr('Read the weekly plan from the file. Review, then save.')),
       ),
     );
   }
@@ -621,15 +620,15 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
     final title = _title.text.trim();
     if (title.isEmpty || _className.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Title and class are required.')),
+        SnackBar(content: Text(tr('Title and class are required.'))),
       );
       return;
     }
     final allowedSubjects = _subjectsFor(_className);
     if (allowedSubjects.isNotEmpty && !allowedSubjects.contains(_subject)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You can only save a plan for your assigned subjects.'),
+        SnackBar(
+          content: Text(tr('You can only save a plan for your assigned subjects.')),
         ),
       );
       return;
@@ -723,12 +722,11 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Prepare this week, or upload the filled MaJo Bridge template. '
+                child: Text(tr('Prepare this week, or upload the filled MaJo Bridge template. '
                   'The system reads the file into these boxes. Empty sections stay '
-                  'hidden when the class opens it.',
+                  'hidden when the class opens it.'),
                   style: TextStyle(height: 1.35, fontSize: 13),
                 ),
               ),
@@ -742,9 +740,9 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               const SizedBox(height: 12),
               TextField(
                 controller: _title,
-                decoration: const InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'Grade 4 Science — Plant parts',
+                decoration: InputDecoration(
+                  labelText: tr('Title'),
+                  hintText: tr('Grade 4 Science — Plant parts'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -752,7 +750,7 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
                 key: ValueKey('lp-edit-class-$_className'),
                 initialValue:
                     widget.classes.contains(_className) ? _className : null,
-                decoration: const InputDecoration(labelText: 'Class'),
+                decoration: InputDecoration(labelText: tr('Class')),
                 items: [
                   for (final name in widget.classes)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -773,7 +771,7 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
                 key: ValueKey('lp-edit-subject-$_className-$_subject'),
                 initialValue:
                     _subjectsFor(_className).contains(_subject) ? _subject : null,
-                decoration: const InputDecoration(labelText: 'Subject'),
+                decoration: InputDecoration(labelText: tr('Subject')),
                 items: [
                   for (final name in _subjectsFor(_className))
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -788,23 +786,23 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Week starting Monday'),
+                title: Text(tr('Week starting Monday')),
                 subtitle: Text(_WebLessonPlansPageState._weekLabel(_weekStart)),
                 trailing: TextButton(
                   onPressed: _pickWeek,
-                  child: const Text('Change'),
+                  child: Text(tr('Change')),
                 ),
               ),
               DropdownButtonFormField<String?>(
                 key: ValueKey('lp-unit-$_unitId'),
                 initialValue: _unitId,
-                decoration: const InputDecoration(
-                  labelText: 'Curriculum unit (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Curriculum unit (optional)'),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('Not linked'),
+                    child: Text(tr('Not linked')),
                   ),
                   for (final unit in CurriculumService.instance.unitsForSchool())
                     DropdownMenuItem(value: unit.id, child: Text(unit.title)),
@@ -814,25 +812,24 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               const SizedBox(height: 8),
               TextField(
                 controller: _period,
-                decoration: const InputDecoration(
-                  labelText: 'Period / block (optional)',
-                  hintText: 'Period 3–4',
+                decoration: InputDecoration(
+                  labelText: tr('Period / block (optional)'),
+                  hintText: tr('Period 3–4'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _duration,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Duration (minutes)',
+                decoration: InputDecoration(
+                  labelText: tr('Duration (minutes)'),
                   hintText: '40',
                 ),
               ),
               const SizedBox(height: 16),
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Learning intentions',
+                child: Text(tr('Learning intentions'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -840,41 +837,40 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               TextField(
                 controller: _objectives,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Learning objectives',
-                  hintText: 'By the end of this week, learners will be able to…',
+                decoration: InputDecoration(
+                  labelText: tr('Learning objectives'),
+                  hintText: tr('By the end of this week, learners will be able to…'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _successCriteria,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Success criteria',
-                  hintText: 'I can… / Learners can show…',
+                decoration: InputDecoration(
+                  labelText: tr('Success criteria'),
+                  hintText: tr('I can… / Learners can show…'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _vocabulary,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Key vocabulary',
+                decoration: InputDecoration(
+                  labelText: tr('Key vocabulary'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _priorKnowledge,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Prior knowledge / connection',
+                decoration: InputDecoration(
+                  labelText: tr('Prior knowledge / connection'),
                 ),
               ),
               const SizedBox(height: 16),
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Lesson sequence',
+                child: Text(tr('Lesson sequence'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -882,30 +878,29 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               TextField(
                 controller: _starter,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Starter / hook',
+                decoration: InputDecoration(
+                  labelText: tr('Starter / hook'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _activities,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Main teaching & learning',
-                  hintText: 'Modelling, guided practice, independent work…',
+                decoration: InputDecoration(
+                  labelText: tr('Main teaching & learning'),
+                  hintText: tr('Modelling, guided practice, independent work…'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _plenary,
                 maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Plenary'),
+                decoration: InputDecoration(labelText: tr('Plenary')),
               ),
               const SizedBox(height: 16),
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Support, assessment & home learning',
+                child: Text(tr('Support, assessment & home learning'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -913,53 +908,53 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               TextField(
                 controller: _differentiation,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Differentiation (support / core / challenge)',
+                decoration: InputDecoration(
+                  labelText: tr('Differentiation (support / core / challenge)'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _inclusion,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Inclusion / SEN notes',
+                decoration: InputDecoration(
+                  labelText: tr('Inclusion / SEN notes'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _assessment,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Assessment for learning',
+                decoration: InputDecoration(
+                  labelText: tr('Assessment for learning'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _homeLearning,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Home learning',
+                decoration: InputDecoration(
+                  labelText: tr('Home learning'),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _onlineUrl,
-                decoration: const InputDecoration(
-                  labelText: 'Live or recorded class link',
-                  hintText: 'https://…',
+                decoration: InputDecoration(
+                  labelText: tr('Live or recorded class link'),
+                  hintText: tr('https://…'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _onlineLabel,
-                decoration: const InputDecoration(
-                  labelText: 'Link label (optional)',
-                  hintText: 'Join Grade 4 Science',
+                decoration: InputDecoration(
+                  labelText: tr('Link label (optional)'),
+                  hintText: tr('Join Grade 4 Science'),
                 ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('This is a live class'),
+                title: Text(tr('This is a live class')),
                 value: _onlineLive,
                 onChanged: (v) => setState(() => _onlineLive = v),
               ),
@@ -971,17 +966,16 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Linked work (optional)',
+                child: Text(tr('Linked work (optional)'),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
               if (_homeworkOptions.isEmpty &&
                   _paperOptions.isEmpty &&
                   _materialOptions.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('No homework, materials, or papers for this class yet.'),
+                  child: Text(tr('No homework, materials, or papers for this class yet.')),
                 ),
               for (final h in _homeworkOptions)
                 CheckboxListTile(
@@ -995,7 +989,7 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
                     }
                   }),
                   title: Text(h.description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  subtitle: const Text('Homework'),
+                  subtitle: Text(tr('Homework')),
                 ),
               for (final p in _paperOptions)
                 CheckboxListTile(
@@ -1009,7 +1003,7 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
                     }
                   }),
                   title: Text(p.title),
-                  subtitle: const Text('Exam paper'),
+                  subtitle: Text(tr('Exam paper')),
                 ),
               for (final m in _materialOptions)
                 CheckboxListTile(
@@ -1023,7 +1017,7 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
                     }
                   }),
                   title: Text(m.bookName.isEmpty ? m.materialName : m.bookName),
-                  subtitle: const Text('Learning material'),
+                  subtitle: Text(tr('Learning material')),
                 ),
             ],
           ),
@@ -1032,9 +1026,9 @@ class _LessonPlanEditorDialogState extends State<LessonPlanEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('Save'))),
       ],
     );
   }

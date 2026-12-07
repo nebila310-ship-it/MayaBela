@@ -279,7 +279,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
                 child: OutlinedButton.icon(
                   onPressed: _openImport,
                   icon: const Icon(Icons.upload_file_outlined),
-                  label: const Text('Import Excel'),
+                  label: Text(tr('Import Excel')),
                 ),
               ),
             ],
@@ -293,7 +293,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
                   OutlinedButton.icon(
                     onPressed: _openImport,
                     icon: const Icon(Icons.upload_file_outlined),
-                    label: const Text('Import Excel'),
+                    label: Text(tr('Import Excel')),
                   ),
                   const SizedBox(width: 8),
                   FilledButton.icon(
@@ -327,7 +327,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _runSearch(),
                 decoration: InputDecoration(
-                  hintText: 'Search name, ID, or phone…',
+                  hintText: tr('Search name, ID, or phone…'),
                   prefixIcon: const Icon(Icons.search, size: 20),
                   isDense: true,
                   filled: true,
@@ -350,7 +350,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
             FilledButton.icon(
               onPressed: _runSearch,
               icon: const Icon(Icons.search),
-              label: const Text('Search'),
+              label: Text(tr('Search')),
             ),
             if (_query.isNotEmpty)
               TextButton(
@@ -358,16 +358,16 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
                   _search.clear();
                   _runSearch();
                 },
-                child: const Text('Clear'),
+                child: Text(tr('Clear')),
               ),
             if (multiCampus)
               DropdownButton<String?>(
                 value: _campusFilter,
-                hint: const Text('Campus'),
+                hint: Text(tr('Campus')),
                 items: [
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: null,
-                    child: Text('All campuses'),
+                    child: Text(tr('All campuses')),
                   ),
                   for (final c in campuses)
                     DropdownMenuItem(value: c, child: Text(c)),
@@ -381,7 +381,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
               OutlinedButton.icon(
                 onPressed: _openImport,
                 icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('Import Excel'),
+                label: Text(tr('Import Excel')),
               ),
               FilledButton.icon(
                 onPressed: _openAdd,
@@ -458,7 +458,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
             OutlinedButton.icon(
               onPressed: _openImport,
               icon: const Icon(Icons.upload_file_outlined),
-              label: const Text('Import Excel'),
+              label: Text(tr('Import Excel')),
             ),
           ],
         ],
@@ -557,10 +557,10 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
         headingTextStyle: headingStyle,
         dividerThickness: 0.6,
         columns: [
-          const DataColumn(label: Text('Person')),
-          if (multiCampus) const DataColumn(label: Text('Campus')),
+          DataColumn(label: Text(tr('Person'))),
+          if (multiCampus) DataColumn(label: Text(tr('Campus'))),
           DataColumn(label: Text(_isStaffDir ? 'Role' : 'Assignment')),
-          const DataColumn(label: Text('Status')),
+          DataColumn(label: Text(tr('Status'))),
           const DataColumn(label: Text('')),
         ],
         rows: [

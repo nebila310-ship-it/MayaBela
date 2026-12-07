@@ -324,8 +324,7 @@ class WebAdminOverviewPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                "Today's summary — attendance, fees, transport, and pending approvals.",
+              Text(tr("Today's summary — attendance, fees, transport, and pending approvals."),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.92),
                   height: 1.35,
@@ -368,7 +367,7 @@ class WebAdminOverviewPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Quick Actions', style: WebErpTheme.sectionTitle(context)),
+          Text(tr('Quick Actions'), style: WebErpTheme.sectionTitle(context)),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -396,7 +395,7 @@ class WebAdminOverviewPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Today's Summary", style: WebErpTheme.sectionTitle(context)),
+            Text(tr("Today's Summary"), style: WebErpTheme.sectionTitle(context)),
             const SizedBox(height: 12),
             _summaryRow(
               context,
@@ -484,7 +483,7 @@ class WebAdminOverviewPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Recent Activities', style: WebErpTheme.sectionTitle(context)),
+          Text(tr('Recent Activities'), style: WebErpTheme.sectionTitle(context)),
           const SizedBox(height: 12),
           _linkedTile(
             icon: Icons.person_add,
@@ -519,14 +518,13 @@ class WebAdminOverviewPage extends StatelessWidget {
           children: [
             InkWell(
               onTap: _go('calendar'),
-              child: Text(
-                'Upcoming Events',
+              child: Text(tr('Upcoming Events'),
                 style: WebErpTheme.sectionTitle(context),
               ),
             ),
             const SizedBox(height: 12),
             if (events.isEmpty)
-              const Text('No upcoming events')
+              Text(tr('No upcoming events'))
             else
               for (final e in events)
                 _linkedTile(

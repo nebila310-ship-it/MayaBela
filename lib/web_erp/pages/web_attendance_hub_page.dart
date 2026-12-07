@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/screens/admin_attendance_screens.dart';
 import 'package:mayabela/screens/attendance_screen.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -42,7 +43,7 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
     final classes = _classes;
     if (classes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No classes on file to export.')),
+        SnackBar(content: Text(tr('No classes on file to export.'))),
       );
       return;
     }
@@ -52,13 +53,13 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Export attendance CSV'),
+          title: Text(tr('Export attendance CSV')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 initialValue: className,
-                decoration: const InputDecoration(labelText: 'Class'),
+                decoration: InputDecoration(labelText: tr('Class')),
                 items: [
                   for (final name in classes)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -85,11 +86,11 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Export'),
+              child: Text(tr('Export')),
             ),
           ],
         ),
@@ -153,7 +154,7 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
   Widget build(BuildContext context) {
     final narrow = WebViewport.isNarrow(context);
     if (!_canView) {
-      return const Center(child: Text('You do not have access to attendance.'));
+      return Center(child: Text(tr('You do not have access to attendance.')));
     }
     return SizedBox.expand(
       child: Column(
@@ -172,20 +173,19 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Attendance',
+                    child: Text(tr('Attendance'),
                       style: WebErpTheme.sectionTitle(context),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Export class CSV',
+                    tooltip: tr('Export class CSV'),
                     visualDensity: VisualDensity.compact,
                     onPressed: _exportCsv,
                     icon: const Icon(Icons.download_outlined),
                   ),
                   if (_canManage)
                     IconButton(
-                      tooltip: 'Import class CSV',
+                      tooltip: tr('Import class CSV'),
                       visualDensity: VisualDensity.compact,
                       onPressed: _importCsv,
                       icon: const Icon(Icons.upload_file_outlined),
@@ -193,10 +193,9 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                'Teachers mark the same daily register used on mobile. '
+              Text(tr('Teachers mark the same daily register used on mobile. '
                 'Reports and absence patterns stay on this store — this is not '
-                'a second attendance ledger.',
+                'a second attendance ledger.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -207,7 +206,7 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: () => widget.onNavigate!('at_risk'),
-                    child: const Text('Absence patterns & at-risk'),
+                    child: Text(tr('Absence patterns & at-risk')),
                   ),
                 ),
               ],
@@ -215,9 +214,9 @@ class _WebAttendanceHubPageState extends State<WebAttendanceHubPage>
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(text: 'Take attendance'),
-                  Tab(text: 'Daily reports'),
+                tabs: [
+                  Tab(text: tr('Take attendance')),
+                  Tab(text: tr('Daily reports')),
                 ],
               ),
             ],

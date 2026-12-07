@@ -137,7 +137,7 @@ class _WebReportsPageState extends State<WebReportsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Reports & Analytics', style: WebErpTheme.sectionTitle(context)),
+          Text(tr('Reports & Analytics'), style: WebErpTheme.sectionTitle(context)),
           const SizedBox(height: 8),
           Text(
             isOwner

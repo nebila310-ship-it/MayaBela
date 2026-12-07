@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/platform_mail_cloud_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 
@@ -66,7 +67,7 @@ class MailPreflightCardState extends State<MailPreflightCard> {
                   ? Colors.teal
                   : Colors.orange,
         ),
-        title: const Text('Password-reset email configured'),
+        title: Text(tr('Password-reset email configured')),
         subtitle: Text(_detail),
       );
     }
@@ -85,8 +86,7 @@ class MailPreflightCardState extends State<MailPreflightCard> {
         children: [
           Icon(Icons.mark_email_read_outlined, color: color),
           const SizedBox(height: 12),
-          Text(
-            'Password-reset email',
+          Text(tr('Password-reset email'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 4),

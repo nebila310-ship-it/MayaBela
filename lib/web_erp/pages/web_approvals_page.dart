@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/leave_request.dart';
 import 'package:mayabela/screens/grade_approval_queue_screen.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -67,15 +68,13 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
           padding: EdgeInsets.all(narrow ? 12 : 20),
           children: [
             if (!widget.embedded) ...[
-            Text(
-              'Approvals & workflow',
+            Text(tr('Approvals & workflow'),
               style: WebErpTheme.sectionTitle(context),
             ),
             const SizedBox(height: 4),
             ],
-            Text(
-              'Follow the arrows on a workflow to see who prepares, who reviews, '
-              'who approves, and when parents can see it.',
+            Text(tr('Follow the arrows on a workflow to see who prepares, who reviews, '
+              'who approves, and when parents can see it.'),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -374,14 +373,12 @@ class _WebApprovalsPageState extends State<WebApprovalsPage> {
           children: [
             const GradeWorkflowSettingsCard(compact: true),
             const SizedBox(height: 16),
-            Text(
-              'Who reviewed and who approved',
+            Text(tr('Who reviewed and who approved'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),
-            Text(
-              'Each mark shows the teacher who submitted it and the office that '
-              'last reviewed it. Pending rows still need the next approver.',
+            Text(tr('Each mark shows the teacher who submitted it and the office that '
+              'last reviewed it. Pending rows still need the next approver.'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),

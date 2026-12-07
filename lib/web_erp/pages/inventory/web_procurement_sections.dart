@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/procurement_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/inventory_service.dart';
@@ -59,25 +60,25 @@ Future<String?> _askRejectionReason(BuildContext context) async {
   final reason = await showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Reject request'),
+      title: Text(tr('Reject request')),
       content: TextField(
         controller: controller,
         autofocus: true,
         maxLines: 2,
-        decoration: const InputDecoration(
-          labelText: 'Reason for rejection',
+        decoration: InputDecoration(
+          labelText: tr('Reason for rejection'),
           border: OutlineInputBorder(),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
           onPressed: () => Navigator.pop(context, controller.text.trim()),
-          child: const Text('Reject'),
+          child: Text(tr('Reject')),
         ),
       ],
     ),
@@ -113,11 +114,10 @@ class _SelfApprovalToggleState extends State<_SelfApprovalToggle> {
         children: [
           Icon(Icons.gavel_outlined, size: 18, color: Colors.blueGrey.shade600),
           const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Allow self-approval — requesters may approve their own '
+          Expanded(
+            child: Text(tr('Allow self-approval — requesters may approve their own '
               'purchase and issue requests. Off keeps approvals with a '
-              'second person (recommended).',
+              'second person (recommended).'),
               style: TextStyle(fontSize: 12.5),
             ),
           ),
@@ -189,7 +189,7 @@ class _WebPurchaseRequestsSectionState
                     FilledButton.icon(
                       onPressed: () => _showCreateDialog(context),
                       icon: const Icon(Icons.add_shopping_cart_outlined),
-                      label: const Text('New Request'),
+                      label: Text(tr('New Request')),
                     ),
                 ],
               ),
@@ -210,14 +210,14 @@ class _WebPurchaseRequestsSectionState
                 inventoryDataCard(
                   context,
                   child: DataTable(
-                    columns: const [
-                      DataColumn(label: Text('Date')),
-                      DataColumn(label: Text('Items')),
-                      DataColumn(label: Text('Reason')),
-                      DataColumn(label: Text('Requested By')),
-                      DataColumn(label: Text('Est. Total')),
-                      DataColumn(label: Text('Status')),
-                      DataColumn(label: Text('Actions')),
+                    columns: [
+                      DataColumn(label: Text(tr('Date'))),
+                      DataColumn(label: Text(tr('Items'))),
+                      DataColumn(label: Text(tr('Reason'))),
+                      DataColumn(label: Text(tr('Requested By'))),
+                      DataColumn(label: Text(tr('Est. Total'))),
+                      DataColumn(label: Text(tr('Status'))),
+                      DataColumn(label: Text(tr('Actions'))),
                     ],
                     rows: [for (final r in requests) _row(context, r)],
                   ),
@@ -284,7 +284,7 @@ class _WebPurchaseRequestsSectionState
             if (r.status == ApprovalStatus.pending &&
                 ProcurementPermissions.canApprovePurchaseRequests) ...[
               IconButton(
-                tooltip: 'Approve',
+                tooltip: tr('Approve'),
                 icon: Icon(Icons.check_circle_outline,
                     color: Colors.green.shade700),
                 onPressed: () async {
@@ -296,7 +296,7 @@ class _WebPurchaseRequestsSectionState
                 },
               ),
               IconButton(
-                tooltip: 'Reject',
+                tooltip: tr('Reject'),
                 icon: Icon(Icons.cancel_outlined, color: Colors.red.shade700),
                 onPressed: () async {
                   final reason = await _askRejectionReason(context);
@@ -313,7 +313,7 @@ class _WebPurchaseRequestsSectionState
                 ProcurementPermissions.canReceivePurchases)
               FilledButton.tonalIcon(
                 icon: const Icon(Icons.move_to_inbox_outlined, size: 18),
-                label: const Text('Receive'),
+                label: Text(tr('Receive')),
                 onPressed: () => _showReceiveDialog(context, r),
               ),
           ],
@@ -359,7 +359,7 @@ class _WebPurchaseRequestsSectionState
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('New Purchase Request'),
+          title: Text(tr('New Purchase Request')),
           content: SizedBox(
             width: 560,
             child: SingleChildScrollView(
@@ -376,8 +376,8 @@ class _WebPurchaseRequestsSectionState
                             flex: 3,
                             child: TextField(
                               controller: lines[i].$1,
-                              decoration: const InputDecoration(
-                                labelText: 'Item name',
+                              decoration: InputDecoration(
+                                labelText: tr('Item name'),
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -388,8 +388,8 @@ class _WebPurchaseRequestsSectionState
                             child: TextField(
                               controller: lines[i].$2,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Qty',
+                              decoration: InputDecoration(
+                                labelText: tr('Qty'),
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -399,8 +399,8 @@ class _WebPurchaseRequestsSectionState
                           Expanded(
                             child: TextField(
                               controller: lines[i].$3,
-                              decoration: const InputDecoration(
-                                labelText: 'Unit',
+                              decoration: InputDecoration(
+                                labelText: tr('Unit'),
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -412,8 +412,8 @@ class _WebPurchaseRequestsSectionState
                             child: TextField(
                               controller: lines[i].$4,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Est. price (ETB)',
+                              decoration: InputDecoration(
+                                labelText: tr('Est. price (ETB)'),
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -431,22 +431,22 @@ class _WebPurchaseRequestsSectionState
                   TextButton.icon(
                     onPressed: () => setDialogState(addLine),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add line'),
+                    label: Text(tr('Add line')),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: reasonController,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Reason / justification',
+                    decoration: InputDecoration(
+                      labelText: tr('Reason / justification'),
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: departmentController,
-                    decoration: const InputDecoration(
-                      labelText: 'Department (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr('Department (optional)'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -458,11 +458,11 @@ class _WebPurchaseRequestsSectionState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Submit Request'),
+              child: Text(tr('Submit Request')),
             ),
           ],
         ),
@@ -498,7 +498,7 @@ class _WebPurchaseRequestsSectionState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Receive Goods'),
+        title: Text(tr('Receive Goods')),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -510,16 +510,15 @@ class _WebPurchaseRequestsSectionState
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'All lines will be stocked into the inventory. Items not in '
-                'the catalog yet are added automatically.',
+              Text(tr('All lines will be stocked into the inventory. Items not in '
+                'the catalog yet are added automatically.'),
                 style: TextStyle(fontSize: 12.5),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: supplierController,
-                decoration: const InputDecoration(
-                  labelText: 'Supplier',
+                decoration: InputDecoration(
+                  labelText: tr('Supplier'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -527,8 +526,8 @@ class _WebPurchaseRequestsSectionState
               const SizedBox(height: 10),
               TextField(
                 controller: invoiceController,
-                decoration: const InputDecoration(
-                  labelText: 'Invoice number (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Invoice number (optional)'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -539,14 +538,14 @@ class _WebPurchaseRequestsSectionState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Colors.green.shade700,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm Receipt'),
+            child: Text(tr('Confirm Receipt')),
           ),
         ],
       ),
@@ -610,7 +609,7 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
                     FilledButton.icon(
                       onPressed: () => _showCreateDialog(context),
                       icon: const Icon(Icons.outbox_outlined),
-                      label: const Text('New Request'),
+                      label: Text(tr('New Request')),
                     ),
                 ],
               ),
@@ -630,14 +629,14 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
                 inventoryDataCard(
                   context,
                   child: DataTable(
-                    columns: const [
-                      DataColumn(label: Text('Date')),
-                      DataColumn(label: Text('Item')),
-                      DataColumn(label: Text('Qty')),
-                      DataColumn(label: Text('Purpose')),
-                      DataColumn(label: Text('Requested By')),
-                      DataColumn(label: Text('Status')),
-                      DataColumn(label: Text('Actions')),
+                    columns: [
+                      DataColumn(label: Text(tr('Date'))),
+                      DataColumn(label: Text(tr('Item'))),
+                      DataColumn(label: Text(tr('Qty'))),
+                      DataColumn(label: Text(tr('Purpose'))),
+                      DataColumn(label: Text(tr('Requested By'))),
+                      DataColumn(label: Text(tr('Status'))),
+                      DataColumn(label: Text(tr('Actions'))),
                     ],
                     rows: [for (final r in requests) _row(context, r)],
                   ),
@@ -715,7 +714,7 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
             if (r.status == ApprovalStatus.pending &&
                 ProcurementPermissions.canApproveIssueRequests) ...[
               IconButton(
-                tooltip: 'Approve',
+                tooltip: tr('Approve'),
                 icon: Icon(Icons.check_circle_outline,
                     color: Colors.green.shade700),
                 onPressed: () async {
@@ -727,7 +726,7 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
                 },
               ),
               IconButton(
-                tooltip: 'Reject',
+                tooltip: tr('Reject'),
                 icon: Icon(Icons.cancel_outlined, color: Colors.red.shade700),
                 onPressed: () async {
                   final reason = await _askRejectionReason(context);
@@ -744,7 +743,7 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
                 ProcurementPermissions.canIssueStock)
               FilledButton.tonalIcon(
                 icon: const Icon(Icons.output_outlined, size: 18),
-                label: const Text('Issue'),
+                label: Text(tr('Issue')),
                 onPressed: () async {
                   final error = await ProcurementService.instance
                       .fulfillIssueRequest(r.id);
@@ -767,8 +766,8 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
     final items = InventoryService.instance.filteredItems();
     if (items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Add inventory items before requesting an issue.'),
+        SnackBar(
+          content: Text(tr('Add inventory items before requesting an issue.')),
         ),
       );
       return;
@@ -782,7 +781,7 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
     final submitted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New Issue Request'),
+        title: Text(tr('New Issue Request')),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -791,8 +790,8 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
               DropdownButtonFormField<String>(
                 initialValue: selectedItemId,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Item',
+                decoration: InputDecoration(
+                  labelText: tr('Item'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -812,8 +811,8 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
               TextField(
                 controller: qtyController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Quantity',
+                decoration: InputDecoration(
+                  labelText: tr('Quantity'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -822,16 +821,16 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
               TextField(
                 controller: purposeController,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Purpose',
+                decoration: InputDecoration(
+                  labelText: tr('Purpose'),
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: departmentController,
-                decoration: const InputDecoration(
-                  labelText: 'Department (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Department (optional)'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -842,11 +841,11 @@ class _WebIssueRequestsSectionState extends State<WebIssueRequestsSection> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Submit Request'),
+            child: Text(tr('Submit Request')),
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/grade_workflow.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
@@ -69,8 +70,8 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
     await SchoolRegistryService.instance.updateSchool(school);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Grade approval settings saved.'),
+      SnackBar(
+        content: Text(tr('Grade approval settings saved.')),
         backgroundColor: Colors.green,
       ),
     );
@@ -128,17 +129,15 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Grade approval workflow',
+            Text(tr('Grade approval workflow'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: widget.compact ? 14 : 16,
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              'Follow the arrows. Teachers enter marks, each ticked office '
-              'approves in order, then parents see the grade.',
+            Text(tr('Follow the arrows. Teachers enter marks, each ticked office '
+              'approves in order, then parents see the grade.'),
               style: TextStyle(
                 fontSize: 12,
                 height: 1.35,
@@ -147,7 +146,7 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Require approval before publishing'),
+              title: Text(tr('Require approval before publishing')),
               value: _requireApproval,
               onChanged: _canEdit
                   ? (value) => setState(() => _requireApproval = value)
@@ -178,7 +177,7 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Notify approvers on submission'),
+              title: Text(tr('Notify approvers on submission')),
               value: _notifyApprovers,
               onChanged: _canEdit
                   ? (value) => setState(() => _notifyApprovers = value)
@@ -186,7 +185,7 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Notify teacher on approve/reject'),
+              title: Text(tr('Notify teacher on approve/reject')),
               value: _notifyTeacher,
               onChanged: _canEdit
                   ? (value) => setState(() => _notifyTeacher = value)
@@ -194,7 +193,7 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Notify parents when grades are published'),
+              title: Text(tr('Notify parents when grades are published')),
               value: _notifyParents,
               onChanged: _canEdit
                   ? (value) => setState(() => _notifyParents = value)
@@ -206,7 +205,7 @@ class _GradeWorkflowSettingsCardState extends State<GradeWorkflowSettingsCard> {
                 child: FilledButton.icon(
                   onPressed: _save,
                   icon: const Icon(Icons.save_outlined, size: 18),
-                  label: const Text('Save workflow'),
+                  label: Text(tr('Save workflow')),
                 ),
               ),
           ],

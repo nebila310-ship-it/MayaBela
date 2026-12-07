@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/campus_room_service.dart';
 import 'package:mayabela/services/cctv/cctv_catalog_service.dart';
@@ -69,8 +70,8 @@ class _WebCampusManagementPageState extends State<WebCampusManagementPage> {
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Campus name',
+          decoration: InputDecoration(
+            labelText: tr('Campus name'),
             border: OutlineInputBorder(),
           ),
           onSubmitted: (v) => Navigator.pop(context, v.trim()),
@@ -78,11 +79,11 @@ class _WebCampusManagementPageState extends State<WebCampusManagementPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, ctrl.text.trim()),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -129,19 +130,19 @@ class _WebCampusManagementPageState extends State<WebCampusManagementPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete campus'),
+        title: Text(tr('Delete campus')),
         content: Text('Remove "$name" from this school?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Colors.red.shade700,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -186,21 +187,20 @@ class _WebCampusManagementPageState extends State<WebCampusManagementPage> {
         children: [
           Row(
             children: [
-              Text('Campus Management',
+              Text(tr('Campus Management'),
                   style: WebErpTheme.sectionTitle(context)),
               const Spacer(),
               FilledButton.icon(
                 onPressed: canManage ? _addCampus : null,
                 icon: const Icon(Icons.add_location_alt_outlined),
-                label: const Text('Add Campus'),
+                label: Text(tr('Add Campus')),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            'This is the only campus list. Rooms and CCTV sites belong here. '
+          Text(tr('This is the only campus list. Rooms and CCTV sites belong here. '
             'Renaming a campus updates students, teachers, rooms, and cameras. '
-            'A campus can only be deleted when it is empty.',
+            'A campus can only be deleted when it is empty.'),
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
           ),
           const SizedBox(height: 16),
@@ -248,7 +248,7 @@ class _WebCampusManagementPageState extends State<WebCampusManagementPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            tooltip: 'Rename',
+                            tooltip: tr('Rename'),
                             icon: const Icon(Icons.edit_outlined),
                             onPressed:
                                 canManage ? () => _renameCampus(campus) : null,
@@ -277,7 +277,7 @@ class _WebCampusManagementPageState extends State<WebCampusManagementPage> {
                             title: Text(room.roomName),
                             trailing: canManage
                                 ? IconButton(
-                                    tooltip: 'Remove room',
+                                    tooltip: tr('Remove room'),
                                     icon: const Icon(Icons.close),
                                     onPressed: () async {
                                       await CampusRoomService.instance
@@ -304,7 +304,7 @@ class _WebCampusManagementPageState extends State<WebCampusManagementPage> {
                             child: TextButton.icon(
                               onPressed: () => _addRoom(campus),
                               icon: const Icon(Icons.add),
-                              label: const Text('Add room'),
+                              label: Text(tr('Add room')),
                             ),
                           ),
                       ],

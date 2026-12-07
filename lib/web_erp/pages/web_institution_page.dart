@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/institution_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/institution_service.dart';
@@ -100,15 +101,13 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Institutional Management',
+              Text(tr('Institutional Management'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Identity, governance, improvement, and estate of the institution. '
+              Text(tr('Identity, governance, improvement, and estate of the institution. '
                 'Academic year, campus assignment, teaching QA, finance, and '
-                'inventory stay on their own desks.',
+                'inventory stay on their own desks.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -118,12 +117,12 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
                 controller: _groups,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(text: 'Overview'),
-                  Tab(text: 'Identity'),
-                  Tab(text: 'Governance'),
-                  Tab(text: 'Improvement'),
-                  Tab(text: 'Estate'),
+                tabs: [
+                  Tab(text: tr('Overview')),
+                  Tab(text: tr('Identity')),
+                  Tab(text: tr('Governance')),
+                  Tab(text: tr('Improvement')),
+                  Tab(text: tr('Estate')),
                 ],
               ),
             ],
@@ -404,8 +403,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       empty: 'No standing committees yet.',
       onAdd: () => _editCommittee(),
       children: [
-        Text(
-          'Terms of reference and membership. Teaching QA panels stay on the QA desk.',
+        Text(tr('Terms of reference and membership. Teaching QA panels stay on the QA desk.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -441,17 +439,16 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         onTap: () => _editSite(campuses: campuses),
       ),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 8),
-          child: Text(
-            'Departments & divisions',
+          child: Text(tr('Departments & divisions'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
         if (rec.orgUnits.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 12),
-            child: Text('No organizational units yet.'),
+            child: Text(tr('No organizational units yet.')),
           ),
         for (final unit in rec.orgUnits)
           _tile(
@@ -465,10 +462,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
               await _svc.deleteOrgUnit(unit.id, schoolId: _schoolId);
             }),
           ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(0, 12, 0, 8),
-          child: Text(
-            'Campus framework',
+          child: Text(tr('Campus framework'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
@@ -480,7 +476,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         const SizedBox(height: 8),
         if (rec.sites.isEmpty)
-          const Text('No institutional campus sites recorded.'),
+          Text(tr('No institutional campus sites recorded.')),
         for (final site in rec.sites)
           _tile(
             title: site.campusName,
@@ -504,10 +500,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       onAdd: () => _editPolicy(),
       extraAction: _Action(label: 'Add circular', onTap: () => _editCircular()),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 8),
-          child: Text(
-            'Policy library',
+          child: Text(tr('Policy library'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
@@ -527,19 +522,17 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
               await _svc.deletePolicy(policy.id, schoolId: _schoolId);
             }),
           ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(0, 12, 0, 8),
-          child: Text(
-            'Official circulars',
+          child: Text(tr('Official circulars'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
-        Text(
-          'Numbered institutional instruments. Parent newsletters stay in Announcements.',
+        Text(tr('Numbered institutional instruments. Parent newsletters stay in Announcements.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
-        if (rec.circulars.isEmpty) const Text('No circulars yet.'),
+        if (rec.circulars.isEmpty) Text(tr('No circulars yet.')),
         for (final circular in rec.circulars)
           _tile(
             title: '${circular.number}  ${circular.title}',
@@ -626,9 +619,8 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         onTap: () => _editResolution(),
       ),
       children: [
-        Text(
-          'Invite staff, set the venue or join link, and attach papers. '
-          'Decisions still live as resolutions.',
+        Text(tr('Invite staff, set the venue or join link, and attach papers. '
+          'Decisions still live as resolutions.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -664,9 +656,8 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       empty: 'No institutional risks recorded.',
       onAdd: () => _editRisk(),
       children: [
-        Text(
-          'Governance, licence, and reputation risks. Student discipline, health, '
-          'and store inventory stay on their own desks.',
+        Text(tr('Governance, licence, and reputation risks. Student discipline, health, '
+          'and store inventory stay on their own desks.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -699,9 +690,8 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       empty: 'No partners or affiliations yet.',
       onAdd: () => _editPartner(),
       children: [
-        Text(
-          'Ministries, accreditors, sister schools, and MOUs. Vendors and payroll '
-          'suppliers stay in Finance / Inventory.',
+        Text(tr('Ministries, accreditors, sister schools, and MOUs. Vendors and payroll '
+          'suppliers stay in Finance / Inventory.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -729,8 +719,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       onAdd: () => _editSef(),
       extraAction: _Action(label: 'Add CAPA', onTap: () => _editCapa()),
       children: [
-        Text(
-          'Institutional SEF judgments. Teaching observations stay on QA Findings.',
+        Text(tr('Institutional SEF judgments. Teaching observations stay on QA Findings.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -756,9 +745,8 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       empty: 'No corrective / preventive actions yet.',
       onAdd: () => _editCapa(),
       children: [
-        Text(
-          'Institutional improvement actions from SEF, risks, or licences. '
-          'Teaching QA action plans stay on the QA desk.',
+        Text(tr('Institutional improvement actions from SEF, risks, or licences. '
+          'Teaching QA action plans stay on the QA desk.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -791,9 +779,8 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       empty: 'No institutional KPIs yet.',
       onAdd: () => _editKpi(),
       children: [
-        Text(
-          'Strategy scorecard for the institution. Markbook and exam results stay '
-          'on academic desks.',
+        Text(tr('Strategy scorecard for the institution. Markbook and exam results stay '
+          'on academic desks.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -826,8 +813,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       empty: 'No capital assets or property recorded.',
       onAdd: () => _editProperty(),
       children: [
-        Text(
-          'Land, buildings, and facilities. Furniture and store stock stay in Inventory.',
+        Text(tr('Land, buildings, and facilities. Furniture and store stock stay in Inventory.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -854,8 +840,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       empty: 'No archive or retention records yet.',
       onAdd: () => _editArchive(),
       children: [
-        Text(
-          'Retention for institutional records. Student files stay in SIS.',
+        Text(tr('Retention for institutional records. Student files stay in SIS.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -917,7 +902,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
               FilledButton.icon(
                 onPressed: onAdd,
                 icon: const Icon(Icons.add),
-                label: const Text('Add'),
+                label: Text(tr('Add')),
               ),
               if (extraAction != null)
                 OutlinedButton(
@@ -963,12 +948,12 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           ),
           if (_canManage) ...[
             IconButton(
-              tooltip: 'Edit',
+              tooltip: tr('Edit'),
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined),
             ),
             IconButton(
-              tooltip: 'Remove',
+              tooltip: tr('Remove'),
               onPressed: onDelete,
               icon: const Icon(Icons.delete_outline),
             ),
@@ -991,7 +976,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         DropdownButtonFormField<LeadershipSeatType>(
           initialValue: type,
-          decoration: const InputDecoration(labelText: 'Seat'),
+          decoration: InputDecoration(labelText: tr('Seat')),
           items: [
             for (final v in LeadershipSeatType.values)
               DropdownMenuItem(
@@ -1004,32 +989,32 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: name,
-          decoration: const InputDecoration(labelText: 'Person name'),
+          decoration: InputDecoration(labelText: tr('Person name')),
         ),
         TextField(
           controller: title,
-          decoration: const InputDecoration(labelText: 'Title (optional)'),
+          decoration: InputDecoration(labelText: tr('Title (optional)')),
         ),
         TextField(
           controller: start,
-          decoration: const InputDecoration(
-            labelText: 'Term start (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Term start (YYYY-MM-DD)'),
           ),
         ),
         TextField(
           controller: end,
-          decoration: const InputDecoration(labelText: 'Term end (YYYY-MM-DD)'),
+          decoration: InputDecoration(labelText: tr('Term end (YYYY-MM-DD)')),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Acting / cover'),
+          title: Text(tr('Acting / cover')),
           value: acting,
           onChanged: (v) => setDialogState(() => acting = v),
         ),
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes'),
+          decoration: InputDecoration(labelText: tr('Notes')),
         ),
       ],
     );
@@ -1061,7 +1046,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         DropdownButtonFormField<OrgUnitKind>(
           initialValue: kind,
-          decoration: const InputDecoration(labelText: 'Kind'),
+          decoration: InputDecoration(labelText: tr('Kind')),
           items: [
             for (final v in OrgUnitKind.values)
               DropdownMenuItem(value: v, child: Text(OrgUnit.kindLabel(v))),
@@ -1071,16 +1056,16 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: name,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: tr('Name')),
         ),
         TextField(
           controller: head,
-          decoration: const InputDecoration(labelText: 'Head of unit'),
+          decoration: InputDecoration(labelText: tr('Head of unit')),
         ),
         TextField(
           controller: mandate,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Mandate'),
+          decoration: InputDecoration(labelText: tr('Mandate')),
         ),
       ],
     );
@@ -1116,7 +1101,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         DropdownButtonFormField<String>(
           initialValue: campuses.contains(campus) ? campus : campuses.first,
-          decoration: const InputDecoration(labelText: 'Campus'),
+          decoration: InputDecoration(labelText: tr('Campus')),
           items: [
             for (final name in campuses)
               DropdownMenuItem(value: name, child: Text(name)),
@@ -1125,7 +1110,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         DropdownButtonFormField<InstitutionSiteStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in InstitutionSiteStatus.values)
               DropdownMenuItem(value: v, child: Text(v.name)),
@@ -1135,13 +1120,13 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Headquarters'),
+          title: Text(tr('Headquarters')),
           value: hq,
           onChanged: (v) => setDialogState(() => hq = v),
         ),
         TextField(
           controller: notes,
-          decoration: const InputDecoration(labelText: 'Notes'),
+          decoration: InputDecoration(labelText: tr('Notes')),
         ),
       ],
     );
@@ -1177,22 +1162,22 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: number,
-          decoration: const InputDecoration(
-            labelText: 'Policy number',
-            hintText: 'POL-2026-001',
+          decoration: InputDecoration(
+            labelText: tr('Policy number'),
+            hintText: tr('POL-2026-001'),
           ),
         ),
         TextField(
           controller: title,
-          decoration: const InputDecoration(labelText: 'Title'),
+          decoration: InputDecoration(labelText: tr('Title')),
         ),
         TextField(
           controller: owner,
-          decoration: const InputDecoration(labelText: 'Owner'),
+          decoration: InputDecoration(labelText: tr('Owner')),
         ),
         DropdownButtonFormField<PolicyStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in PolicyStatus.values)
               DropdownMenuItem(
@@ -1205,14 +1190,14 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: review,
-          decoration: const InputDecoration(
-            labelText: 'Review date (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Review date (YYYY-MM-DD)'),
           ),
         ),
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes'),
+          decoration: InputDecoration(labelText: tr('Notes')),
         ),
         CourseAttachmentPicker(
           paths: attachmentPaths,
@@ -1220,10 +1205,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           sectionTitle: 'Policy files',
           onChanged: (next) => setDialogState(() => attachmentPaths = next),
         ),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
-          child: Text(
-            'Attach one or more files. Tap Add attachment again to add more.',
+          child: Text(tr('Attach one or more files. Tap Add attachment again to add more.'),
           ),
         ),
       ],
@@ -1260,24 +1244,24 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: number,
-          decoration: const InputDecoration(
-            labelText: 'Circular number',
-            hintText: 'CIR-2026-014',
+          decoration: InputDecoration(
+            labelText: tr('Circular number'),
+            hintText: tr('CIR-2026-014'),
           ),
         ),
         TextField(
           controller: title,
-          decoration: const InputDecoration(labelText: 'Title'),
+          decoration: InputDecoration(labelText: tr('Title')),
         ),
         TextField(
           controller: issued,
-          decoration: const InputDecoration(
-            labelText: 'Issued on (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Issued on (YYYY-MM-DD)'),
           ),
         ),
         DropdownButtonFormField<CircularAudience>(
           initialValue: audience,
-          decoration: const InputDecoration(labelText: 'Intended for'),
+          decoration: InputDecoration(labelText: tr('Intended for')),
           items: [
             for (final v in CircularAudience.values)
               DropdownMenuItem(
@@ -1294,7 +1278,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: body,
           maxLines: 4,
-          decoration: const InputDecoration(labelText: 'Body'),
+          decoration: InputDecoration(labelText: tr('Body')),
         ),
         CourseAttachmentPicker(
           paths: attachmentPaths,
@@ -1302,10 +1286,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           sectionTitle: 'Circular files',
           onChanged: (next) => setDialogState(() => attachmentPaths = next),
         ),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
-          child: Text(
-            'Attach one or more files. Tap Add attachment again to add more.',
+          child: Text(tr('Attach one or more files. Tap Add attachment again to add more.'),
           ),
         ),
       ],
@@ -1351,42 +1334,42 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: title,
-          decoration: const InputDecoration(
-            labelText: 'Title',
-            hintText: 'Education operating license',
+          decoration: InputDecoration(
+            labelText: tr('Title'),
+            hintText: tr('Education operating license'),
           ),
         ),
         TextField(
           controller: issuer,
-          decoration: const InputDecoration(labelText: 'Issuer'),
+          decoration: InputDecoration(labelText: tr('Issuer')),
         ),
         TextField(
           controller: number,
-          decoration: const InputDecoration(labelText: 'Number'),
+          decoration: InputDecoration(labelText: tr('Number')),
         ),
         TextField(
           controller: issued,
-          decoration: const InputDecoration(
-            labelText: 'Issued on (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Issued on (YYYY-MM-DD)'),
           ),
         ),
         TextField(
           controller: expires,
-          decoration: const InputDecoration(
-            labelText: 'Expires on (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Expires on (YYYY-MM-DD)'),
           ),
         ),
         TextField(
           controller: scope,
-          decoration: const InputDecoration(
-            labelText: 'Campus scope',
-            hintText: 'Institution-wide or a campus name',
+          decoration: InputDecoration(
+            labelText: tr('Campus scope'),
+            hintText: tr('Institution-wide or a campus name'),
           ),
         ),
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes / conditions'),
+          decoration: InputDecoration(labelText: tr('Notes / conditions')),
         ),
         CourseAttachmentPicker(
           paths: attachmentPaths,
@@ -1394,10 +1377,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           sectionTitle: 'License files',
           onChanged: (next) => setDialogState(() => attachmentPaths = next),
         ),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
-          child: Text(
-            'Attach one or more files. Tap Add attachment again to add more.',
+          child: Text(tr('Attach one or more files. Tap Add attachment again to add more.'),
           ),
         ),
       ],
@@ -1446,34 +1428,34 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: number,
-          decoration: const InputDecoration(
-            labelText: 'Resolution number',
-            hintText: 'RES-2026-08',
+          decoration: InputDecoration(
+            labelText: tr('Resolution number'),
+            hintText: tr('RES-2026-08'),
           ),
         ),
         TextField(
           controller: title,
-          decoration: const InputDecoration(labelText: 'Title'),
+          decoration: InputDecoration(labelText: tr('Title')),
         ),
         TextField(
           controller: decision,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Decision'),
+          decoration: InputDecoration(labelText: tr('Decision')),
         ),
         TextField(
           controller: owner,
-          decoration: const InputDecoration(labelText: 'Implementation owner'),
+          decoration: InputDecoration(labelText: tr('Implementation owner')),
         ),
         TextField(
           controller: due,
-          decoration: const InputDecoration(labelText: 'Due date (YYYY-MM-DD)'),
+          decoration: InputDecoration(labelText: tr('Due date (YYYY-MM-DD)')),
         ),
         if (rec.meetings.isNotEmpty)
           DropdownButtonFormField<String>(
             initialValue: meetingId,
-            decoration: const InputDecoration(labelText: 'Meeting register'),
+            decoration: InputDecoration(labelText: tr('Meeting register')),
             items: [
-              const DropdownMenuItem(value: '', child: Text('None / other')),
+              DropdownMenuItem(value: '', child: Text(tr('None / other'))),
               for (final row in rec.meetings)
                 DropdownMenuItem(value: row.id, child: Text(row.title)),
             ],
@@ -1487,14 +1469,14 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           ),
         TextField(
           controller: meeting,
-          decoration: const InputDecoration(
-            labelText: 'Meeting title (optional)',
-            hintText: 'Board 12 Sep 2026',
+          decoration: InputDecoration(
+            labelText: tr('Meeting title (optional)'),
+            hintText: tr('Board 12 Sep 2026'),
           ),
         ),
         DropdownButtonFormField<ResolutionStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in ResolutionStatus.values)
               DropdownMenuItem(
@@ -1556,21 +1538,21 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: name,
-          decoration: const InputDecoration(
-            labelText: 'Committee name',
-            hintText: 'Safeguarding committee',
+          decoration: InputDecoration(
+            labelText: tr('Committee name'),
+            hintText: tr('Safeguarding committee'),
           ),
         ),
         if (rec.leadership.isNotEmpty)
           DropdownButtonFormField<String>(
             initialValue: chairSeatId,
-            decoration: const InputDecoration(
-              labelText: 'Chair (from leadership)',
+            decoration: InputDecoration(
+              labelText: tr('Chair (from leadership)'),
             ),
             items: [
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: '',
-                child: Text('None / type name'),
+                child: Text(tr('None / type name')),
               ),
               for (final seat in rec.leadership)
                 DropdownMenuItem(
@@ -1590,7 +1572,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           ),
         TextField(
           controller: chair,
-          decoration: const InputDecoration(labelText: 'Chair name'),
+          decoration: InputDecoration(labelText: tr('Chair name')),
         ),
         _StaffPicker(
           heading: 'Members (from school staff)',
@@ -1610,11 +1592,11 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: tor,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Terms of reference'),
+          decoration: InputDecoration(labelText: tr('Terms of reference')),
         ),
         DropdownButtonFormField<CommitteeStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in CommitteeStatus.values)
               DropdownMenuItem(
@@ -1686,18 +1668,18 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: title,
-          decoration: const InputDecoration(
-            labelText: 'Meeting title',
-            hintText: 'Board 12 Sep 2026',
+          decoration: InputDecoration(
+            labelText: tr('Meeting title'),
+            hintText: tr('Board 12 Sep 2026'),
           ),
         ),
         TextField(
           controller: heldOn,
-          decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)'),
+          decoration: InputDecoration(labelText: tr('Date (YYYY-MM-DD)')),
         ),
         DropdownButtonFormField<MeetingBodyKind>(
           initialValue: bodyKind,
-          decoration: const InputDecoration(labelText: 'Body'),
+          decoration: InputDecoration(labelText: tr('Body')),
           items: [
             for (final v in MeetingBodyKind.values)
               DropdownMenuItem(
@@ -1711,11 +1693,11 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         if (rec.committees.isNotEmpty)
           DropdownButtonFormField<String>(
             initialValue: committeeId,
-            decoration: const InputDecoration(
-              labelText: 'Committee (if a committee meeting)',
+            decoration: InputDecoration(
+              labelText: tr('Committee (if a committee meeting)'),
             ),
             items: [
-              const DropdownMenuItem(value: '', child: Text('None')),
+              DropdownMenuItem(value: '', child: Text(tr('None'))),
               for (final committee in rec.committees)
                 DropdownMenuItem(
                   value: committee.id,
@@ -1731,16 +1713,16 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           ),
         TextField(
           controller: venue,
-          decoration: const InputDecoration(
-            labelText: 'Venue',
-            hintText: 'Board room, Main Campus',
+          decoration: InputDecoration(
+            labelText: tr('Venue'),
+            hintText: tr('Board room, Main Campus'),
           ),
         ),
         TextField(
           controller: meetingLink,
-          decoration: const InputDecoration(
-            labelText: 'Join link (Zoom or similar)',
-            hintText: 'https://zoom.us/j/...',
+          decoration: InputDecoration(
+            labelText: tr('Join link (Zoom or similar)'),
+            hintText: tr('https://zoom.us/j/...'),
           ),
         ),
         _StaffPicker(
@@ -1762,13 +1744,13 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: agenda,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Agenda'),
+          decoration: InputDecoration(labelText: tr('Agenda')),
         ),
         TextField(
           controller: notes,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Notes / minutes summary',
+          decoration: InputDecoration(
+            labelText: tr('Notes / minutes summary'),
           ),
         ),
         CourseAttachmentPicker(
@@ -1777,10 +1759,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           sectionTitle: 'Meeting files',
           onChanged: (next) => setDialogState(() => attachmentPaths = next),
         ),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
-          child: Text(
-            'Attach one or more files. Tap Add attachment again to add more.',
+          child: Text(tr('Attach one or more files. Tap Add attachment again to add more.'),
           ),
         ),
       ],
@@ -1829,18 +1810,18 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: title,
-          decoration: const InputDecoration(
-            labelText: 'Risk',
-            hintText: 'Operating licence lapses',
+          decoration: InputDecoration(
+            labelText: tr('Risk'),
+            hintText: tr('Operating licence lapses'),
           ),
         ),
         TextField(
           controller: owner,
-          decoration: const InputDecoration(labelText: 'Owner'),
+          decoration: InputDecoration(labelText: tr('Owner')),
         ),
         DropdownButtonFormField<RiskLikelihood>(
           initialValue: likelihood,
-          decoration: const InputDecoration(labelText: 'Likelihood'),
+          decoration: InputDecoration(labelText: tr('Likelihood')),
           items: [
             for (final v in RiskLikelihood.values)
               DropdownMenuItem(
@@ -1853,7 +1834,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         DropdownButtonFormField<RiskImpact>(
           initialValue: impact,
-          decoration: const InputDecoration(labelText: 'Impact'),
+          decoration: InputDecoration(labelText: tr('Impact')),
           items: [
             for (final v in RiskImpact.values)
               DropdownMenuItem(
@@ -1866,13 +1847,13 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: review,
-          decoration: const InputDecoration(
-            labelText: 'Review date (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Review date (YYYY-MM-DD)'),
           ),
         ),
         DropdownButtonFormField<RiskStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in RiskStatus.values)
               DropdownMenuItem(
@@ -1885,7 +1866,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: notes,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Notes / controls'),
+          decoration: InputDecoration(labelText: tr('Notes / controls')),
         ),
       ],
     );
@@ -1919,11 +1900,11 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: name,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: tr('Name')),
         ),
         DropdownButtonFormField<PartnerKind>(
           initialValue: kind,
-          decoration: const InputDecoration(labelText: 'Kind'),
+          decoration: InputDecoration(labelText: tr('Kind')),
           items: [
             for (final v in PartnerKind.values)
               DropdownMenuItem(
@@ -1935,17 +1916,17 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: contact,
-          decoration: const InputDecoration(labelText: 'Contact'),
+          decoration: InputDecoration(labelText: tr('Contact')),
         ),
         TextField(
           controller: agreement,
-          decoration: const InputDecoration(
-            labelText: 'Agreement / MOU reference',
+          decoration: InputDecoration(
+            labelText: tr('Agreement / MOU reference'),
           ),
         ),
         DropdownButtonFormField<PartnerStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in PartnerStatus.values)
               DropdownMenuItem(
@@ -1959,7 +1940,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes'),
+          decoration: InputDecoration(labelText: tr('Notes')),
         ),
       ],
     );
@@ -1992,21 +1973,21 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: cycle,
-          decoration: const InputDecoration(
-            labelText: 'Cycle',
+          decoration: InputDecoration(
+            labelText: tr('Cycle'),
             hintText: '2025/26',
           ),
         ),
         TextField(
           controller: area,
-          decoration: const InputDecoration(
-            labelText: 'Area / standard',
-            hintText: 'Leadership and management',
+          decoration: InputDecoration(
+            labelText: tr('Area / standard'),
+            hintText: tr('Leadership and management'),
           ),
         ),
         DropdownButtonFormField<SefJudgment>(
           initialValue: judgment,
-          decoration: const InputDecoration(labelText: 'Judgment'),
+          decoration: InputDecoration(labelText: tr('Judgment')),
           items: [
             for (final v in SefJudgment.values)
               DropdownMenuItem(
@@ -2019,11 +2000,11 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: owner,
-          decoration: const InputDecoration(labelText: 'Owner'),
+          decoration: InputDecoration(labelText: tr('Owner')),
         ),
         DropdownButtonFormField<SefStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in SefStatus.values)
               DropdownMenuItem(
@@ -2036,7 +2017,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: evidence,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Evidence summary'),
+          decoration: InputDecoration(labelText: tr('Evidence summary')),
         ),
       ],
     );
@@ -2079,18 +2060,18 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: number,
-          decoration: const InputDecoration(
-            labelText: 'Action number',
-            hintText: 'CAPA-2026-03',
+          decoration: InputDecoration(
+            labelText: tr('Action number'),
+            hintText: tr('CAPA-2026-03'),
           ),
         ),
         TextField(
           controller: title,
-          decoration: const InputDecoration(labelText: 'Title'),
+          decoration: InputDecoration(labelText: tr('Title')),
         ),
         DropdownButtonFormField<CapaSource>(
           initialValue: source,
-          decoration: const InputDecoration(labelText: 'Source'),
+          decoration: InputDecoration(labelText: tr('Source')),
           items: [
             for (final v in CapaSource.values)
               DropdownMenuItem(
@@ -2104,9 +2085,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         if (rec.sefEntries.isNotEmpty)
           DropdownButtonFormField<String>(
             initialValue: sefId,
-            decoration: const InputDecoration(labelText: 'Linked SEF'),
+            decoration: InputDecoration(labelText: tr('Linked SEF')),
             items: [
-              const DropdownMenuItem(value: '', child: Text('None')),
+              DropdownMenuItem(value: '', child: Text(tr('None'))),
               for (final row in rec.sefEntries)
                 DropdownMenuItem(
                   value: row.id,
@@ -2121,9 +2102,9 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         if (rec.risks.isNotEmpty)
           DropdownButtonFormField<String>(
             initialValue: riskId,
-            decoration: const InputDecoration(labelText: 'Linked risk'),
+            decoration: InputDecoration(labelText: tr('Linked risk')),
             items: [
-              const DropdownMenuItem(value: '', child: Text('None')),
+              DropdownMenuItem(value: '', child: Text(tr('None'))),
               for (final row in rec.risks)
                 DropdownMenuItem(value: row.id, child: Text(row.title)),
             ],
@@ -2134,15 +2115,15 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           ),
         TextField(
           controller: owner,
-          decoration: const InputDecoration(labelText: 'Owner'),
+          decoration: InputDecoration(labelText: tr('Owner')),
         ),
         TextField(
           controller: due,
-          decoration: const InputDecoration(labelText: 'Due date (YYYY-MM-DD)'),
+          decoration: InputDecoration(labelText: tr('Due date (YYYY-MM-DD)')),
         ),
         DropdownButtonFormField<CapaStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in CapaStatus.values)
               DropdownMenuItem(
@@ -2155,7 +2136,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes'),
+          decoration: InputDecoration(labelText: tr('Notes')),
         ),
       ],
     );
@@ -2192,14 +2173,14 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: name,
-          decoration: const InputDecoration(
-            labelText: 'KPI',
-            hintText: 'Board meetings held on schedule',
+          decoration: InputDecoration(
+            labelText: tr('KPI'),
+            hintText: tr('Board meetings held on schedule'),
           ),
         ),
         DropdownButtonFormField<KpiTheme>(
           initialValue: theme,
-          decoration: const InputDecoration(labelText: 'Theme'),
+          decoration: InputDecoration(labelText: tr('Theme')),
           items: [
             for (final v in KpiTheme.values)
               DropdownMenuItem(
@@ -2212,22 +2193,22 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: period,
-          decoration: const InputDecoration(
-            labelText: 'Period',
-            hintText: '2025/26 T1',
+          decoration: InputDecoration(
+            labelText: tr('Period'),
+            hintText: tr('2025/26 T1'),
           ),
         ),
         TextField(
           controller: target,
-          decoration: const InputDecoration(labelText: 'Target'),
+          decoration: InputDecoration(labelText: tr('Target')),
         ),
         TextField(
           controller: actual,
-          decoration: const InputDecoration(labelText: 'Actual'),
+          decoration: InputDecoration(labelText: tr('Actual')),
         ),
         DropdownButtonFormField<KpiStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in KpiStatus.values)
               DropdownMenuItem(
@@ -2241,7 +2222,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes'),
+          decoration: InputDecoration(labelText: tr('Notes')),
         ),
       ],
     );
@@ -2279,14 +2260,14 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: name,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            hintText: 'Main campus block A',
+          decoration: InputDecoration(
+            labelText: tr('Name'),
+            hintText: tr('Main campus block A'),
           ),
         ),
         DropdownButtonFormField<PropertyKind>(
           initialValue: kind,
-          decoration: const InputDecoration(labelText: 'Kind'),
+          decoration: InputDecoration(labelText: tr('Kind')),
           items: [
             for (final v in PropertyKind.values)
               DropdownMenuItem(
@@ -2299,20 +2280,20 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: campus,
-          decoration: const InputDecoration(
-            labelText: 'Campus scope',
-            hintText: 'Institution-wide or a campus name',
+          decoration: InputDecoration(
+            labelText: tr('Campus scope'),
+            hintText: tr('Institution-wide or a campus name'),
           ),
         ),
         TextField(
           controller: acquired,
-          decoration: const InputDecoration(
-            labelText: 'Acquired on (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Acquired on (YYYY-MM-DD)'),
           ),
         ),
         DropdownButtonFormField<PropertyStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in PropertyStatus.values)
               DropdownMenuItem(
@@ -2326,7 +2307,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes / title details'),
+          decoration: InputDecoration(labelText: tr('Notes / title details')),
         ),
       ],
     );
@@ -2361,11 +2342,11 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
       builder: (setDialogState) => [
         TextField(
           controller: title,
-          decoration: const InputDecoration(labelText: 'Title'),
+          decoration: InputDecoration(labelText: tr('Title')),
         ),
         DropdownButtonFormField<ArchiveSeries>(
           initialValue: series,
-          decoration: const InputDecoration(labelText: 'Series'),
+          decoration: InputDecoration(labelText: tr('Series')),
           items: [
             for (final v in ArchiveSeries.values)
               DropdownMenuItem(
@@ -2378,19 +2359,19 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         ),
         TextField(
           controller: until,
-          decoration: const InputDecoration(
-            labelText: 'Retain until (YYYY-MM-DD)',
+          decoration: InputDecoration(
+            labelText: tr('Retain until (YYYY-MM-DD)'),
           ),
         ),
         TextField(
           controller: location,
-          decoration: const InputDecoration(
-            labelText: 'Location / box / system',
+          decoration: InputDecoration(
+            labelText: tr('Location / box / system'),
           ),
         ),
         DropdownButtonFormField<ArchiveStatus>(
           initialValue: status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: tr('Status')),
           items: [
             for (final v in ArchiveStatus.values)
               DropdownMenuItem(
@@ -2404,7 +2385,7 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
         TextField(
           controller: notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes'),
+          decoration: InputDecoration(labelText: tr('Notes')),
         ),
       ],
     );
@@ -2451,11 +2432,11 @@ class _WebInstitutionPageState extends State<WebInstitutionPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -2514,9 +2495,9 @@ class _StaffPicker extends StatelessWidget {
         Text(hint, style: Theme.of(context).textTheme.bodySmall),
         TextField(
           controller: search,
-          decoration: const InputDecoration(
-            labelText: 'Search staff',
-            hintText: 'Name or ID',
+          decoration: InputDecoration(
+            labelText: tr('Search staff'),
+            hintText: tr('Name or ID'),
             prefixIcon: Icon(Icons.search),
           ),
           onChanged: onQueryChanged,
@@ -2532,9 +2513,9 @@ class _StaffPicker extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 240),
             child: filtered.isEmpty
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text('No matching staff.'),
+                    child: Text(tr('No matching staff.')),
                   )
                 : ListView(
                     shrinkWrap: true,
@@ -2631,8 +2612,8 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _legal,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Legal name',
+                decoration: InputDecoration(
+                  labelText: tr('Legal name'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2640,18 +2621,17 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _trading,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Trading / display name',
-                  helperText:
-                      'Shown on every role dashboard after you save. Academic year stays in School Management.',
+                decoration: InputDecoration(
+                  labelText: tr('Trading / display name'),
+                  helperText: tr('Shown on every role dashboard after you save. Academic year stays in School Management.'),
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<InstitutionLegalForm>(
                 initialValue: _form,
-                decoration: const InputDecoration(
-                  labelText: 'Legal form',
+                decoration: InputDecoration(
+                  labelText: tr('Legal form'),
                   border: OutlineInputBorder(),
                 ),
                 items: [
@@ -2671,8 +2651,8 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _reg,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Registration number',
+                decoration: InputDecoration(
+                  labelText: tr('Registration number'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2680,9 +2660,9 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _founded,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Founding date',
-                  hintText: 'YYYY-MM-DD',
+                decoration: InputDecoration(
+                  labelText: tr('Founding date'),
+                  hintText: tr('YYYY-MM-DD'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2690,8 +2670,8 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _registered,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Registered address',
+                decoration: InputDecoration(
+                  labelText: tr('Registered address'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2699,8 +2679,8 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _operating,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Operating address',
+                decoration: InputDecoration(
+                  labelText: tr('Operating address'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2708,8 +2688,8 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _motto,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Motto',
+                decoration: InputDecoration(
+                  labelText: tr('Motto'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2718,8 +2698,8 @@ class _ProfileFormState extends State<_ProfileForm> {
                 controller: _vision,
                 enabled: widget.canManage,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Vision',
+                decoration: InputDecoration(
+                  labelText: tr('Vision'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2728,8 +2708,8 @@ class _ProfileFormState extends State<_ProfileForm> {
                 controller: _mission,
                 enabled: widget.canManage,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Mission',
+                decoration: InputDecoration(
+                  labelText: tr('Mission'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2737,9 +2717,9 @@ class _ProfileFormState extends State<_ProfileForm> {
               TextField(
                 controller: _langs,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Official languages of record',
-                  hintText: 'English, Amharic',
+                decoration: InputDecoration(
+                  labelText: tr('Official languages of record'),
+                  hintText: tr('English, Amharic'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2764,7 +2744,7 @@ class _ProfileFormState extends State<_ProfileForm> {
                       ),
                     ),
                     icon: const Icon(Icons.save_outlined),
-                    label: const Text('Save legal identity'),
+                    label: Text(tr('Save legal identity')),
                   ),
                 ),
               ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/employee_registry_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
@@ -52,20 +53,19 @@ class _WebHrHubPageState extends State<WebHrHubPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Human Resource',
+              Text(tr('Human Resource'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               TabBar(
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(text: 'Teachers'),
-                  Tab(text: 'Other staff'),
-                  Tab(text: 'Leave & contracts'),
-                  Tab(text: 'Transport'),
-                  Tab(text: 'Payroll'),
+                tabs: [
+                  Tab(text: tr('Teachers')),
+                  Tab(text: tr('Other staff')),
+                  Tab(text: tr('Leave & contracts')),
+                  Tab(text: tr('Transport')),
+                  Tab(text: tr('Payroll')),
                 ],
               ),
             ],
@@ -136,8 +136,8 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                     children: [
                       TextField(
                         controller: name,
-                        decoration: const InputDecoration(
-                          labelText: 'Full name',
+                        decoration: InputDecoration(
+                          labelText: tr('Full name'),
                           border: OutlineInputBorder(),
                         ),
                         textCapitalization: TextCapitalization.words,
@@ -145,17 +145,17 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: title,
-                        decoration: const InputDecoration(
-                          labelText: 'Job title',
-                          hintText: 'e.g. Cleaner, Guard, Cook',
+                        decoration: InputDecoration(
+                          labelText: tr('Job title'),
+                          hintText: tr('e.g. Cleaner, Guard, Cook'),
                           border: OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Phone (optional)',
+                        decoration: InputDecoration(
+                          labelText: tr('Phone (optional)'),
                           border: OutlineInputBorder(),
                         ),
                         keyboardType: TextInputType.phone,
@@ -163,8 +163,8 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: department,
-                        decoration: const InputDecoration(
-                          labelText: 'Department (optional)',
+                        decoration: InputDecoration(
+                          labelText: tr('Department (optional)'),
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -173,8 +173,8 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                         DropdownButtonFormField<String>(
                           key: ValueKey(campus),
                           initialValue: campus,
-                          decoration: const InputDecoration(
-                            labelText: 'Campus',
+                          decoration: InputDecoration(
+                            labelText: tr('Campus'),
                             border: OutlineInputBorder(),
                           ),
                           items: campuses
@@ -193,8 +193,8 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: notes,
-                        decoration: const InputDecoration(
-                          labelText: 'Notes (optional)',
+                        decoration: InputDecoration(
+                          labelText: tr('Notes (optional)'),
                           border: OutlineInputBorder(),
                         ),
                         maxLines: 2,
@@ -202,8 +202,7 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                       const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Record only — no app login is created.',
+                        child: Text(tr('Record only — no app login is created.'),
                           style: TextStyle(
                             color: Colors.grey.shade700,
                             fontSize: 12,
@@ -217,7 +216,7 @@ class _EmployeesTabState extends State<_EmployeesTab> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel')),
                 ),
                 FilledButton(
                   onPressed: () {
@@ -285,7 +284,7 @@ class _EmployeesTabState extends State<_EmployeesTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Deactivate staff record?'),
+        title: Text(tr('Deactivate staff record?')),
         content: Text(
           'Remove ${employee.fullName} from the active employee list? '
           'This does not affect any login account.',
@@ -293,11 +292,11 @@ class _EmployeesTabState extends State<_EmployeesTab> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Deactivate'),
+            child: Text(tr('Deactivate')),
           ),
         ],
       ),
@@ -345,9 +344,9 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                 children: [
                   Expanded(
                     child: TextField(
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         prefixIcon: Icon(Icons.search),
-                        hintText: 'Search staff records…',
+                        hintText: tr('Search staff records…'),
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -359,15 +358,14 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                     FilledButton.icon(
                       onPressed: () => _showAddOrEdit(),
                       icon: const Icon(Icons.person_add_alt_1_outlined),
-                      label: const Text('Add record'),
+                      label: Text(tr('Add record')),
                     ),
                   ],
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                'Non-administrative staff without app access '
-                '(cleaners, guards, cooks, etc.).',
+              Text(tr('Non-administrative staff without app access '
+                '(cleaners, guards, cooks, etc.).'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -426,14 +424,14 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                                         _deactivate(e);
                                       }
                                     },
-                                    itemBuilder: (_) => const [
+                                    itemBuilder: (_) => [
                                       PopupMenuItem(
                                         value: 'edit',
-                                        child: Text('Edit'),
+                                        child: Text(tr('Edit')),
                                       ),
                                       PopupMenuItem(
                                         value: 'deactivate',
-                                        child: Text('Deactivate'),
+                                        child: Text(tr('Deactivate')),
                                       ),
                                     ],
                                   )

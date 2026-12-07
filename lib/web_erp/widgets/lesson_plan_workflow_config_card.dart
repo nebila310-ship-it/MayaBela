@@ -129,17 +129,15 @@ class _LessonPlanWorkflowConfigCardState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Lesson plan workflow',
+            Text(tr('Lesson plan workflow'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: widget.compact ? 14 : 16,
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              'Follow the arrows. Teachers write a plan, the reviewer checks it, '
-              'the approver publishes it, then parents can see it.',
+            Text(tr('Follow the arrows. Teachers write a plan, the reviewer checks it, '
+              'the approver publishes it, then parents can see it.'),
               style: TextStyle(
                 fontSize: 12,
                 height: 1.35,
@@ -193,8 +191,7 @@ class _LessonPlanWorkflowConfigCardState
                           Icons.east_rounded,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                        Text(
-                          'Then save this path',
+                        Text(tr('Then save this path'),
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,

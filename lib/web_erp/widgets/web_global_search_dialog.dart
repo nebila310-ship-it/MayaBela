@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
@@ -144,7 +145,10 @@ class _WebGlobalSearchDialogState extends State<_WebGlobalSearchDialog> {
           ),
         },
         child: Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 80),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 80,
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640, maxHeight: 480),
             child: Column(
@@ -155,7 +159,7 @@ class _WebGlobalSearchDialogState extends State<_WebGlobalSearchDialog> {
                     controller: _controller,
                     focusNode: _focus,
                     decoration: InputDecoration(
-                      hintText: 'Search students, teachers, modules…',
+                      hintText: tr('Search students, teachers, modules…'),
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: Container(
                         margin: const EdgeInsets.all(8),
@@ -167,7 +171,10 @@ class _WebGlobalSearchDialogState extends State<_WebGlobalSearchDialog> {
                           color: Colors.grey.shade200,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text('Ctrl+K', style: TextStyle(fontSize: 11)),
+                        child: Text(
+                          tr('Ctrl+K'),
+                          style: TextStyle(fontSize: 11),
+                        ),
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),

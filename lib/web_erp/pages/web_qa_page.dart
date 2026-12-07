@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/qa_finding.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/curriculum_service.dart';
@@ -78,12 +79,11 @@ class _WebQaPageState extends State<WebQaPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Quality Assurance', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Quality Assurance'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 4),
-              Text(
-                'Findings stay on this desk. Phase I adds teaching '
+              Text(tr('Findings stay on this desk. Phase I adds teaching '
                 'observations, curriculum audits, surveys, action research, '
-                'and a read-only Phase F snapshot. This does not write grades.',
+                'and a read-only Phase F snapshot. This does not write grades.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -93,13 +93,13 @@ class _WebQaPageState extends State<WebQaPage>
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(text: 'Findings'),
-                  Tab(text: 'Observations'),
-                  Tab(text: 'Audits'),
-                  Tab(text: 'Surveys'),
-                  Tab(text: 'Action research'),
-                  Tab(text: 'Analytics'),
+                tabs: [
+                  Tab(text: tr('Findings')),
+                  Tab(text: tr('Observations')),
+                  Tab(text: tr('Audits')),
+                  Tab(text: tr('Surveys')),
+                  Tab(text: tr('Action research')),
+                  Tab(text: tr('Analytics')),
                 ],
               ),
             ],
@@ -151,17 +151,17 @@ class _WebQaPageState extends State<WebQaPage>
                     FilledButton.icon(
                       onPressed: () => _showNewFindingDialog(context),
                       icon: const Icon(Icons.flag_outlined),
-                      label: const Text('New Finding'),
+                      label: Text(tr('New Finding')),
                     ),
                   OutlinedButton.icon(
                     onPressed: () => _exportFindings(),
                     icon: const Icon(Icons.download_outlined),
-                    label: const Text('Export findings CSV'),
+                    label: Text(tr('Export findings CSV')),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => showCurriculumFeedbackDialog(context),
                     icon: const Icon(Icons.account_tree_outlined),
-                    label: const Text('Curriculum feedback'),
+                    label: Text(tr('Curriculum feedback')),
                   ),
                   for (final (value, label) in const [
                     ('open', 'Open'),
@@ -179,14 +179,14 @@ class _WebQaPageState extends State<WebQaPage>
                       initialValue: _areaFilter,
                       isDense: true,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Audit area',
+                      decoration: InputDecoration(
+                        labelText: tr('Audit area'),
                         border: OutlineInputBorder(),
                         contentPadding:
                             EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
                       items: [
-                        const DropdownMenuItem(child: Text('All areas')),
+                        DropdownMenuItem(child: Text(tr('All areas'))),
                         for (final a in QaFindingArea.values)
                           DropdownMenuItem(
                             value: a,
@@ -204,7 +204,7 @@ class _WebQaPageState extends State<WebQaPage>
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: WebErpTheme.cardDecoration(context),
-                  child: const Text('No QA findings in this view.'),
+                  child: Text(tr('No QA findings in this view.')),
                 )
               else
                 for (final f in findings) _findingCard(context, f),
@@ -302,8 +302,7 @@ class _WebQaPageState extends State<WebQaPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Improvement plan',
+                  Text(tr('Improvement plan'),
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
                   ),
                   const SizedBox(height: 2),
@@ -341,7 +340,7 @@ class _WebQaPageState extends State<WebQaPage>
                       (cur) => cur.copyWith(status: QaFindingStatus.inReview),
                     ),
                     icon: const Icon(Icons.search),
-                    label: const Text('Start Review'),
+                    label: Text(tr('Start Review')),
                   ),
                 FilledButton.tonalIcon(
                   onPressed: () => _showPlanDialog(context, f),
@@ -355,7 +354,7 @@ class _WebQaPageState extends State<WebQaPage>
                 OutlinedButton.icon(
                   onPressed: () => _showResolveDialog(context, f),
                   icon: const Icon(Icons.task_alt),
-                  label: const Text('Mark Resolved'),
+                  label: Text(tr('Mark Resolved')),
                 ),
               ],
             ),
@@ -428,7 +427,7 @@ class _WebQaPageState extends State<WebQaPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('New QA Finding'),
+          title: Text(tr('New QA Finding')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -437,7 +436,7 @@ class _WebQaPageState extends State<WebQaPage>
                 children: [
                   DropdownButtonFormField<QaFindingArea>(
                     initialValue: area,
-                    decoration: const InputDecoration(labelText: 'Audit area'),
+                    decoration: InputDecoration(labelText: tr('Audit area')),
                     items: [
                       for (final a in QaFindingArea.values)
                         DropdownMenuItem(
@@ -451,7 +450,7 @@ class _WebQaPageState extends State<WebQaPage>
                   const SizedBox(height: 10),
                   DropdownButtonFormField<QaFindingSeverity>(
                     initialValue: severity,
-                    decoration: const InputDecoration(labelText: 'Severity'),
+                    decoration: InputDecoration(labelText: tr('Severity')),
                     items: [
                       for (final s in QaFindingSeverity.values)
                         DropdownMenuItem(
@@ -466,32 +465,32 @@ class _WebQaPageState extends State<WebQaPage>
                   const SizedBox(height: 10),
                   TextField(
                     controller: titleCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Finding',
-                      hintText: 'e.g. Grade 6 exam marking inconsistencies',
+                    decoration: InputDecoration(
+                      labelText: tr('Finding'),
+                      hintText: tr('e.g. Grade 6 exam marking inconsistencies'),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: detailsCtrl,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Details / evidence',
+                    decoration: InputDecoration(
+                      labelText: tr('Details / evidence'),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: planCtrl,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Improvement plan (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr('Improvement plan (optional)'),
                     ),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String?>(
                     initialValue: ownerRole,
-                    decoration: const InputDecoration(
-                      labelText: 'Plan owner (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr('Plan owner (optional)'),
                     ),
                     items: [
                       const DropdownMenuItem(child: Text('—')),
@@ -530,11 +529,11 @@ class _WebQaPageState extends State<WebQaPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Log Finding'),
+              child: Text(tr('Log Finding')),
             ),
           ],
         ),
@@ -571,15 +570,15 @@ class _WebQaPageState extends State<WebQaPage>
                 TextField(
                   controller: planCtrl,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Improvement plan',
-                    hintText: 'Corrective actions, training, re-checks…',
+                  decoration: InputDecoration(
+                    labelText: tr('Improvement plan'),
+                    hintText: tr('Corrective actions, training, re-checks…'),
                   ),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String?>(
                   initialValue: ownerRole,
-                  decoration: const InputDecoration(labelText: 'Plan owner'),
+                  decoration: InputDecoration(labelText: tr('Plan owner')),
                   items: [
                     const DropdownMenuItem(child: Text('—')),
                     for (final (key, label) in _ownerRoles)
@@ -613,11 +612,11 @@ class _WebQaPageState extends State<WebQaPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save Plan'),
+              child: Text(tr('Save Plan')),
             ),
           ],
         ),
@@ -647,20 +646,20 @@ class _WebQaPageState extends State<WebQaPage>
           child: TextField(
             controller: notesCtrl,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Resolution notes',
-              hintText: 'What was verified / improved',
+            decoration: InputDecoration(
+              labelText: tr('Resolution notes'),
+              hintText: tr('What was verified / improved'),
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Resolve'),
+            child: Text(tr('Resolve')),
           ),
         ],
       ),

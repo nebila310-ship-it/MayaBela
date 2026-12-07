@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/attendance_intelligence_models.dart';
 import 'package:mayabela/services/attendance_intelligence_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
@@ -52,7 +53,7 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
       _saving = false;
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('At-risk rules saved for this school.')),
+      SnackBar(content: Text(tr('At-risk rules saved for this school.'))),
     );
   }
 
@@ -99,7 +100,7 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
           color: Colors.transparent,
           child: ExpansionTile(
           leading: const Icon(Icons.tune_outlined),
-          title: const Text('At-risk rules'),
+          title: Text(tr('At-risk rules')),
           subtitle: Text(
             widget.canManage
                 ? 'Weights, cutoffs, and extra factors staff can score when they evaluate a student.'
@@ -107,11 +108,10 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
           ),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            Text(
-              'A factor fails when its score is below its cutoff. A student is '
+            Text(tr('A factor fails when its score is below its cutoff. A student is '
               'at-risk when failing factors cover the school share of weight, '
               'or when two or more factors fail. Missing data is skipped until '
-              'staff enter a score. Grade cutoff defaults to below 75%.',
+              'staff enter a score. Grade cutoff defaults to below 75%.'),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
@@ -132,8 +132,8 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
                     controller: _share,
                     enabled: widget.canManage,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'At-risk when failing weight reaches %',
+                    decoration: InputDecoration(
+                      labelText: tr('At-risk when failing weight reaches %'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -143,8 +143,7 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
             ),
             if (widget.canManage) ...[
               const SizedBox(height: 12),
-              Text(
-                'Add a custom factor',
+              Text(tr('Add a custom factor'),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
@@ -157,8 +156,8 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
                     width: 220,
                     child: TextField(
                       controller: _customLabel,
-                      decoration: const InputDecoration(
-                        labelText: 'Name (e.g. Home support)',
+                      decoration: InputDecoration(
+                        labelText: tr('Name (e.g. Home support)'),
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -169,8 +168,8 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
                     child: TextField(
                       controller: _customWeight,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Weight',
+                      decoration: InputDecoration(
+                        labelText: tr('Weight'),
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -181,8 +180,8 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
                     child: TextField(
                       controller: _customThreshold,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Cutoff %',
+                      decoration: InputDecoration(
+                        labelText: tr('Cutoff %'),
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -190,7 +189,7 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
                   ),
                   OutlinedButton(
                     onPressed: _addCustom,
-                    child: const Text('Add factor'),
+                    child: Text(tr('Add factor')),
                   ),
                 ],
               ),
@@ -204,7 +203,7 @@ class _AtRiskPolicyPanelState extends State<AtRiskPolicyPanel> {
                   ),
                   TextButton(
                     onPressed: _saving ? null : _reset,
-                    child: const Text('Reset defaults'),
+                    child: Text(tr('Reset defaults')),
                   ),
                 ],
               ),
@@ -267,8 +266,8 @@ class _FactorEditor extends StatelessWidget {
                     initialValue: factor.weight.toStringAsFixed(0),
                     enabled: !readOnly,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Weight',
+                    decoration: InputDecoration(
+                      labelText: tr('Weight'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -285,8 +284,8 @@ class _FactorEditor extends StatelessWidget {
                     initialValue: factor.threshold.toStringAsFixed(0),
                     enabled: !readOnly,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Below %',
+                    decoration: InputDecoration(
+                      labelText: tr('Below %'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),

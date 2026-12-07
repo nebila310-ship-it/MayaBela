@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/payroll_models.dart';
 import 'package:mayabela/services/ethiopia_payroll_tax.dart';
 import 'package:mayabela/services/payroll_export_service.dart';
@@ -305,7 +306,7 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
     final rows = PayrollService.instance.registerRows();
     if (rows.where((r) => r.hasSalary).isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Set a basic salary before exporting.')),
+        SnackBar(content: Text(tr('Set a basic salary before exporting.'))),
       );
       return;
     }
@@ -378,11 +379,10 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!widget.embedded)
-                Text('Payroll', style: WebErpTheme.sectionTitle(context)),
-              Text(
-                'Click Basic, Advance, or Other deduct to type. Income tax and '
+                Text(tr('Payroll'), style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Click Basic, Advance, or Other deduct to type. Income tax and '
                 'the 7% staff pension update themselves. The school 11% pension '
-                'is not taken from net pay.',
+                'is not taken from net pay.'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       height: 1.45,
@@ -392,8 +392,7 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
               const SizedBox(height: 8),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: const Text(
-                  'Ethiopian income tax monthly schedule (1395/2025)',
+                title: Text(tr('Ethiopian income tax monthly schedule (1395/2025)'),
                 ),
                 children: [
                   for (final band in EthiopianPayrollTax.brackets)
@@ -418,9 +417,9 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
                   SizedBox(
                     width: 280,
                     child: TextField(
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         prefixIcon: Icon(Icons.search),
-                        hintText: 'Search staff…',
+                        hintText: tr('Search staff…'),
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -434,8 +433,8 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
                     width: 140,
                     child: TextField(
                       controller: _periodController,
-                      decoration: const InputDecoration(
-                        labelText: 'Period (YYYY-MM)',
+                      decoration: InputDecoration(
+                        labelText: tr('Period (YYYY-MM)'),
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -451,19 +450,19 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
                     FilledButton.icon(
                       onPressed: _runPayroll,
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Run payroll'),
+                      label: Text(tr('Run payroll')),
                     ),
                   OutlinedButton.icon(
                     key: const ValueKey('payroll-export-excel'),
                     onPressed: _exporting ? null : () => _export('excel'),
                     icon: const Icon(Icons.table_view_outlined),
-                    label: const Text('Export Excel'),
+                    label: Text(tr('Export Excel')),
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey('payroll-print'),
                     onPressed: _exporting ? null : () => _export('print'),
                     icon: const Icon(Icons.print_outlined),
-                    label: const Text('Print / PDF'),
+                    label: Text(tr('Print / PDF')),
                   ),
                 ],
               ),
@@ -487,22 +486,19 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
               if (rows.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Text(
-                    'Add teachers, other staff, or drivers in HR first.',
+                  child: Text(tr('Add teachers, other staff, or drivers in HR first.'),
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
                 )
               else ...[
-                Text(
-                  'Payroll register',
+                Text(tr('Payroll register'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3,
                       ),
                 ),
-                Text(
-                  'Amounts in ETB. Click a highlighted cell to edit. '
-                  'Scroll sideways on a phone to see every column.',
+                Text(tr('Amounts in ETB. Click a highlighted cell to edit. '
+                  'Scroll sideways on a phone to see every column.'),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -587,16 +583,14 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
                 _pager(total: rows.length),
                 if (advances.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Text(
-                    'Salary advances',
+                  Text(tr('Salary advances'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
                         ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Recovered from net pay after income tax and pension.',
+                  Text(tr('Recovered from net pay after income tax and pension.'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
@@ -631,16 +625,14 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
                 ],
                 if (others.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Text(
-                    'Other deductions',
+                  Text(tr('Other deductions'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
                         ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Loans, absence, cooperative, or other recoveries.',
+                  Text(tr('Loans, absence, cooperative, or other recoveries.'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
@@ -1157,14 +1149,14 @@ class _WebPayrollPageState extends State<WebPayrollPage> {
                 key: const ValueKey('payroll-page-prev'),
                 onPressed:
                     page > 0 ? () => setState(() => _page = page - 1) : null,
-                child: const Text('Previous'),
+                child: Text(tr('Previous')),
               ),
               TextButton(
                 key: const ValueKey('payroll-page-next'),
                 onPressed: page < lastPage
                     ? () => setState(() => _page = page + 1)
                     : null,
-                child: const Text('Next'),
+                child: Text(tr('Next')),
               ),
             ],
           ),

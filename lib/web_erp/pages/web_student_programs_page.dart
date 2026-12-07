@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/dosa_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/dosa_service.dart';
@@ -65,16 +66,14 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Student programs',
+                  Text(tr('Student programs'),
                     style: WebErpTheme.sectionTitle(context),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Clubs and Gojo, merit scholarships (reads the markbook, '
+                  Text(tr('Clubs and Gojo, merit scholarships (reads the markbook, '
                     'never writes grades), grievances, internships / career hours, '
                     'attendance and transport oversight (reads only), and '
-                    'graduation / event logistics. Minutes stay on the meeting.',
+                    'graduation / event logistics. Minutes stay on the meeting.'),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -144,7 +143,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           ? FilledButton.icon(
               onPressed: _addClub,
               icon: const Icon(Icons.add),
-              label: const Text('New club / Gojo'),
+              label: Text(tr('New club / Gojo')),
             )
           : null,
       empty: 'No clubs or Gojo groups yet.',
@@ -181,15 +180,15 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                                 m.id,
                                 MembershipStatus.active,
                               ),
-                              child: const Text('Approve'),
+                              child: Text(tr('Approve')),
                             ),
                             TextButton(
                               onPressed: () => _svc.addGojoHours(m.id, 1),
-                              child: const Text('+1h'),
+                              child: Text(tr('+1h')),
                             ),
                             TextButton(
                               onPressed: () => _evaluateMember(m),
-                              child: const Text('Evaluate'),
+                              child: Text(tr('Evaluate')),
                             ),
                             if (m.status != MembershipStatus.withdrawn)
                               TextButton(
@@ -197,7 +196,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                                   m.id,
                                   MembershipStatus.withdrawn,
                                 ),
-                                child: const Text('Withdraw'),
+                                child: Text(tr('Withdraw')),
                               ),
                           ],
                         )
@@ -208,11 +207,11 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                   children: [
                     TextButton(
                       onPressed: () => _enrollStudent(club.id),
-                      child: const Text('Add member'),
+                      child: Text(tr('Add member')),
                     ),
                     TextButton(
                       onPressed: () => _openClubDiscussion(club.id),
-                      child: const Text('Club discussion'),
+                      child: Text(tr('Club discussion')),
                     ),
                   ],
                 ),
@@ -229,7 +228,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           ? FilledButton.icon(
               onPressed: _addScholarship,
               icon: const Icon(Icons.add),
-              label: const Text('Record application'),
+              label: Text(tr('Record application')),
             )
           : null,
       empty: 'No scholarship applications yet.',
@@ -248,21 +247,21 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                   children: [
                     TextButton(
                       onPressed: () => _svc.refreshScholarshipAverage(row.id),
-                      child: const Text('Refresh markbook avg'),
+                      child: Text(tr('Refresh markbook avg')),
                     ),
                     TextButton(
                       onPressed: () => _svc.reviewScholarship(
                         row.id,
                         ScholarshipStatus.awarded,
                       ),
-                      child: const Text('Award'),
+                      child: Text(tr('Award')),
                     ),
                     TextButton(
                       onPressed: () => _svc.reviewScholarship(
                         row.id,
                         ScholarshipStatus.declined,
                       ),
-                      child: const Text('Decline'),
+                      child: Text(tr('Decline')),
                     ),
                   ],
                 ),
@@ -298,18 +297,18 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                   children: [
                     TextButton(
                       onPressed: () => _assignGrievance(row),
-                      child: const Text('Assign'),
+                      child: Text(tr('Assign')),
                     ),
                     TextButton(
                       onPressed: () => _svc.reviewGrievance(
                         row.id,
                         GrievanceStatus.reviewing,
                       ),
-                      child: const Text('Review'),
+                      child: Text(tr('Review')),
                     ),
                     FilledButton(
                       onPressed: () => _resolveGrievance(row),
-                      child: const Text('Resolve'),
+                      child: Text(tr('Resolve')),
                     ),
                   ],
                 ),
@@ -326,7 +325,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           ? FilledButton.icon(
               onPressed: _addInternship,
               icon: const Icon(Icons.add),
-              label: const Text('New internship'),
+              label: Text(tr('New internship')),
             )
           : null,
       empty: 'No internships recorded.',
@@ -357,7 +356,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                       ),
                     TextButton(
                       onPressed: () => _svc.logInternshipHours(row.id, 1),
-                      child: const Text('+1 career hour'),
+                      child: Text(tr('+1 career hour')),
                     ),
                   ],
                 ),
@@ -406,12 +405,12 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                 FilledButton.icon(
                   onPressed: _addMeeting,
                   icon: const Icon(Icons.add),
-                  label: const Text('Leadership / graduation'),
+                  label: Text(tr('Leadership / graduation')),
                 ),
                 OutlinedButton.icon(
                   onPressed: _openLeadershipChat,
                   icon: const Icon(Icons.forum_outlined),
-                  label: const Text('Leadership chat'),
+                  label: Text(tr('Leadership chat')),
                 ),
               ],
             )
@@ -452,16 +451,16 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                   children: [
                     TextButton(
                       onPressed: () => _addMeetingTask(row),
-                      child: const Text('Add task'),
+                      child: Text(tr('Add task')),
                     ),
                     TextButton(
                       onPressed: () => _updateMeetingNotes(row),
-                      child: const Text('Update notes'),
+                      child: Text(tr('Update notes')),
                     ),
                     if (row.kind != DosaMeetingKind.leadership)
                       TextButton(
                         onPressed: () => _editMeetingLogistics(row),
-                        child: const Text('Venue / transport'),
+                        child: Text(tr('Venue / transport')),
                       ),
                   ],
                 ),
@@ -478,10 +477,9 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
     return _list(
       empty: 'No attendance flags or academic transport notes.',
       children: [
-        const Text(
-          'Attendance oversight reads the live register. Transport lists the '
+        Text(tr('Attendance oversight reads the live register. Transport lists the '
           'existing bus register for graduation / field-trip coordination. '
-          'Neither writes attendance or GPS.',
+          'Neither writes attendance or GPS.'),
         ),
         const SizedBox(height: 12),
         Text(
@@ -520,7 +518,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           ),
         if (trips.isNotEmpty) ...[
           const SizedBox(height: 8),
-          const Text('Graduation / event transport notes'),
+          Text(tr('Graduation / event transport notes')),
           for (final row in trips)
             _card(
               title: '${row.title} · ${row.kind.name}',
@@ -544,7 +542,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           ? FilledButton.icon(
               onPressed: _addLeadershipTask,
               icon: const Icon(Icons.add_task_outlined),
-              label: const Text('Leadership task'),
+              label: Text(tr('Leadership task')),
             )
           : null,
       empty: 'No open leadership tasks. Meeting checklists stay on the meeting.',
@@ -564,7 +562,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
                 CheckboxListTile(
                   dense: true,
                   value: row.done,
-                  title: const Text('Complete'),
+                  title: Text(tr('Complete')),
                   onChanged: (_) => _svc.toggleLeadershipTask(row.id),
                 ),
             ],
@@ -620,7 +618,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
     if (students.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No active students found.')),
+          SnackBar(content: Text(tr('No active students found.'))),
         );
       }
       return null;
@@ -630,7 +628,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Student'),
+          title: Text(tr('Student')),
           content: DropdownButtonFormField<String>(
             key: ValueKey(studentId),
             initialValue: studentId,
@@ -646,11 +644,11 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Continue'),
+              child: Text(tr('Continue')),
             ),
           ],
         ),
@@ -669,13 +667,13 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Club / Gojo'),
+          title: Text(tr('Club / Gojo')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: name,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr('Name')),
               ),
               DropdownButtonFormField<ClubKind>(
                 key: ValueKey(kind),
@@ -688,26 +686,26 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
               ),
               TextField(
                 controller: advisor,
-                decoration: const InputDecoration(labelText: 'Advisor'),
+                decoration: InputDecoration(labelText: tr('Advisor')),
               ),
               TextField(
                 controller: day,
-                decoration: const InputDecoration(labelText: 'Meeting day'),
+                decoration: InputDecoration(labelText: tr('Meeting day')),
               ),
               TextField(
                 controller: desc,
-                decoration: const InputDecoration(labelText: 'Description'),
+                decoration: InputDecoration(labelText: tr('Description')),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -741,20 +739,20 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Resolve grievance'),
+        title: Text(tr('Resolve grievance')),
         content: TextField(
           controller: note,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Resolution'),
+          decoration: InputDecoration(labelText: tr('Resolution')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Resolve'),
+            child: Text(tr('Resolve')),
           ),
         ],
       ),
@@ -777,36 +775,36 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Internship / career placement'),
+        title: Text(tr('Internship / career placement')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: host,
-              decoration: const InputDecoration(labelText: 'Host'),
+              decoration: InputDecoration(labelText: tr('Host')),
             ),
             TextField(
               controller: role,
-              decoration: const InputDecoration(labelText: 'Role'),
+              decoration: InputDecoration(labelText: tr('Role')),
             ),
             TextField(
               controller: field,
-              decoration: const InputDecoration(labelText: 'Career field'),
+              decoration: InputDecoration(labelText: tr('Career field')),
             ),
             TextField(
               controller: supervisor,
-              decoration: const InputDecoration(labelText: 'Supervisor'),
+              decoration: InputDecoration(labelText: tr('Supervisor')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -830,21 +828,21 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-        title: const Text('Leadership task'),
+        title: Text(tr('Leadership task')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: title,
-              decoration: const InputDecoration(labelText: 'Task'),
+              decoration: InputDecoration(labelText: tr('Task')),
             ),
             TextField(
               controller: assignee,
-              decoration: const InputDecoration(labelText: 'Assignee'),
+              decoration: InputDecoration(labelText: tr('Assignee')),
             ),
             TextField(
               controller: notes,
-              decoration: const InputDecoration(labelText: 'Notes'),
+              decoration: InputDecoration(labelText: tr('Notes')),
             ),
             TextButton(
               onPressed: () async {
@@ -867,11 +865,11 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -899,7 +897,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Leadership / event'),
+          title: Text(tr('Leadership / event')),
           content: SingleChildScrollView(
             child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -915,11 +913,11 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
               ),
               TextField(
                 controller: title,
-                decoration: const InputDecoration(labelText: 'Title'),
+                decoration: InputDecoration(labelText: tr('Title')),
               ),
               TextField(
                 controller: agenda,
-                decoration: const InputDecoration(labelText: 'Agenda'),
+                decoration: InputDecoration(labelText: tr('Agenda')),
               ),
               TextButton(
                 onPressed: () async {
@@ -946,23 +944,23 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
               ),
               TextField(
                 controller: venue,
-                decoration: const InputDecoration(labelText: 'Venue'),
+                decoration: InputDecoration(labelText: tr('Venue')),
               ),
               TextField(
                 controller: route,
-                decoration: const InputDecoration(
-                  labelText: 'Bus / route (academic coordination)',
+                decoration: InputDecoration(
+                  labelText: tr('Bus / route (academic coordination)'),
                 ),
               ),
               TextField(
                 controller: transport,
-                decoration: const InputDecoration(
-                  labelText: 'Transport note',
+                decoration: InputDecoration(
+                  labelText: tr('Transport note'),
                 ),
               ),
               TextField(
                 controller: task,
-                decoration: const InputDecoration(labelText: 'First task'),
+                decoration: InputDecoration(labelText: tr('First task')),
               ),
             ],
           ),
@@ -970,11 +968,11 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -1005,32 +1003,32 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Assign grievance'),
+          title: Text(tr('Assign grievance')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 initialValue: category,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: const [
-                  DropdownMenuItem(value: 'academic', child: Text('Academic')),
+                decoration: InputDecoration(labelText: tr('Category')),
+                items: [
+                  DropdownMenuItem(value: 'academic', child: Text(tr('Academic'))),
                   DropdownMenuItem(
                     value: 'transport',
-                    child: Text('Transport'),
+                    child: Text(tr('Transport')),
                   ),
-                  DropdownMenuItem(value: 'welfare', child: Text('Welfare')),
+                  DropdownMenuItem(value: 'welfare', child: Text(tr('Welfare'))),
                   DropdownMenuItem(
                     value: 'facilities',
-                    child: Text('Facilities'),
+                    child: Text(tr('Facilities')),
                   ),
-                  DropdownMenuItem(value: 'other', child: Text('Other')),
+                  DropdownMenuItem(value: 'other', child: Text(tr('Other'))),
                 ],
                 onChanged: (v) =>
                     setDialogState(() => category = v ?? category),
               ),
               TextField(
                 controller: assignee,
-                decoration: const InputDecoration(labelText: 'Assignee'),
+                decoration: InputDecoration(labelText: tr('Assignee')),
               ),
               TextButton(
                 onPressed: () async {
@@ -1055,11 +1053,11 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -1082,32 +1080,32 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Venue / academic transport'),
+        title: Text(tr('Venue / academic transport')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: venue,
-              decoration: const InputDecoration(labelText: 'Venue'),
+              decoration: InputDecoration(labelText: tr('Venue')),
             ),
             TextField(
               controller: route,
-              decoration: const InputDecoration(labelText: 'Bus / route'),
+              decoration: InputDecoration(labelText: tr('Bus / route')),
             ),
             TextField(
               controller: note,
-              decoration: const InputDecoration(labelText: 'Transport note'),
+              decoration: InputDecoration(labelText: tr('Transport note')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1134,7 +1132,7 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
             children: [
               DropdownButtonFormField<int>(
                 initialValue: rating,
-                decoration: const InputDecoration(labelText: 'Engagement (1–5)'),
+                decoration: InputDecoration(labelText: tr('Engagement (1–5)')),
                 items: [
                   for (var i = 1; i <= 5; i++)
                     DropdownMenuItem(value: i, child: Text('$i')),
@@ -1143,18 +1141,18 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
               ),
               TextField(
                 controller: notes,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes')),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -1173,8 +1171,8 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
       _svc.ensureClubDiscussion(clubId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Club discussion is ready in Messages.'),
+        SnackBar(
+          content: Text(tr('Club discussion is ready in Messages.')),
         ),
       );
       widget.onNavigate?.call('support');
@@ -1191,19 +1189,19 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Meeting task'),
+        title: Text(tr('Meeting task')),
         content: TextField(
           controller: title,
-          decoration: const InputDecoration(labelText: 'Task'),
+          decoration: InputDecoration(labelText: tr('Task')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1218,29 +1216,29 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Update meeting'),
+        title: Text(tr('Update meeting')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: agenda,
-              decoration: const InputDecoration(labelText: 'Agenda'),
+              decoration: InputDecoration(labelText: tr('Agenda')),
             ),
             TextField(
               controller: notes,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Notes'),
+              decoration: InputDecoration(labelText: tr('Notes')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -1258,9 +1256,8 @@ class _WebStudentProgramsPageState extends State<WebStudentProgramsPage>
       _svc.openLeadershipChat();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'DoSA leadership chat is ready. Minutes stay on the meeting record.',
+        SnackBar(
+          content: Text(tr('DoSA leadership chat is ready. Minutes stay on the meeting record.'),
           ),
         ),
       );

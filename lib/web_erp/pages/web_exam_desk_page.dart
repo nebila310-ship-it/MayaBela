@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/constants/school_subjects.dart';
 import 'package:mayabela/models/curriculum_models.dart';
 import 'package:mayabela/models/exam_models.dart';
@@ -149,8 +150,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Exam bank & papers',
+                  Text(tr('Exam bank & papers'),
                     style: WebErpTheme.sectionTitle(context),
                   ),
                   const SizedBox(height: 4),
@@ -181,7 +181,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                         text: _teacherScoped ? 'My draft exams' : 'Draft exams',
                       ),
                       Tab(text: _teacherScoped ? 'My papers' : 'Papers'),
-                      const Tab(text: 'School vault'),
+                      Tab(text: tr('School vault')),
                       Tab(
                         text: _exams.unscoredCount(_schoolId) == 0
                             ? 'Scoring desk'
@@ -235,22 +235,22 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               FilledButton.icon(
                 onPressed: () => _editQuestion(),
                 icon: const Icon(Icons.add),
-                label: const Text('New question'),
+                label: Text(tr('New question')),
               ),
             SizedBox(
               width: 220,
               child: DropdownButtonFormField<String?>(
                 key: ValueKey('bank-subject-$_bankSubject'),
                 initialValue: _bankSubject,
-                decoration: const InputDecoration(
-                  labelText: 'Subject',
+                decoration: InputDecoration(
+                  labelText: tr('Subject'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All subjects'),
+                    child: Text(tr('All subjects')),
                   ),
                   for (final name in _subjects)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -263,15 +263,15 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               child: DropdownButtonFormField<String?>(
                 key: ValueKey('bank-cat-$_bankCategory'),
                 initialValue: _bankCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
+                decoration: InputDecoration(
+                  labelText: tr('Category'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All categories'),
+                    child: Text(tr('All categories')),
                   ),
                   for (final name in _mineCategories)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -281,7 +281,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
             ),
             TextButton(
               onPressed: () => widget.onNavigate?.call('markbook'),
-              child: const Text('Open markbook'),
+              child: Text(tr('Open markbook')),
             ),
           ],
         ),
@@ -307,7 +307,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                       TextButton.icon(
                         onPressed: () => _editQuestion(question),
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Edit'),
+                        label: Text(tr('Edit')),
                       ),
                     ]
                   : const [],
@@ -354,7 +354,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               _draftClass = null;
               _draftSubject = null;
             }),
-            child: const Text('Show all classes and subjects'),
+            child: Text(tr('Show all classes and subjects')),
           ),
         ],
         const SizedBox(height: 16),
@@ -364,7 +364,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
             child: FilledButton.icon(
               onPressed: () => _editPaper(),
               icon: const Icon(Icons.note_add_outlined),
-              label: const Text('New draft exam'),
+              label: Text(tr('New draft exam')),
             ),
           ),
         const SizedBox(height: 12),
@@ -407,30 +407,30 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               FilledButton.icon(
                 onPressed: () => _editPaper(),
                 icon: const Icon(Icons.note_add_outlined),
-                label: const Text('New paper'),
+                label: Text(tr('New paper')),
               ),
             FilterChip(
-              label: const Text('All kinds'),
+              label: Text(tr('All kinds')),
               selected: _kindFilter == null,
               onSelected: (_) => setState(() => _kindFilter = null),
             ),
             FilterChip(
-              label: const Text('School'),
+              label: Text(tr('School')),
               selected: _kindFilter == ExamKind.school,
               onSelected: (_) => setState(() => _kindFilter = ExamKind.school),
             ),
             FilterChip(
-              label: const Text('National'),
+              label: Text(tr('National')),
               selected: _kindFilter == ExamKind.national,
               onSelected: (_) => setState(() => _kindFilter = ExamKind.national),
             ),
             FilterChip(
-              label: const Text('Model'),
+              label: Text(tr('Model')),
               selected: _kindFilter == ExamKind.model,
               onSelected: (_) => setState(() => _kindFilter = ExamKind.model),
             ),
             FilterChip(
-              label: const Text('History'),
+              label: Text(tr('History')),
               selected: _showHistory,
               onSelected: (v) => setState(() => _showHistory = v),
             ),
@@ -439,15 +439,15 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               child: DropdownButtonFormField<String?>(
                 key: ValueKey('paper-list-cat-$_paperCategory'),
                 initialValue: _paperCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
+                decoration: InputDecoration(
+                  labelText: tr('Category'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All categories'),
+                    child: Text(tr('All categories')),
                   ),
                   for (final name in _mineCategories)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -488,9 +488,8 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
     return ListView(
       padding: EdgeInsets.all(narrow ? 12 : 20),
       children: [
-        Text(
-          'Every teacher’s shared exams live here. Copy an item into your own '
-          'list to edit it; the original stays with its author.',
+        Text(tr('Every teacher’s shared exams live here. Copy an item into your own '
+          'list to edit it; the original stays with its author.'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -502,17 +501,17 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilterChip(
-              label: const Text('All'),
+              label: Text(tr('All')),
               selected: _vaultKind == 'all',
               onSelected: (_) => setState(() => _vaultKind = 'all'),
             ),
             FilterChip(
-              label: const Text('Questions'),
+              label: Text(tr('Questions')),
               selected: _vaultKind == 'questions',
               onSelected: (_) => setState(() => _vaultKind = 'questions'),
             ),
             FilterChip(
-              label: const Text('Papers'),
+              label: Text(tr('Papers')),
               selected: _vaultKind == 'papers',
               onSelected: (_) => setState(() => _vaultKind = 'papers'),
             ),
@@ -521,15 +520,15 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               child: DropdownButtonFormField<String?>(
                 key: ValueKey('vault-cat-$_vaultCategory'),
                 initialValue: _vaultCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
+                decoration: InputDecoration(
+                  labelText: tr('Category'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All categories'),
+                    child: Text(tr('All categories')),
                   ),
                   for (final name in _vaultCategories)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -541,7 +540,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
         ),
         const SizedBox(height: 14),
         if (showQuestions) ...[
-          Text('Shared questions', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('Shared questions'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           if (questions.isEmpty)
             _emptyCard('No shared questions in the vault yet.')
@@ -560,13 +559,13 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                             await _exams.copyQuestionToMyBank(question.id);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Copied to your question bank.'),
+                                SnackBar(
+                                  content: Text(tr('Copied to your question bank.')),
                                 ),
                               );
                             }
                           },
-                          child: const Text('Copy to my list'),
+                          child: Text(tr('Copy to my list')),
                         ),
                       ]
                     : const [],
@@ -574,7 +573,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           const SizedBox(height: 16),
         ],
         if (showPapers) ...[
-          Text('Shared papers', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('Shared papers'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           if (papers.isEmpty)
             _emptyCard('No shared papers in the vault yet.')
@@ -603,13 +602,13 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                             await _exams.copyPaperToMyBank(paper.id);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Copied to your papers.'),
+                                SnackBar(
+                                  content: Text(tr('Copied to your papers.')),
                                 ),
                               );
                             }
                           },
-                          child: const Text('Copy to my list'),
+                          child: Text(tr('Copy to my list')),
                         ),
                       ),
                   ],
@@ -670,15 +669,15 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
               child: DropdownButtonFormField<String?>(
                 key: ValueKey('score-paper-$_scorePaperId'),
                 initialValue: _scorePaperId,
-                decoration: const InputDecoration(
-                  labelText: 'Paper',
+                decoration: InputDecoration(
+                  labelText: tr('Paper'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All papers'),
+                    child: Text(tr('All papers')),
                   ),
                   for (final paper in papers)
                     DropdownMenuItem(
@@ -703,7 +702,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                     ),
                   );
                 },
-                child: const Text('Push scored to markbook'),
+                child: Text(tr('Push scored to markbook')),
               ),
           ],
         ),
@@ -761,7 +760,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                                   ),
                                 );
                               },
-                              child: const Text('Push'),
+                              child: Text(tr('Push')),
                             ),
                         ],
                       )
@@ -780,9 +779,8 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Offline / lockdown paper — enter a percent for each student. '
-          'Students do not sit this in the portal.',
+        Text(tr('Offline / lockdown paper — enter a percent for each student. '
+          'Students do not sit this in the portal.'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -807,7 +805,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
                 trailing: _canManage
                     ? TextButton(
                         onPressed: () => _enterOfflinePercent(paper, student),
-                        child: const Text('Enter %'),
+                        child: Text(tr('Enter %')),
                       )
                     : null,
               ),
@@ -849,16 +847,16 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           controller: ctrl,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Percent (0–100)'),
+          decoration: InputDecoration(labelText: tr('Percent (0–100)')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -973,7 +971,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
     final actions = <Widget>[
       TextButton(
         onPressed: () => showExamPaperStaffPreview(context, paper),
-        child: const Text('Open'),
+        child: Text(tr('Open')),
       ),
     ];
     if (canEdit &&
@@ -984,7 +982,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           onPressed: () => _runPaperAction(
             () => _exams.submitPaperForReview(paper.id),
           ),
-          child: const Text('Submit for review'),
+          child: Text(tr('Submit for review')),
         ),
       );
     }
@@ -994,7 +992,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           onPressed: () => _runPaperAction(
             () => _exams.withdrawPaperFromReview(paper.id),
           ),
-          child: const Text('Withdraw'),
+          child: Text(tr('Withdraw')),
         ),
       );
     }
@@ -1007,7 +1005,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
             paper,
             approvalStage: false,
           ),
-          child: const Text('Review'),
+          child: Text(tr('Review')),
         ),
       );
     }
@@ -1020,7 +1018,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
             paper,
             approvalStage: true,
           ),
-          child: const Text('Approve'),
+          child: Text(tr('Approve')),
         ),
       );
     }
@@ -1028,7 +1026,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
       actions.add(
         TextButton(
           onPressed: () => _printPaper(paper),
-          child: const Text('Print'),
+          child: Text(tr('Print')),
         ),
       );
     }
@@ -1041,7 +1039,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           onPressed: () => _runPaperAction(
             () => _exams.setPaperStatus(paper.id, ExamPaperStatus.published),
           ),
-          child: const Text('Open sitting'),
+          child: Text(tr('Open sitting')),
         ),
       );
     }
@@ -1051,7 +1049,7 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
           onPressed: () => _runPaperAction(
             () => _exams.setPaperStatus(paper.id, ExamPaperStatus.closed),
           ),
-          child: const Text('Close'),
+          child: Text(tr('Close')),
         ),
       );
     }
@@ -1062,14 +1060,14 @@ class _WebExamDeskPageState extends State<WebExamDeskPage>
             await _exams.duplicatePaper(paper.id);
             if (mounted) setState(() {});
           },
-          child: const Text('Template'),
+          child: Text(tr('Template')),
         ),
       );
       actions.add(
         TextButton.icon(
           onPressed: () => _editPaper(paper),
           icon: const Icon(Icons.edit_outlined),
-          label: const Text('Edit'),
+          label: Text(tr('Edit')),
         ),
       );
     }
@@ -1234,8 +1232,8 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
     final filled = _drafts.where((d) => !d.isBlank).toList();
     if (filled.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Write or attach at least one question before saving.'),
+        SnackBar(
+          content: Text(tr('Write or attach at least one question before saving.')),
         ),
       );
       return;
@@ -1272,7 +1270,7 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
               DropdownButtonFormField<String>(
                 key: ValueKey('q-subject-$_subject'),
                 initialValue: widget.subjects.contains(_subject) ? _subject : null,
-                decoration: const InputDecoration(labelText: 'Subject'),
+                decoration: InputDecoration(labelText: tr('Subject')),
                 items: [
                   for (final name in widget.subjects)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -1287,14 +1285,14 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
                     : ExamBankCategories.suggested.contains(_category)
                         ? _category
                         : '__custom__',
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: tr('Category')),
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('Unfiled')),
+                  DropdownMenuItem(value: '', child: Text(tr('Unfiled'))),
                   for (final name in ExamBankCategories.suggested)
                     DropdownMenuItem(value: name, child: Text(name)),
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: '__custom__',
-                    child: Text('Custom category'),
+                    child: Text(tr('Custom category')),
                   ),
                 ],
                 onChanged: (v) => setState(() => _category = v ?? _category),
@@ -1305,8 +1303,8 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _customCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Custom category name',
+                  decoration: InputDecoration(
+                    labelText: tr('Custom category name'),
                   ),
                 ),
               ],
@@ -1314,19 +1312,18 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
               DropdownButtonFormField<ExamVaultAccess>(
                 key: ValueKey('q-vault-$_vaultAccess'),
                 initialValue: _vaultAccess,
-                decoration: const InputDecoration(
-                  labelText: 'Accessibility',
-                  helperText:
-                      'My list stays private. School vault lets every teacher open and copy it.',
+                decoration: InputDecoration(
+                  labelText: tr('Accessibility'),
+                  helperText: tr('My list stays private. School vault lets every teacher open and copy it.'),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: ExamVaultAccess.private,
-                    child: Text('My list only'),
+                    child: Text(tr('My list only')),
                   ),
                   DropdownMenuItem(
                     value: ExamVaultAccess.vault,
-                    child: Text('Share to school vault'),
+                    child: Text(tr('Share to school vault')),
                   ),
                 ],
                 onChanged: (v) =>
@@ -1372,7 +1369,7 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: _save,
@@ -1489,7 +1486,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
     final title = _title.text.trim();
     if (title.isEmpty || _className.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Title and class are required.')),
+        SnackBar(content: Text(tr('Title and class are required.'))),
       );
       return;
     }
@@ -1503,9 +1500,8 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
     }
     if (_selected.isEmpty && filled.isEmpty && _attachments.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Add questions below, pick from your bank, or attach the paper file.',
+        SnackBar(
+          content: Text(tr('Add questions below, pick from your bank, or attach the paper file.'),
           ),
         ),
       );
@@ -1581,7 +1577,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
             children: [
               TextField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'Title'),
+                decoration: InputDecoration(labelText: tr('Title')),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
@@ -1591,16 +1587,16 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                     : ExamBankCategories.suggested.contains(_bankCategory)
                         ? _bankCategory
                         : '__custom__',
-                decoration: const InputDecoration(
-                  labelText: 'Bank category',
+                decoration: InputDecoration(
+                  labelText: tr('Bank category'),
                 ),
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('Unfiled')),
+                  DropdownMenuItem(value: '', child: Text(tr('Unfiled'))),
                   for (final name in ExamBankCategories.suggested)
                     DropdownMenuItem(value: name, child: Text(name)),
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: '__custom__',
-                    child: Text('Custom category'),
+                    child: Text(tr('Custom category')),
                   ),
                 ],
                 onChanged: (v) =>
@@ -1612,8 +1608,8 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _customCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Custom category name',
+                  decoration: InputDecoration(
+                    labelText: tr('Custom category name'),
                   ),
                 ),
               ],
@@ -1621,19 +1617,18 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
               DropdownButtonFormField<ExamVaultAccess>(
                 key: ValueKey('paper-vault-$_vaultAccess'),
                 initialValue: _vaultAccess,
-                decoration: const InputDecoration(
-                  labelText: 'Accessibility',
-                  helperText:
-                      'My list stays private. School vault lets every teacher open and copy it.',
+                decoration: InputDecoration(
+                  labelText: tr('Accessibility'),
+                  helperText: tr('My list stays private. School vault lets every teacher open and copy it.'),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: ExamVaultAccess.private,
-                    child: Text('My list only'),
+                    child: Text(tr('My list only')),
                   ),
                   DropdownMenuItem(
                     value: ExamVaultAccess.vault,
-                    child: Text('Share to school vault'),
+                    child: Text(tr('Share to school vault')),
                   ),
                 ],
                 onChanged: (v) =>
@@ -1644,7 +1639,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                 key: ValueKey('paper-class-$_className'),
                 initialValue:
                     widget.classes.contains(_className) ? _className : null,
-                decoration: const InputDecoration(labelText: 'Class'),
+                decoration: InputDecoration(labelText: tr('Class')),
                 items: [
                   for (final name in widget.classes)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -1661,7 +1656,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                 key: ValueKey('paper-subject-$_subject'),
                 initialValue:
                     widget.subjects.contains(_subject) ? _subject : null,
-                decoration: const InputDecoration(labelText: 'Subject'),
+                decoration: InputDecoration(labelText: tr('Subject')),
                 items: [
                   for (final name in widget.subjects)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -1679,15 +1674,14 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                 DropdownButtonFormField<String?>(
                   key: ValueKey('paper-unit-$_unitId-$_subject-$_className'),
                   initialValue: _unitId,
-                  decoration: const InputDecoration(
-                    labelText: 'Curriculum unit',
-                    helperText:
-                        'Pick a unit from the curriculum, or type the unit or section below.',
+                  decoration: InputDecoration(
+                    labelText: tr('Curriculum unit'),
+                    helperText: tr('Pick a unit from the curriculum, or type the unit or section below.'),
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Not linked — type below'),
+                      child: Text(tr('Not linked — type below')),
                     ),
                     for (final unit in _coverageUnits)
                       DropdownMenuItem<String?>(
@@ -1706,11 +1700,10 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
               if (_coverageUnits.isNotEmpty) const SizedBox(height: 8),
               TextField(
                 controller: _coverage,
-                decoration: const InputDecoration(
-                  labelText: 'Unit or section this exam covers',
-                  hintText: 'e.g. Unit 3 – Photosynthesis, or Section B',
-                  helperText:
-                      'Reviewers see this so they know which unit or section the paper covers.',
+                decoration: InputDecoration(
+                  labelText: tr('Unit or section this exam covers'),
+                  hintText: tr('e.g. Unit 3 – Photosynthesis, or Section B'),
+                  helperText: tr('Reviewers see this so they know which unit or section the paper covers.'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -1719,8 +1712,8 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                 initialValue: widget.categories.any((c) => c.id == _categoryId)
                     ? _categoryId
                     : null,
-                decoration: const InputDecoration(
-                  labelText: 'Markbook category',
+                decoration: InputDecoration(
+                  labelText: tr('Markbook category'),
                 ),
                 items: [
                   for (final cat in widget.categories)
@@ -1732,19 +1725,19 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
               DropdownButtonFormField<ExamKind>(
                 key: ValueKey('paper-kind-$_kind'),
                 initialValue: _kind,
-                decoration: const InputDecoration(labelText: 'Paper kind'),
-                items: const [
+                decoration: InputDecoration(labelText: tr('Paper kind')),
+                items: [
                   DropdownMenuItem(
                     value: ExamKind.school,
-                    child: Text('School exam'),
+                    child: Text(tr('School exam')),
                   ),
                   DropdownMenuItem(
                     value: ExamKind.national,
-                    child: Text('National exam desk'),
+                    child: Text(tr('National exam desk')),
                   ),
                   DropdownMenuItem(
                     value: ExamKind.model,
-                    child: Text('Model exam'),
+                    child: Text(tr('Model exam')),
                   ),
                 ],
                 onChanged: (v) => setState(() => _kind = v ?? _kind),
@@ -1753,20 +1746,21 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
               DropdownButtonFormField<ExamSittingMode>(
                 key: ValueKey('paper-sit-$_sittingMode'),
                 initialValue: _sittingMode,
-                decoration: const InputDecoration(
-                  labelText: 'Sitting',
-                  helperText:
-                      'Offline / lockdown papers are printed or attached. '
-                      'Students do not sit them in the portal.',
+                decoration: InputDecoration(
+                  labelText: tr('Sitting'),
+                  helperText: tr(
+                    'Offline / lockdown papers are printed or attached. '
+                    'Students do not sit them in the portal.',
+                  ),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: ExamSittingMode.online,
-                    child: Text('Online (student portal)'),
+                    child: Text(tr('Online (student portal)')),
                   ),
                   DropdownMenuItem(
                     value: ExamSittingMode.offline,
-                    child: Text('Offline / lockdown print'),
+                    child: Text(tr('Offline / lockdown print')),
                   ),
                 ],
                 onChanged: (v) =>
@@ -1790,7 +1784,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                     );
                     if (picked != null) setState(() => _startAt = picked);
                   },
-                  child: const Text('Set start'),
+                  child: Text(tr('Set start')),
                 ),
               ),
               ListTile(
@@ -1812,7 +1806,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                         );
                         if (picked != null) setState(() => _endAt = picked);
                       },
-                      child: const Text('Set end'),
+                      child: Text(tr('Set end')),
                     ),
                     if (_startAt != null || _endAt != null)
                       TextButton(
@@ -1820,7 +1814,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                           _startAt = null;
                           _endAt = null;
                         }),
-                        child: const Text('Clear'),
+                        child: Text(tr('Clear')),
                       ),
                   ],
                 ),
@@ -1835,15 +1829,13 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Questions',
+                child: Text(tr('Questions'),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Fill two or more questions here, then save the paper once. '
-                'A paper file alone is also enough.',
+              Text(tr('Fill two or more questions here, then save the paper once. '
+                'A paper file alone is also enough.'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               for (var i = 0; i < _drafts.length; i++) ...[
@@ -1895,8 +1887,7 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Or pick from your bank',
+                  child: Text(tr('Or pick from your bank'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
@@ -1928,9 +1919,9 @@ class _PaperEditorDialogState extends State<_PaperEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('Save'))),
       ],
     );
   }
@@ -2001,7 +1992,7 @@ class _AttemptScoreDialogState extends State<_AttemptScoreDialog> {
   Widget build(BuildContext context) {
     final attempt = _attempt;
     if (attempt == null) {
-      return const AlertDialog(content: Text('Attempt not found.'));
+      return AlertDialog(content: Text(tr('Attempt not found.')));
     }
     final paper = ExamService.instance.paperById(attempt.paperId);
     final questions = paper == null
@@ -2034,9 +2025,9 @@ class _AttemptScoreDialogState extends State<_AttemptScoreDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(tr('Close')),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save scores')),
+        FilledButton(onPressed: _save, child: Text(tr('Save scores'))),
       ],
     );
   }
@@ -2203,7 +2194,7 @@ class _DraftQuestionFields extends StatelessWidget {
                 ),
                 if (canRemove)
                   IconButton(
-                    tooltip: 'Remove this question',
+                    tooltip: tr('Remove this question'),
                     onPressed: onRemove,
                     icon: const Icon(Icons.remove_circle_outline),
                   ),
@@ -2212,29 +2203,28 @@ class _DraftQuestionFields extends StatelessWidget {
             TextField(
               controller: draft.prompt,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Question',
-                helperText:
-                    'Type the question, or leave blank and attach a file only.',
+              decoration: InputDecoration(
+                labelText: tr('Question'),
+                helperText: tr('Type the question, or leave blank and attach a file only.'),
               ),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<ExamQuestionType>(
               key: ValueKey('draft-$index-type-${draft.type}'),
               initialValue: draft.type,
-              decoration: const InputDecoration(labelText: 'Type'),
-              items: const [
+              decoration: InputDecoration(labelText: tr('Type')),
+              items: [
                 DropdownMenuItem(
                   value: ExamQuestionType.mcq,
-                  child: Text('Multiple choice'),
+                  child: Text(tr('Multiple choice')),
                 ),
                 DropdownMenuItem(
                   value: ExamQuestionType.shortAnswer,
-                  child: Text('Short answer'),
+                  child: Text(tr('Short answer')),
                 ),
                 DropdownMenuItem(
                   value: ExamQuestionType.essay,
-                  child: Text('Essay'),
+                  child: Text(tr('Essay')),
                 ),
               ],
               onChanged: (v) {
@@ -2246,11 +2236,11 @@ class _DraftQuestionFields extends StatelessWidget {
             TextField(
               controller: draft.points,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Points'),
+              decoration: InputDecoration(labelText: tr('Points')),
             ),
             if (draft.type == ExamQuestionType.mcq) ...[
               const SizedBox(height: 8),
-              const Text('Select the radio next to the correct choice.'),
+              Text(tr('Select the radio next to the correct choice.')),
               for (var i = 0; i < 4; i++)
                 RadioListTile<String>(
                   dense: true,
@@ -2343,8 +2333,7 @@ class _ExpandableQuestionCard extends StatelessWidget {
                   ),
                   title: Text('${choice.id}. ${choice.text}'),
                   trailing: choice.id == q.correctChoiceId
-                      ? const Text(
-                          'Answer',
+                      ? Text(tr('Answer'),
                           style: TextStyle(
                             color: Colors.green,
                             fontWeight: FontWeight.w600,

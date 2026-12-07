@@ -30,12 +30,11 @@ class WebSettingsHubPage extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.all(narrow ? 12 : 20),
           children: [
-            Text('Settings', style: WebErpTheme.sectionTitle(context)),
+            Text(tr('Settings'), style: WebErpTheme.sectionTitle(context)),
             const SizedBox(height: 4),
-            Text(
-              'Language, password, authenticator, and the leadership checks '
+            Text(tr('Language, password, authenticator, and the leadership checks '
               'for mail, storage, and go-live. School and campus names stay '
-              'on their own desks.',
+              'on their own desks.'),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -45,18 +44,16 @@ class WebSettingsHubPage extends StatelessWidget {
               Material(
                 color: Colors.orange.shade50,
                 borderRadius: BorderRadius.circular(12),
-                child: const ListTile(
+                child: ListTile(
                   leading: Icon(Icons.phonelink_lock_outlined),
-                  title: Text('Authenticator required'),
-                  subtitle: Text(
-                    'School Admin must enroll a second factor on this hub.',
+                  title: Text(tr('Authenticator required')),
+                  subtitle: Text(tr('School Admin must enroll a second factor on this hub.'),
                   ),
                 ),
               ),
             ],
             const SizedBox(height: 16),
-            Text(
-              'Leadership preflight',
+            Text(tr('Leadership preflight'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -121,8 +118,7 @@ class WebSettingsHubPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              'Related desks',
+            Text(tr('Related desks'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),

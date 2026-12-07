@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/bus_live_location_service.dart';
 import 'package:mayabela/services/bus_registry_service.dart';
@@ -100,13 +101,11 @@ class _WebTransportDashboardPageState extends State<WebTransportDashboardPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Transport',
+              Text(tr('Transport'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Register drivers, watch live GPS, and manage school buses.',
+              Text(tr('Register drivers, watch live GPS, and manage school buses.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -182,20 +181,20 @@ class _WebTransportDashboardPageState extends State<WebTransportDashboardPage> {
                 width: double.infinity,
                 decoration: WebErpTheme.cardDecoration(context),
                 child: buses.isEmpty
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(32),
-                        child: Center(child: Text('No buses registered yet.')),
+                        child: Center(child: Text(tr('No buses registered yet.'))),
                       )
                     : WebErpHScroll(
                         child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('Bus')),
-                          DataColumn(label: Text('Plate')),
-                          DataColumn(label: Text('Route')),
-                          DataColumn(label: Text('Driver')),
-                          DataColumn(label: Text('GPS')),
-                          DataColumn(label: Text('Riders')),
-                          DataColumn(label: Text('Onboard')),
+                        columns: [
+                          DataColumn(label: Text(tr('Bus'))),
+                          DataColumn(label: Text(tr('Plate'))),
+                          DataColumn(label: Text(tr('Route'))),
+                          DataColumn(label: Text(tr('Driver'))),
+                          DataColumn(label: Text(tr('GPS'))),
+                          DataColumn(label: Text(tr('Riders'))),
+                          DataColumn(label: Text(tr('Onboard'))),
                         ],
                         rows: [
                           for (final b in buses)

@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/constants/school_subjects.dart';
 import 'package:mayabela/models/announcement.dart';
 import 'package:mayabela/models/markbook.dart';
@@ -186,7 +187,7 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
     }
     if (assessments.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter at least one category score.')),
+        SnackBar(content: Text(tr('Enter at least one category score.'))),
       );
       return;
     }
@@ -277,11 +278,10 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Weighted markbook', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Weighted markbook'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 4),
-              Text(
-                'Enter homework, quizzes, classwork, midterm, and final. '
-                'The subject total is the weighted percentage and still goes through the existing grade approval chain.',
+              Text(tr('Enter homework, quizzes, classwork, midterm, and final. '
+                'The subject total is the weighted percentage and still goes through the existing grade approval chain.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -290,10 +290,10 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
               TabBar(
                 controller: _tabs,
                 isScrollable: true,
-                tabs: const [
-                  Tab(text: 'Class grid'),
-                  Tab(text: 'Category weights'),
-                  Tab(text: 'Audit trail'),
+                tabs: [
+                  Tab(text: tr('Class grid')),
+                  Tab(text: tr('Category weights')),
+                  Tab(text: tr('Audit trail')),
                 ],
               ),
             ],
@@ -332,8 +332,8 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
                   child: DropdownButtonFormField<String>(
                     key: ValueKey('class-$_className'),
                     initialValue: _className,
-                    decoration: const InputDecoration(
-                      labelText: 'Class',
+                    decoration: InputDecoration(
+                      labelText: tr('Class'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -357,8 +357,8 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
                   child: DropdownButtonFormField<String>(
                     key: ValueKey('subject-$_subject'),
                     initialValue: _subjects.contains(_subject) ? _subject : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Subject',
+                    decoration: InputDecoration(
+                      labelText: tr('Subject'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -381,22 +381,22 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
                   OutlinedButton.icon(
                     onPressed: _saving ? null : () => _save(submit: true),
                     icon: const Icon(Icons.send_outlined),
-                    label: const Text('Save & submit for approval'),
+                    label: Text(tr('Save & submit for approval')),
                   ),
                   OutlinedButton.icon(
                     onPressed: _exportCsv,
                     icon: const Icon(Icons.download_outlined),
-                    label: const Text('Export CSV'),
+                    label: Text(tr('Export CSV')),
                   ),
                   OutlinedButton.icon(
                     onPressed: _importCsv,
                     icon: const Icon(Icons.upload_file_outlined),
-                    label: const Text('Import CSV'),
+                    label: Text(tr('Import CSV')),
                   ),
                 ],
                 TextButton(
                   onPressed: () => widget.onNavigate?.call('report_cards'),
-                  child: const Text('Open report cards'),
+                  child: Text(tr('Open report cards')),
                 ),
               ],
             ),
@@ -411,24 +411,24 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
               ),
             const SizedBox(height: 12),
             if (cats.isEmpty)
-              const Text('Add category weights first, or enter a single final on the teacher grade screen.')
+              Text(tr('Add category weights first, or enter a single final on the teacher grade screen.'))
             else if (students.isEmpty)
-              const Text('No students in this class yet.')
+              Text(tr('No students in this class yet.'))
             else
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: DataTable(
                   headingRowColor: WidgetStatePropertyAll(Colors.grey.shade100),
                   columns: [
-                    const DataColumn(label: Text('Student')),
+                    DataColumn(label: Text(tr('Student'))),
                     for (final cat in cats)
                       DataColumn(
                         label: Text(
                           '${cat.label}\n${cat.weightPercent.toStringAsFixed(0)}%',
                         ),
                       ),
-                    const DataColumn(label: Text('Final')),
-                    const DataColumn(label: Text('Letter')),
+                    DataColumn(label: Text(tr('Final'))),
+                    DataColumn(label: Text(tr('Letter'))),
                   ],
                   rows: [
                     for (final student in students)
@@ -525,14 +525,13 @@ class _WebMarkbookPageState extends State<WebMarkbookPage>
     return ListView(
       padding: EdgeInsets.all(narrow ? 12 : 20),
       children: [
-        Text(
-          'Submit, approve, reject, and unlock events already logged by the '
-          'grade workflow. This is the audit trail — it does not change scores.',
+        Text(tr('Submit, approve, reject, and unlock events already logged by the '
+          'grade workflow. This is the audit trail — it does not change scores.'),
           style: TextStyle(color: Colors.grey.shade700),
         ),
         const SizedBox(height: 12),
         if (entries.isEmpty)
-          const Text('No grade audit events for this school yet.')
+          Text(tr('No grade audit events for this school yet.'))
         else
           for (final entry in entries)
             Padding(
@@ -619,8 +618,7 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
     return ListView(
       padding: widget.padding,
       children: [
-        Text(
-          'School-wide weights for every subject. Teachers enter marks in these columns; the final is the weighted average.',
+        Text(tr('School-wide weights for every subject. Teachers enter marks in these columns; the final is the weighted average.'),
           style: TextStyle(color: Colors.grey.shade700),
         ),
         const SizedBox(height: 12),
@@ -634,8 +632,8 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
                   child: TextFormField(
                     initialValue: _cats[i].label,
                     enabled: widget.canManage,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
+                    decoration: InputDecoration(
+                      labelText: tr('Category'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -649,8 +647,8 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
                     initialValue: _cats[i].weightPercent.toStringAsFixed(0),
                     enabled: widget.canManage,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Weight %',
+                    decoration: InputDecoration(
+                      labelText: tr('Weight %'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -662,7 +660,7 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
                 ),
                 if (widget.canManage)
                   IconButton(
-                    tooltip: 'Remove',
+                    tooltip: tr('Remove'),
                     onPressed: () => setState(() => _cats.removeAt(i)),
                     icon: const Icon(Icons.delete_outline),
                   ),
@@ -678,8 +676,7 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
         ),
         const SizedBox(height: 8),
         const SizedBox(height: 16),
-        Text(
-          'Letter scale (minimum percent)',
+        Text(tr('Letter scale (minimum percent)'),
           style: Theme.of(context).textTheme.titleSmall,
         ),
         const SizedBox(height: 8),
@@ -693,8 +690,8 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
                   child: TextFormField(
                     initialValue: _bands[i].letter,
                     enabled: widget.canManage,
-                    decoration: const InputDecoration(
-                      labelText: 'Letter',
+                    decoration: InputDecoration(
+                      labelText: tr('Letter'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -709,8 +706,8 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
                     initialValue: _bands[i].minPercent.toStringAsFixed(0),
                     enabled: widget.canManage,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Min %',
+                    decoration: InputDecoration(
+                      labelText: tr('Min %'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -727,10 +724,9 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
           ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Count missing categories as zero'),
-          subtitle: const Text(
-            'Off: live standing uses only entered marks (weights renormalized). '
-            'On: a blank category is 0% of its weight.',
+          title: Text(tr('Count missing categories as zero')),
+          subtitle: Text(tr('Off: live standing uses only entered marks (weights renormalized). '
+            'On: a blank category is 0% of its weight.'),
           ),
           value: _missingZero,
           onChanged: widget.canManage
@@ -753,19 +749,19 @@ class _MarkbookWeightsEditorState extends State<_MarkbookWeightsEditor> {
                   );
                 }),
                 icon: const Icon(Icons.add),
-                label: const Text('Add category'),
+                label: Text(tr('Add category')),
               ),
               OutlinedButton(
                 onPressed: () => setState(() {
                   _cats = List.of(MarkbookSettings.liaDefaults.categories);
                   _missingZero = false;
                 }),
-                child: const Text('Reset LIA defaults'),
+                child: Text(tr('Reset LIA defaults')),
               ),
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('Save weights'),
+                label: Text(tr('Save weights')),
               ),
             ],
           ),

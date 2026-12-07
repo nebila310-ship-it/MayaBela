@@ -144,7 +144,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
               _greetingHeader(context, narrow),
               const SizedBox(height: 16),
               if (stats.isNotEmpty) ...[
-                Text('Today at a glance',
+                Text(tr('Today at a glance'),
                     style: WebErpTheme.sectionTitle(context)),
                 const SizedBox(height: 10),
                 Wrap(
@@ -798,7 +798,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
             children: [
               Icon(Icons.pending_actions_outlined, color: WebErpTheme.primary),
               const SizedBox(width: 8),
-              Text('Needs your attention',
+              Text(tr('Needs your attention'),
                   style: WebErpTheme.sectionTitle(context)),
             ],
           ),
@@ -808,8 +808,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
               children: [
                 Icon(Icons.task_alt, color: Colors.green.shade600, size: 20),
                 const SizedBox(width: 8),
-                Text(
-                  'All clear — nothing is waiting on you right now.',
+                Text(tr('All clear — nothing is waiting on you right now.'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ],
@@ -878,22 +877,20 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
               const Icon(Icons.campaign_outlined, color: Colors.orange),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Latest announcements',
+                child: Text(tr('Latest announcements'),
                   style: WebErpTheme.sectionTitle(context),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               TextButton(
                 onPressed: () => _open('announcements'),
-                child: const Text('View all'),
+                child: Text(tr('View all')),
               ),
             ],
           ),
           const SizedBox(height: 6),
           if (latest.isEmpty)
-            Text(
-              'No announcements yet.',
+            Text(tr('No announcements yet.'),
               style: TextStyle(color: scheme.onSurfaceVariant),
             )
           else
@@ -963,18 +960,17 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
             children: [
               const Icon(Icons.event_outlined, color: Colors.blue),
               const SizedBox(width: 8),
-              Text('Upcoming events', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Upcoming events'), style: WebErpTheme.sectionTitle(context)),
               const Spacer(),
               TextButton(
                 onPressed: () => _open('calendar'),
-                child: const Text('Calendar'),
+                child: Text(tr('Calendar')),
               ),
             ],
           ),
           const SizedBox(height: 6),
           if (upcoming.isEmpty)
-            Text(
-              'No upcoming events scheduled.',
+            Text(tr('No upcoming events scheduled.'),
               style: TextStyle(color: scheme.onSurfaceVariant),
             )
           else
@@ -1046,7 +1042,7 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Quick actions', style: WebErpTheme.sectionTitle(context)),
+        Text(tr('Quick actions'), style: WebErpTheme.sectionTitle(context)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,

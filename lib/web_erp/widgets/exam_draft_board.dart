@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/theme/classroom_palette.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
@@ -22,22 +23,19 @@ class ExamDraftBoard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: WebErpTheme.cardDecoration(context),
-        child: const Text(
-          'Draft exams appear here by class and subject once a teacher prepares one.',
+        child: Text(tr('Draft exams appear here by class and subject once a teacher prepares one.'),
         ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Draft exams by class and subject',
+        Text(tr('Draft exams by class and subject'),
           style: Theme.of(context).textTheme.titleSmall,
         ),
         const SizedBox(height: 4),
-        Text(
-          'Each tile is one class and subject. Submit for review. Approved papers '
-          'are ready for print and never go to parents.',
+        Text(tr('Each tile is one class and subject. Submit for review. Approved papers '
+          'are ready for print and never go to parents.'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

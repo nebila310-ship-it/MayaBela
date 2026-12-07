@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/dashboard_badge_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
@@ -68,10 +69,10 @@ class WebErpSidebar extends StatelessWidget {
                   const Icon(Icons.school, color: Colors.white, size: 28),
                   if (!collapsed) ...[
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'MaJo Bridge',
-                        style: TextStyle(
+                        tr('MaJo Bridge'),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
@@ -82,10 +83,10 @@ class WebErpSidebar extends StatelessWidget {
                   ],
                   IconButton(
                     tooltip: inDrawer
-                        ? 'Close menu'
+                        ? tr('Close menu')
                         : collapsed
-                        ? 'Expand sidebar'
-                        : 'Collapse sidebar',
+                        ? tr('Expand sidebar')
+                        : tr('Collapse sidebar'),
                     onPressed: onToggleCollapse,
                     icon: Icon(
                       inDrawer
@@ -105,7 +106,7 @@ class WebErpSidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 if (!collapsed && favorites.isNotEmpty) ...[
-                  _sectionLabel('Favorites'),
+                  _sectionLabel(tr('Favorites')),
                   for (final id in favorites)
                     if (webErpNavItemById(id) != null &&
                         ModuleAccess.canView(id))
@@ -140,7 +141,7 @@ class WebErpSidebar extends StatelessWidget {
           section != null &&
           section.isNotEmpty &&
           section != lastSection) {
-        out.add(_sectionLabel(section));
+        out.add(_sectionLabel(tr(section)));
         lastSection = section;
       }
       out.add(
@@ -161,7 +162,7 @@ class WebErpSidebar extends StatelessWidget {
       child: Builder(
         builder: (context) {
           return Text(
-            text.toUpperCase(),
+            AppLocale.instance.isRtl ? text : text.toUpperCase(),
             style: TextStyle(
               color: ClassroomPalette.mutedOf(context),
               fontSize: 10,
@@ -194,7 +195,7 @@ class _NavTile extends StatelessWidget {
       return _tile(
         context: context,
         icon: item.icon,
-        label: item.label,
+        label: tr(item.label),
         color: ClassroomPalette.red,
         badge: 0,
       );
@@ -207,7 +208,7 @@ class _NavTile extends StatelessWidget {
     return _tile(
       context: context,
       icon: item.icon,
-      label: item.label,
+      label: tr(item.label),
       badge: badge,
     );
   }

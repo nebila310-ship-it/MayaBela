@@ -329,77 +329,90 @@ class AnimatedLanguageSelector extends StatelessWidget {
       builder: (context, _) {
         final s = AppLocale.instance.strings;
         final selected = AppLocale.instance.code;
-        final options = [('en', s.english), ('am', s.amharic), ('om', s.oromo)];
+        final options = [
+          ('en', s.english),
+          ('am', s.amharic),
+          ('om', s.oromo),
+          ('ar', s.arabic),
+        ];
         final index = options.indexWhere((o) => o.$1 == selected);
         final activeIndex = index < 0 ? 0 : index;
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final segmentWidth = constraints.maxWidth / options.length;
-            final unselected = SettingsPalette.deepOf(context);
-            return Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: SettingsPalette.surfaceOf(context),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: SettingsPalette.borderOf(context)),
-              ),
-              child: Stack(
-                children: [
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    left: activeIndex * segmentWidth + 4,
-                    top: 4,
-                    bottom: 4,
-                    width: segmentWidth - 8,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: SettingsPalette.accentOf(context),
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: SettingsPalette.accentOf(
-                              context,
-                            ).withValues(alpha: 0.28),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+        return Directionality(
+          textDirection: TextDirection.ltr,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final segmentWidth = constraints.maxWidth / options.length;
+              final unselected = SettingsPalette.deepOf(context);
+              return Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  color: SettingsPalette.surfaceOf(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: SettingsPalette.borderOf(context)),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      left: activeIndex * segmentWidth + 4,
+                      top: 4,
+                      bottom: 4,
+                      width: segmentWidth - 8,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: SettingsPalette.accentOf(context),
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: SettingsPalette.accentOf(
+                                context,
+                              ).withValues(alpha: 0.28),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      for (final (code, label) in options)
-                        Expanded(
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () => AppLocale.instance.setLanguage(code),
-                              child: Center(
-                                child: AnimatedDefaultTextStyle(
-                                  duration: const Duration(milliseconds: 200),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                    color: selected == code
-                                        ? Colors.white
-                                        : unselected,
+                    Row(
+                      children: [
+                        for (final (code, label) in options)
+                          Expanded(
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () =>
+                                    AppLocale.instance.setLanguage(code),
+                                child: Center(
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: const Duration(milliseconds: 200),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                      color: selected == code
+                                          ? Colors.white
+                                          : unselected,
+                                    ),
+                                    child: Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                  child: Text(label),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         );
       },
     );

@@ -227,8 +227,8 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
                             DropdownButtonFormField<String>(
                               initialValue:
                                   classes.contains(className) ? className : null,
-                              decoration: const InputDecoration(
-                                labelText: 'Class',
+                              decoration: InputDecoration(
+                                labelText: tr('Class'),
                                 border: OutlineInputBorder(),
                               ),
                               items: [
@@ -244,8 +244,8 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
                               initialValue: SchoolSubjects.all.contains(subject)
                                   ? subject
                                   : subject,
-                              decoration: const InputDecoration(
-                                labelText: 'Subject',
+                              decoration: InputDecoration(
+                                labelText: tr('Subject'),
                                 border: OutlineInputBorder(),
                               ),
                               items: [
@@ -356,8 +356,8 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
               TextField(
                 controller: commentCtrl,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Teacher comment',
+                decoration: InputDecoration(
+                  labelText: tr('Teacher comment'),
                 ),
               ),
             ],
@@ -366,15 +366,15 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'save'),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, 'push'),
-            child: const Text('Save & push to markbook'),
+            child: Text(tr('Save & push to markbook')),
           ),
         ],
       ),
@@ -411,7 +411,7 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
     final narrow = WebViewport.isNarrow(context);
     final s = AppLocale.instance.strings;
     if (!_canView) {
-      return const Center(child: Text('You do not have access to homework.'));
+      return Center(child: Text(tr('You do not have access to homework.')));
     }
     return ListenableBuilder(
       listenable: SchoolContentSyncService.instance,
@@ -469,15 +469,15 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
               child: DropdownButtonFormField<String?>(
                 key: ValueKey('hw-class-$_className'),
                 initialValue: _className,
-                decoration: const InputDecoration(
-                  labelText: 'Class',
+                decoration: InputDecoration(
+                  labelText: tr('Class'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All classes'),
+                    child: Text(tr('All classes')),
                   ),
                   for (final name in _classes)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -709,8 +709,8 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
                                 ),
                               ),
                             if (students.isEmpty)
-                              const ListTile(
-                                title: Text('No students listed for this class.'),
+                              ListTile(
+                                title: Text(tr('No students listed for this class.')),
                               )
                             else
                               for (final student in students)
@@ -739,7 +739,7 @@ class _WebHomeworkPageState extends State<WebHomeworkPage> {
                                             item,
                                             student.studentId,
                                           ),
-                                          child: const Text('Score'),
+                                          child: Text(tr('Score')),
                                         )
                                       : null,
                                 ),

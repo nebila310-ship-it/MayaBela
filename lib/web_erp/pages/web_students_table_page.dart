@@ -65,8 +65,8 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('You do not have permission to add students.'),
+      SnackBar(
+        content: Text(tr('You do not have permission to add students.')),
       ),
     );
   }
@@ -262,14 +262,14 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('Students', style: WebErpTheme.sectionTitle(context)),
+        Text(tr('Students'), style: WebErpTheme.sectionTitle(context)),
         if (_canManage)
           SizedBox(
             width: narrow ? double.infinity : null,
             child: FilledButton.icon(
               onPressed: _openAdd,
               icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const Text('Add Student'),
+              label: Text(tr('Add Student')),
             ),
           ),
         if (_canManage)
@@ -279,7 +279,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
               scope: EnrolmentImportScope.students,
             ),
             icon: const Icon(Icons.upload_file_outlined),
-            label: const Text('Import Excel'),
+            label: Text(tr('Import Excel')),
           ),
         if (_canManage && students.isNotEmpty)
           OutlinedButton.icon(
@@ -312,7 +312,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
         OutlinedButton.icon(
           onPressed: () => widget.onNavigate?.call('sis'),
           icon: const Icon(Icons.badge_outlined),
-          label: const Text('Student SIS'),
+          label: Text(tr('Student SIS')),
         ),
         SizedBox(
           width: narrow ? double.infinity : 260,
@@ -320,8 +320,8 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             controller: _search,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _runSearch(),
-            decoration: const InputDecoration(
-              hintText: 'Search by name or student ID…',
+            decoration: InputDecoration(
+              hintText: tr('Search by name or student ID…'),
               prefixIcon: Icon(Icons.search),
               isDense: true,
               border: OutlineInputBorder(),
@@ -331,16 +331,16 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
         FilledButton.icon(
           onPressed: _runSearch,
           icon: const Icon(Icons.search),
-          label: const Text('Search'),
+          label: Text(tr('Search')),
         ),
         SizedBox(
           width: narrow ? double.infinity : null,
           child: DropdownButton<String?>(
             isExpanded: narrow,
             value: _gradeFilter,
-            hint: const Text('Grade'),
+            hint: Text(tr('Grade')),
             items: [
-              const DropdownMenuItem(value: null, child: Text('All grades')),
+              DropdownMenuItem(value: null, child: Text(tr('All grades'))),
               for (final g in grades)
                 DropdownMenuItem(value: g, child: Text(g)),
             ],
@@ -355,11 +355,11 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
           child: DropdownButton<String>(
             isExpanded: narrow,
             value: _lifecycleFilter,
-            items: const [
-              DropdownMenuItem(value: 'active', child: Text('Active')),
-              DropdownMenuItem(value: 'graduated', child: Text('Alumni')),
-              DropdownMenuItem(value: 'left', child: Text('Withdrawn')),
-              DropdownMenuItem(value: 'all', child: Text('All statuses')),
+            items: [
+              DropdownMenuItem(value: 'active', child: Text(tr('Active'))),
+              DropdownMenuItem(value: 'graduated', child: Text(tr('Alumni'))),
+              DropdownMenuItem(value: 'left', child: Text(tr('Withdrawn'))),
+              DropdownMenuItem(value: 'all', child: Text(tr('All statuses'))),
             ],
             onChanged: (v) => setState(() {
               _lifecycleFilter = v ?? 'active';
@@ -373,11 +373,11 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             child: DropdownButton<String?>(
               isExpanded: narrow,
               value: _campusFilter,
-              hint: const Text('Campus'),
+              hint: Text(tr('Campus')),
               items: [
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: null,
-                  child: Text('All campuses'),
+                  child: Text(tr('All campuses')),
                 ),
                 for (final c in campuses)
                   DropdownMenuItem(value: c, child: Text(c)),
@@ -396,12 +396,12 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
           label: Text(AppLocale.instance.strings.studentQrCodes),
         ),
         IconButton(
-          tooltip: 'Export Excel',
+          tooltip: tr('Export Excel'),
           onPressed: () {},
           icon: const Icon(Icons.table_view_outlined),
         ),
         IconButton(
-          tooltip: 'Print QR cards',
+          tooltip: tr('Print QR cards'),
           onPressed: students.isEmpty
               ? null
               : () => showStudentQrPrintPreview(context, students: students),
@@ -455,13 +455,13 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
         children: [
           Icon(Icons.school_outlined, size: 48, color: Colors.grey.shade400),
           const SizedBox(height: 12),
-          const Text('No students registered yet.'),
+          Text(tr('No students registered yet.')),
           if (_canManage) ...[
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: _openAdd,
               icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const Text('Add Student'),
+              label: Text(tr('Add Student')),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -470,7 +470,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                 scope: EnrolmentImportScope.students,
               ),
               icon: const Icon(Icons.upload_file_outlined),
-              label: const Text('Import Excel'),
+              label: Text(tr('Import Excel')),
             ),
           ],
         ],
@@ -520,7 +520,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                   : (v) => _toggleStudent(student.studentId, v == true),
             ),
           IconButton(
-            tooltip: 'View profile',
+            tooltip: tr('View profile'),
             icon: const Icon(Icons.visibility_outlined),
             onPressed: () => _openProfile(student),
           ),
@@ -569,22 +569,22 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                   horizontalMargin: 16,
                   columnSpacing: 20,
                   columns: [
-                    const DataColumn(label: Text('Photo')),
-                    const DataColumn(label: Text('Student ID')),
-                    const DataColumn(label: Text('Name')),
-                    const DataColumn(label: Text('Grade')),
-                    const DataColumn(label: Text('Section')),
-                    if (multiCampus) const DataColumn(label: Text('Campus')),
-                    const DataColumn(label: Text('Parent')),
-                    const DataColumn(label: Text('Transport')),
-                    const DataColumn(
-                      label: SizedBox(width: 160, child: Text('Status')),
+                    DataColumn(label: Text(tr('Photo'))),
+                    DataColumn(label: Text(tr('Student ID'))),
+                    DataColumn(label: Text(tr('Name'))),
+                    DataColumn(label: Text(tr('Grade'))),
+                    DataColumn(label: Text(tr('Section'))),
+                    if (multiCampus) DataColumn(label: Text(tr('Campus'))),
+                    DataColumn(label: Text(tr('Parent'))),
+                    DataColumn(label: Text(tr('Transport'))),
+                    DataColumn(
+                      label: SizedBox(width: 160, child: Text(tr('Status'))),
                     ),
-                    const DataColumn(
-                      label: SizedBox(width: 150, child: Text('Student type')),
+                    DataColumn(
+                      label: SizedBox(width: 150, child: Text(tr('Student type'))),
                     ),
-                    const DataColumn(
-                      label: SizedBox(width: 152, child: Text('Actions')),
+                    DataColumn(
+                      label: SizedBox(width: 152, child: Text(tr('Actions'))),
                     ),
                   ],
                   rows: [
@@ -670,7 +670,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                                     onPressed: () => _openProfile(s),
                                   ),
                                   IconButton(
-                                    tooltip: 'Open SIS',
+                                    tooltip: tr('Open SIS'),
                                     visualDensity: VisualDensity.compact,
                                     icon: const Icon(
                                       Icons.folder_shared_outlined,

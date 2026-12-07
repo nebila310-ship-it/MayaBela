@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/announcement.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/grade_analytics_service.dart';
@@ -119,11 +120,10 @@ class _WebReportCardsPageState extends State<WebReportCardsPage> {
     return ListView(
       padding: EdgeInsets.all(narrow ? 12 : 20),
       children: [
-        Text('Report cards', style: WebErpTheme.sectionTitle(context)),
+        Text(tr('Report cards'), style: WebErpTheme.sectionTitle(context)),
         const SizedBox(height: 4),
-        Text(
-          'Term report with weighted subject finals, GPA, attendance, and comments. '
-          'Parents and students only see a published card (and already-approved subject grades).',
+        Text(tr('Term report with weighted subject finals, GPA, attendance, and comments. '
+          'Parents and students only see a published card (and already-approved subject grades).'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -141,13 +141,13 @@ class _WebReportCardsPageState extends State<WebReportCardsPage> {
                 initialValue: _className == null || _className!.isEmpty
                     ? ''
                     : (_classes.contains(_className) ? _className : ''),
-                decoration: const InputDecoration(
-                  labelText: 'Class',
+                decoration: InputDecoration(
+                  labelText: tr('Class'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('All classes')),
+                  DropdownMenuItem(value: '', child: Text(tr('All classes'))),
                   for (final name in _classes)
                     DropdownMenuItem(value: name, child: Text(name)),
                 ],
@@ -160,8 +160,8 @@ class _WebReportCardsPageState extends State<WebReportCardsPage> {
               width: 240,
               child: TextField(
                 controller: _search,
-                decoration: const InputDecoration(
-                  hintText: 'Search student…',
+                decoration: InputDecoration(
+                  hintText: tr('Search student…'),
                   prefixIcon: Icon(Icons.search),
                   isDense: true,
                   border: OutlineInputBorder(),
@@ -173,18 +173,17 @@ class _WebReportCardsPageState extends State<WebReportCardsPage> {
             Chip(label: Text('${pending.length} pending approval')),
             TextButton(
               onPressed: () => widget.onNavigate?.call('markbook'),
-              child: const Text('Open markbook'),
+              child: Text(tr('Open markbook')),
             ),
             TextButton(
               onPressed: () => widget.onNavigate?.call('grade_approvals'),
-              child: const Text('Open approval queue'),
+              child: Text(tr('Open approval queue')),
             ),
           ],
         ),
         if (pending.isNotEmpty) ...[
           const SizedBox(height: 14),
-          Text(
-            'Waiting for approval',
+          Text(tr('Waiting for approval'),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -249,7 +248,7 @@ class _WebReportCardsPageState extends State<WebReportCardsPage> {
                       key: ValueKey(
                         'report-card-list-download-${report.studentId ?? report.studentName}',
                       ),
-                      tooltip: 'Download PDF',
+                      tooltip: tr('Download PDF'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _deliverCard(report, false),
                       icon: const Icon(Icons.download_outlined),
@@ -258,7 +257,7 @@ class _WebReportCardsPageState extends State<WebReportCardsPage> {
                       key: ValueKey(
                         'report-card-list-print-${report.studentId ?? report.studentName}',
                       ),
-                      tooltip: 'Print',
+                      tooltip: tr('Print'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _deliverCard(report, true),
                       icon: const Icon(Icons.print_outlined),
@@ -348,8 +347,8 @@ class _ReportCardEditorDialogState extends State<_ReportCardEditorDialog> {
               TextField(
                 controller: _term,
                 enabled: widget.canManage,
-                decoration: const InputDecoration(
-                  labelText: 'Term',
+                decoration: InputDecoration(
+                  labelText: tr('Term'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -358,8 +357,8 @@ class _ReportCardEditorDialogState extends State<_ReportCardEditorDialog> {
                 controller: _homeroom,
                 enabled: widget.canManage,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Homeroom comment',
+                decoration: InputDecoration(
+                  labelText: tr('Homeroom comment'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -368,16 +367,15 @@ class _ReportCardEditorDialogState extends State<_ReportCardEditorDialog> {
                 controller: _principal,
                 enabled: widget.canManage,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Principal comment',
+                decoration: InputDecoration(
+                  labelText: tr('Principal comment'),
                   border: OutlineInputBorder(),
                 ),
               ),
               if (report.reportCardPublished)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    'This report card is already published to parents.',
+                  child: Text(tr('This report card is already published to parents.'),
                   ),
                 ),
             ],
@@ -387,7 +385,7 @@ class _ReportCardEditorDialogState extends State<_ReportCardEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(tr('Close')),
         ),
         if (widget.canManage)
           TextButton(
@@ -401,7 +399,7 @@ class _ReportCardEditorDialogState extends State<_ReportCardEditorDialog> {
               );
               Navigator.of(context).pop('draft');
             },
-            child: const Text('Save draft'),
+            child: Text(tr('Save draft')),
           ),
         if (widget.canManage)
           FilledButton(
@@ -415,7 +413,7 @@ class _ReportCardEditorDialogState extends State<_ReportCardEditorDialog> {
               );
               Navigator.of(context).pop('published');
             },
-            child: const Text('Publish to parents'),
+            child: Text(tr('Publish to parents')),
           ),
       ],
     );

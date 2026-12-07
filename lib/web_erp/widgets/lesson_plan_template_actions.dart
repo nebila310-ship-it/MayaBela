@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/lesson_plan_pace_service.dart';
@@ -37,17 +38,17 @@ class LessonPlanTemplateActions extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: () => _download(context, LessonPlanCadence.weekly),
           icon: const Icon(Icons.download_outlined, size: 18),
-          label: const Text('Download weekly template'),
+          label: Text(tr('Download weekly template')),
         ),
         OutlinedButton.icon(
           onPressed: () => _download(context, LessonPlanCadence.term),
           icon: const Icon(Icons.calendar_month_outlined, size: 18),
-          label: const Text('Download year / term template'),
+          label: Text(tr('Download year / term template')),
         ),
         FilledButton.tonalIcon(
           onPressed: () => _upload(context),
           icon: const Icon(Icons.upload_file_outlined, size: 18),
-          label: const Text('Upload filled plan'),
+          label: Text(tr('Upload filled plan')),
         ),
       ],
     );
@@ -97,7 +98,7 @@ class LessonPlanTemplateActions extends StatelessWidget {
     if (bytes == null) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not read that file. Try again.')),
+        SnackBar(content: Text(tr('Could not read that file. Try again.'))),
       );
       return;
     }

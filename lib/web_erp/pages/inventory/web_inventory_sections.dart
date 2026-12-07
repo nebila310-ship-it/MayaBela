@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/inventory_models.dart';
 import 'package:mayabela/services/inventory_service.dart';
 import 'package:mayabela/services/inventory_storage_service.dart';
@@ -98,13 +99,13 @@ class WebInventoryDashboardSection extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => showInventoryItemDialog(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add Item'),
+                  label: Text(tr('Add Item')),
                 ),
               if (InventoryPermissions.canStockInOut) ...[
                 FilledButton.icon(
                   onPressed: () => showStockInDialog(context),
                   icon: const Icon(Icons.add_box_outlined),
-                  label: const Text('Stock In'),
+                  label: Text(tr('Stock In')),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.green.shade700,
                   ),
@@ -112,7 +113,7 @@ class WebInventoryDashboardSection extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => showStockOutDialog(context),
                   icon: const Icon(Icons.output_outlined),
-                  label: const Text('Stock Out'),
+                  label: Text(tr('Stock Out')),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.orange.shade800,
                   ),
@@ -122,7 +123,7 @@ class WebInventoryDashboardSection extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => onNavigate(9),
                   icon: const Icon(Icons.assessment_outlined),
-                  label: const Text('View Reports'),
+                  label: Text(tr('View Reports')),
                 ),
             ],
           ),
@@ -165,17 +166,17 @@ class WebInventoryDashboardSection extends StatelessWidget {
             },
           ),
           const SizedBox(height: 20),
-          Text('Recent Stock Activity', style: WebErpTheme.sectionTitle(context)),
+          Text(tr('Recent Stock Activity'), style: WebErpTheme.sectionTitle(context)),
           const SizedBox(height: 12),
           inventoryDataCard(
             context,
             child: DataTable(
-              columns: const [
-                DataColumn(label: Text('Date')),
-                DataColumn(label: Text('Type')),
-                DataColumn(label: Text('Item')),
-                DataColumn(label: Text('Qty')),
-                DataColumn(label: Text('Details')),
+              columns: [
+                DataColumn(label: Text(tr('Date'))),
+                DataColumn(label: Text(tr('Type'))),
+                DataColumn(label: Text(tr('Item'))),
+                DataColumn(label: Text(tr('Qty'))),
+                DataColumn(label: Text(tr('Details'))),
               ],
               rows: [
                 for (final t in stats.recentTransactions)
@@ -297,7 +298,7 @@ class _WebInventoryItemsSectionState extends State<WebInventoryItemsSection> {
                 FilledButton.icon(
                   onPressed: () => showInventoryItemDialog(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add Item'),
+                  label: Text(tr('Add Item')),
                 ),
             ],
           ),
@@ -315,13 +316,13 @@ class _WebInventoryItemsSectionState extends State<WebInventoryItemsSection> {
                 width: 220,
                 child: DropdownButtonFormField<InventoryItemCategory?>(
                   initialValue: _category,
-                  decoration: const InputDecoration(
-                    labelText: 'Category',
+                  decoration: InputDecoration(
+                    labelText: tr('Category'),
                     isDense: true,
                     border: OutlineInputBorder(),
                   ),
                   items: [
-                    const DropdownMenuItem(value: null, child: Text('All')),
+                    DropdownMenuItem(value: null, child: Text(tr('All'))),
                     for (final c in InventoryItemCategory.values)
                       DropdownMenuItem(value: c, child: Text(c.label)),
                   ],
@@ -332,15 +333,15 @@ class _WebInventoryItemsSectionState extends State<WebInventoryItemsSection> {
                 width: 180,
                 child: DropdownButtonFormField<String?>(
                   initialValue: _stockFilter,
-                  decoration: const InputDecoration(
-                    labelText: 'Stock Status',
+                  decoration: InputDecoration(
+                    labelText: tr('Stock Status'),
                     isDense: true,
                     border: OutlineInputBorder(),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: null, child: Text('All')),
-                    DropdownMenuItem(value: 'low', child: Text('Low Stock')),
-                    DropdownMenuItem(value: 'out', child: Text('Out of Stock')),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(tr('All'))),
+                    DropdownMenuItem(value: 'low', child: Text(tr('Low Stock'))),
+                    DropdownMenuItem(value: 'out', child: Text(tr('Out of Stock'))),
                   ],
                   onChanged: (v) => setState(() => _stockFilter = v),
                 ),
@@ -358,18 +359,18 @@ class _WebInventoryItemsSectionState extends State<WebInventoryItemsSection> {
                 : inventoryDataCard(
                     context,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('ID')),
-                        DataColumn(label: Text('Name')),
-                        DataColumn(label: Text('Image')),
-                        DataColumn(label: Text('Category')),
-                        DataColumn(label: Text('Qty')),
-                        DataColumn(label: Text('Unit')),
-                        DataColumn(label: Text('Min')),
-                        DataColumn(label: Text('Location')),
-                        DataColumn(label: Text('Price')),
-                        DataColumn(label: Text('Status')),
-                        DataColumn(label: Text('Actions')),
+                      columns: [
+                        DataColumn(label: Text(tr('ID'))),
+                        DataColumn(label: Text(tr('Name'))),
+                        DataColumn(label: Text(tr('Image'))),
+                        DataColumn(label: Text(tr('Category'))),
+                        DataColumn(label: Text(tr('Qty'))),
+                        DataColumn(label: Text(tr('Unit'))),
+                        DataColumn(label: Text(tr('Min'))),
+                        DataColumn(label: Text(tr('Location'))),
+                        DataColumn(label: Text(tr('Price'))),
+                        DataColumn(label: Text(tr('Status'))),
+                        DataColumn(label: Text(tr('Actions'))),
                       ],
                       rows: [
                         for (final i in items)
@@ -411,7 +412,7 @@ class _WebInventoryItemsSectionState extends State<WebInventoryItemsSection> {
                                         children: [
                                           IconButton(
                                             icon: const Icon(Icons.edit_outlined, size: 18),
-                                            tooltip: 'Edit',
+                                            tooltip: tr('Edit'),
                                             onPressed: () => showInventoryItemDialog(
                                               context,
                                               existing: i,
@@ -419,23 +420,23 @@ class _WebInventoryItemsSectionState extends State<WebInventoryItemsSection> {
                                           ),
                                           IconButton(
                                             icon: const Icon(Icons.delete_outline, size: 18),
-                                            tooltip: 'Delete',
+                                            tooltip: tr('Delete'),
                                             onPressed: () async {
                                               final ok = await showDialog<bool>(
                                                 context: context,
                                                 builder: (ctx) => AlertDialog(
-                                                  title: const Text('Delete item?'),
+                                                  title: Text(tr('Delete item?')),
                                                   content: Text('Remove ${i.name}?'),
                                                   actions: [
                                                     TextButton(
                                                       onPressed: () =>
                                                           Navigator.pop(ctx, false),
-                                                      child: const Text('Cancel'),
+                                                      child: Text(tr('Cancel')),
                                                     ),
                                                     FilledButton(
                                                       onPressed: () =>
                                                           Navigator.pop(ctx, true),
-                                                      child: const Text('Delete'),
+                                                      child: Text(tr('Delete')),
                                                     ),
                                                   ],
                                                 ),
@@ -517,26 +518,26 @@ class WebInventoryStockSection extends StatelessWidget {
                     context,
                     child: DataTable(
                       columns: isStockIn
-                          ? const [
-                              DataColumn(label: Text('Txn ID')),
-                              DataColumn(label: Text('Date')),
-                              DataColumn(label: Text('Item')),
-                              DataColumn(label: Text('Qty')),
-                              DataColumn(label: Text('Supplier/Donor')),
-                              DataColumn(label: Text('Invoice')),
-                              DataColumn(label: Text('Attachment')),
-                              DataColumn(label: Text('Received By')),
-                              DataColumn(label: Text('Notes')),
+                          ? [
+                              DataColumn(label: Text(tr('Txn ID'))),
+                              DataColumn(label: Text(tr('Date'))),
+                              DataColumn(label: Text(tr('Item'))),
+                              DataColumn(label: Text(tr('Qty'))),
+                              DataColumn(label: Text(tr('Supplier/Donor'))),
+                              DataColumn(label: Text(tr('Invoice'))),
+                              DataColumn(label: Text(tr('Attachment'))),
+                              DataColumn(label: Text(tr('Received By'))),
+                              DataColumn(label: Text(tr('Notes'))),
                             ]
-                          : const [
-                              DataColumn(label: Text('Txn ID')),
-                              DataColumn(label: Text('Date')),
-                              DataColumn(label: Text('Item')),
-                              DataColumn(label: Text('Qty')),
-                              DataColumn(label: Text('Issued To')),
-                              DataColumn(label: Text('Type')),
-                              DataColumn(label: Text('Approved By')),
-                              DataColumn(label: Text('Reason')),
+                          : [
+                              DataColumn(label: Text(tr('Txn ID'))),
+                              DataColumn(label: Text(tr('Date'))),
+                              DataColumn(label: Text(tr('Item'))),
+                              DataColumn(label: Text(tr('Qty'))),
+                              DataColumn(label: Text(tr('Issued To'))),
+                              DataColumn(label: Text(tr('Type'))),
+                              DataColumn(label: Text(tr('Approved By'))),
+                              DataColumn(label: Text(tr('Reason'))),
                             ],
                       rows: [
                         for (final t in txns)
@@ -618,7 +619,7 @@ class _WebInventoryStudentIssuedSectionState
                 FilledButton.icon(
                   onPressed: () => _addStudentIssue(context),
                   icon: const Icon(Icons.person_add_outlined),
-                  label: const Text('Issue to Student'),
+                  label: Text(tr('Issue to Student')),
                 ),
             ],
           ),
@@ -638,15 +639,15 @@ class _WebInventoryStudentIssuedSectionState
                 : inventoryDataCard(
                     context,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Student ID')),
-                        DataColumn(label: Text('Name')),
-                        DataColumn(label: Text('Grade/Class')),
-                        DataColumn(label: Text('Item')),
-                        DataColumn(label: Text('Qty')),
-                        DataColumn(label: Text('Date Issued')),
-                        DataColumn(label: Text('Return Status')),
-                        DataColumn(label: Text('Actions')),
+                      columns: [
+                        DataColumn(label: Text(tr('Student ID'))),
+                        DataColumn(label: Text(tr('Name'))),
+                        DataColumn(label: Text(tr('Grade/Class'))),
+                        DataColumn(label: Text(tr('Item'))),
+                        DataColumn(label: Text(tr('Qty'))),
+                        DataColumn(label: Text(tr('Date Issued'))),
+                        DataColumn(label: Text(tr('Return Status'))),
+                        DataColumn(label: Text(tr('Actions'))),
                       ],
                       rows: [
                         for (final e in items)
@@ -855,7 +856,7 @@ class _WebInventoryClassroomSectionState
                 FilledButton.icon(
                   onPressed: () => _addEntry(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Assign Item'),
+                  label: Text(tr('Assign Item')),
                 ),
             ],
           ),
@@ -875,12 +876,12 @@ class _WebInventoryClassroomSectionState
                 : inventoryDataCard(
                     context,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Classroom')),
-                        DataColumn(label: Text('Grade')),
-                        DataColumn(label: Text('Item')),
-                        DataColumn(label: Text('Quantity')),
-                        DataColumn(label: Text('Condition')),
+                      columns: [
+                        DataColumn(label: Text(tr('Classroom'))),
+                        DataColumn(label: Text(tr('Grade'))),
+                        DataColumn(label: Text(tr('Item'))),
+                        DataColumn(label: Text(tr('Quantity'))),
+                        DataColumn(label: Text(tr('Condition'))),
                       ],
                       rows: [
                         for (final e in entries)
@@ -1035,7 +1036,7 @@ class _WebInventoryAssetsSectionState extends State<WebInventoryAssetsSection> {
                 FilledButton.icon(
                   onPressed: () => showAssetDialog(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add Asset'),
+                  label: Text(tr('Add Asset')),
                 ),
             ],
           ),
@@ -1055,18 +1056,18 @@ class _WebInventoryAssetsSectionState extends State<WebInventoryAssetsSection> {
                 : inventoryDataCard(
                     context,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Asset ID')),
-                        DataColumn(label: Text('Photo')),
-                        DataColumn(label: Text('Name')),
-                        DataColumn(label: Text('Category')),
-                        DataColumn(label: Text('Serial')),
-                        DataColumn(label: Text('Purchase Date')),
-                        DataColumn(label: Text('Price')),
-                        DataColumn(label: Text('Location')),
-                        DataColumn(label: Text('Assigned')),
-                        DataColumn(label: Text('Condition')),
-                        DataColumn(label: Text('Actions')),
+                      columns: [
+                        DataColumn(label: Text(tr('Asset ID'))),
+                        DataColumn(label: Text(tr('Photo'))),
+                        DataColumn(label: Text(tr('Name'))),
+                        DataColumn(label: Text(tr('Category'))),
+                        DataColumn(label: Text(tr('Serial'))),
+                        DataColumn(label: Text(tr('Purchase Date'))),
+                        DataColumn(label: Text(tr('Price'))),
+                        DataColumn(label: Text(tr('Location'))),
+                        DataColumn(label: Text(tr('Assigned'))),
+                        DataColumn(label: Text(tr('Condition'))),
+                        DataColumn(label: Text(tr('Actions'))),
                       ],
                       rows: [
                         for (final a in assets)
@@ -1136,7 +1137,7 @@ class WebInventorySuppliersSection extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => showSupplierDialog(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add Supplier'),
+                  label: Text(tr('Add Supplier')),
                 ),
             ],
           ),
@@ -1151,12 +1152,12 @@ class WebInventorySuppliersSection extends StatelessWidget {
                 : inventoryDataCard(
                     context,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Name')),
-                        DataColumn(label: Text('Contact')),
-                        DataColumn(label: Text('Address')),
-                        DataColumn(label: Text('Products Supplied')),
-                        DataColumn(label: Text('Recent Purchases')),
+                      columns: [
+                        DataColumn(label: Text(tr('Name'))),
+                        DataColumn(label: Text(tr('Contact'))),
+                        DataColumn(label: Text(tr('Address'))),
+                        DataColumn(label: Text(tr('Products Supplied'))),
+                        DataColumn(label: Text(tr('Recent Purchases'))),
                       ],
                       rows: [
                         for (final s in suppliers)
@@ -1213,7 +1214,7 @@ class WebInventoryMaintenanceSection extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () => showMaintenanceDialog(context),
                 icon: const Icon(Icons.report_problem_outlined),
-                label: const Text('Report Issue'),
+                label: Text(tr('Report Issue')),
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.red.shade700,
                 ),
@@ -1231,14 +1232,14 @@ class WebInventoryMaintenanceSection extends StatelessWidget {
                 : inventoryDataCard(
                     context,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Report ID')),
-                        DataColumn(label: Text('Item/Asset')),
-                        DataColumn(label: Text('Reported By')),
-                        DataColumn(label: Text('Date')),
-                        DataColumn(label: Text('Description')),
-                        DataColumn(label: Text('Status')),
-                        DataColumn(label: Text('Actions')),
+                      columns: [
+                        DataColumn(label: Text(tr('Report ID'))),
+                        DataColumn(label: Text(tr('Item/Asset'))),
+                        DataColumn(label: Text(tr('Reported By'))),
+                        DataColumn(label: Text(tr('Date'))),
+                        DataColumn(label: Text(tr('Description'))),
+                        DataColumn(label: Text(tr('Status'))),
+                        DataColumn(label: Text(tr('Actions'))),
                       ],
                       rows: [
                         for (final r in reports)

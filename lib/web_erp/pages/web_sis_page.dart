@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/transfer_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/discipline_service.dart';
@@ -91,7 +92,7 @@ class _WebSisPageState extends State<WebSisPage> {
   @override
   Widget build(BuildContext context) {
     if (!_canView) {
-      return const Center(child: Text('You do not have access to the SIS.'));
+      return Center(child: Text(tr('You do not have access to the SIS.')));
     }
     final narrow = WebViewport.isNarrow(context);
     final snapshot =
@@ -106,22 +107,20 @@ class _WebSisPageState extends State<WebSisPage> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Student information',
+                child: Text(tr('Student information'),
                   style: WebErpTheme.sectionTitle(context),
                 ),
               ),
               if (widget.onNavigate != null)
                 TextButton(
                   onPressed: () => widget.onNavigate!('students'),
-                  child: const Text('Students directory'),
+                  child: Text(tr('Students directory')),
                 ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            'One SIS record from Students, Gradebook, Attendance, Student '
-            'support, Student Affairs, and Library. This is not a second roster.',
+          Text(tr('One SIS record from Students, Gradebook, Attendance, Student '
+            'support, Student Affairs, and Library. This is not a second roster.'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -129,8 +128,8 @@ class _WebSisPageState extends State<WebSisPage> {
           const SizedBox(height: 12),
           TextField(
             controller: _search,
-            decoration: const InputDecoration(
-              hintText: 'Search by name or student ID…',
+            decoration: InputDecoration(
+              hintText: tr('Search by name or student ID…'),
               prefixIcon: Icon(Icons.search),
               isDense: true,
               border: OutlineInputBorder(),
@@ -161,8 +160,7 @@ class _WebSisPageState extends State<WebSisPage> {
                 ? const Center(child: CircularProgressIndicator())
                 : student == null
                     ? Center(
-                        child: Text(
-                          'Search a student to open the full SIS record.',
+                        child: Text(tr('Search a student to open the full SIS record.'),
                           style: TextStyle(color: Colors.grey.shade600),
                         ),
                       )
@@ -206,7 +204,7 @@ class _WebSisPageState extends State<WebSisPage> {
                                     studentId: student.studentId,
                                     onUpdated: () => setState(() {}),
                                   ),
-                                  child: const Text('Edit profile'),
+                                  child: Text(tr('Edit profile')),
                                 ),
                               ],
                             ),

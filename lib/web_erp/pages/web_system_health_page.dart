@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/database/supabase/supabase_bootstrap.dart';
 import 'package:mayabela/database/supabase/supabase_storage_bootstrap.dart';
 import 'package:mayabela/services/golive_service.dart';
@@ -64,8 +65,7 @@ class _WebSystemHealthPageState extends State<WebSystemHealthPage> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'System Health',
+                child: Text(tr('System Health'),
                   style: WebErpTheme.sectionTitle(context),
                 ),
               ),
@@ -75,7 +75,7 @@ class _WebSystemHealthPageState extends State<WebSystemHealthPage> {
                   _mailKey.currentState?.refresh();
                 },
                 icon: const Icon(Icons.refresh),
-                label: const Text('Recheck'),
+                label: Text(tr('Recheck')),
               ),
             ],
           ),
@@ -159,30 +159,26 @@ class _WebSystemHealthPageState extends State<WebSystemHealthPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!cloudReady) ...[
-                      const Text(
-                        'Supabase is not configured. Set SUPABASE_URL and '
+                      Text(tr('Supabase is not configured. Set SUPABASE_URL and '
                         'SUPABASE_ANON_KEY in lib/supabase_options.dart or via '
-                        '--dart-define, then restart the app.',
+                        '--dart-define, then restart the app.'),
                       ),
                     ] else if (SupabaseStorageBootstrap.deferred) ...[
-                      const Text(
-                        'Storage uploads are deferred. Document sync through '
-                        'Supabase Postgres is still active.',
+                      Text(tr('Storage uploads are deferred. Document sync through '
+                        'Supabase Postgres is still active.'),
                       ),
                     ] else if (!storageOk && !storageChecking) ...[
-                      Text(
-                        'Supabase Storage is not ready yet',
+                      Text(tr('Supabase Storage is not ready yet'),
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: Colors.orange.shade800,
                             ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        '1. Apply supabase/migrations on your project\n'
+                      Text(tr('1. Apply supabase/migrations on your project\n'
                         '2. Confirm the school-files bucket exists\n'
                         '3. Deploy edge functions for school auth\n'
-                        '4. Recheck this page',
+                        '4. Recheck this page'),
                       ),
                       if (_storageDetail != null) ...[
                         const SizedBox(height: 12),
@@ -192,12 +188,11 @@ class _WebSystemHealthPageState extends State<WebSystemHealthPage> {
                         ),
                       ],
                     ] else if (storageOk) ...[
-                      const Text(
-                        'Supabase Auth, Postgres document store, and Storage '
-                        'are connected.',
+                      Text(tr('Supabase Auth, Postgres document store, and Storage '
+                        'are connected.'),
                       ),
                     ] else ...[
-                      const Text('Checking Supabase Storage…'),
+                      Text(tr('Checking Supabase Storage…')),
                     ],
                   ],
                 ),

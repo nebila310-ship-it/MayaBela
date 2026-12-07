@@ -135,7 +135,7 @@ class _ExamPaperApprovalBodyState extends State<_ExamPaperApprovalBody> {
               _className = null;
               _subject = null;
             }),
-            child: const Text('Show all classes and subjects'),
+            child: Text(tr('Show all classes and subjects')),
           ),
         ],
         const SizedBox(height: 16),
@@ -162,8 +162,7 @@ class _ExamPaperApprovalBodyState extends State<_ExamPaperApprovalBody> {
             _paperCard(context, paper, approvalStage: true),
         if (widget.showHistory && history.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(
-            'Who reviewed and who approved',
+          Text(tr('Who reviewed and who approved'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
@@ -246,12 +245,12 @@ class _ExamPaperApprovalBodyState extends State<_ExamPaperApprovalBody> {
                       context,
                       paper,
                     ),
-                    child: const Text('Open'),
+                    child: Text(tr('Open')),
                   ),
                   if (paper.isPrintReady)
                     TextButton(
                       onPressed: () => _print(context, paper),
-                      child: const Text('Print'),
+                      child: Text(tr('Print')),
                     ),
                   if (canAct)
                     TextButton(

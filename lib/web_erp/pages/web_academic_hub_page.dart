@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/screens/admin_classes_screens.dart';
 import 'package:mayabela/web_erp/pages/web_approvals_page.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
@@ -47,15 +48,13 @@ class _WebAcademicHubPageState extends State<WebAcademicHubPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Academic Management',
+              Text(tr('Academic Management'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Approvals & workflow is on this desk. Choose lesson plans, '
+              Text(tr('Approvals & workflow is on this desk. Choose lesson plans, '
                 'draft exams, grades, or another workflow, then set the offices '
-                'if you are the school owner. Classes stays on the next tab.',
+                'if you are the school owner. Classes stays on the next tab.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -64,9 +63,9 @@ class _WebAcademicHubPageState extends State<WebAcademicHubPage>
               TabBar(
                 controller: _tabs,
                 isScrollable: true,
-                tabs: const [
-                  Tab(text: 'Approvals & workflow'),
-                  Tab(text: 'Classes'),
+                tabs: [
+                  Tab(text: tr('Approvals & workflow')),
+                  Tab(text: tr('Classes')),
                 ],
               ),
             ],

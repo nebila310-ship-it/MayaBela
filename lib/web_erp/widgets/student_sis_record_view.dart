@@ -96,10 +96,10 @@ class StudentSisRecordView extends StatelessWidget {
               title: Text(conductLabel),
             ),
             if (sis.disciplineCases.isEmpty)
-              const ListTile(
+              ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text('No Student Affairs cases on file.'),
+                title: Text(tr('No Student Affairs cases on file.')),
               )
             else
               for (final c in cases)

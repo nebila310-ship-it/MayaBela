@@ -82,7 +82,7 @@ class _WebLearningMaterialsPageState extends State<WebLearningMaterialsPage> {
     final classes = _classes;
     if (classes.isEmpty && existing == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add classes first in Academic Management')),
+        SnackBar(content: Text(tr('Add classes first in Academic Management'))),
       );
       return;
     }
@@ -261,16 +261,15 @@ class _WebLearningMaterialsPageState extends State<WebLearningMaterialsPage> {
             children: [
               Row(
                 children: [
-                  Text(
-                    'e-Book and Material',
+                  Text(tr('e-Book and Material'),
                     style: WebErpTheme.sectionTitle(context),
                   ),
                   const Spacer(),
                   SizedBox(
                     width: 200,
                     child: TextField(
-                      decoration: const InputDecoration(
-                        hintText: 'Search…',
+                      decoration: InputDecoration(
+                        hintText: tr('Search…'),
                         prefixIcon: Icon(Icons.search),
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -281,9 +280,9 @@ class _WebLearningMaterialsPageState extends State<WebLearningMaterialsPage> {
                   const SizedBox(width: 10),
                   DropdownButton<String?>(
                     value: _classFilter,
-                    hint: const Text('All classes'),
+                    hint: Text(tr('All classes')),
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('All classes')),
+                      DropdownMenuItem(value: null, child: Text(tr('All classes'))),
                       for (final c in _classes)
                         DropdownMenuItem(value: c, child: Text(c)),
                     ],
@@ -295,7 +294,7 @@ class _WebLearningMaterialsPageState extends State<WebLearningMaterialsPage> {
                         ? () => _addBook()
                         : null,
                     icon: const Icon(Icons.add),
-                    label: const Text('Add Book'),
+                    label: Text(tr('Add Book')),
                   ),
                 ],
               ),

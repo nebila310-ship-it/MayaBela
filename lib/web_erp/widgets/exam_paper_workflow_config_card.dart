@@ -129,18 +129,16 @@ class _ExamPaperWorkflowConfigCardState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Draft exam workflow',
+            Text(tr('Draft exam workflow'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: widget.compact ? 14 : 16,
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              'Follow the arrows. A teacher prepares an exam for a class and '
+            Text(tr('Follow the arrows. A teacher prepares an exam for a class and '
               'subject. The selected offices review and approve it. Then staff '
-              'can print it. Parents never see the paper.',
+              'can print it. Parents never see the paper.'),
               style: TextStyle(
                 fontSize: 12,
                 height: 1.35,
@@ -194,8 +192,7 @@ class _ExamPaperWorkflowConfigCardState
                           Icons.east_rounded,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                        Text(
-                          'Then save this path',
+                        Text(tr('Then save this path'),
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color:

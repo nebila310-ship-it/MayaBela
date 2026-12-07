@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/admission_application.dart';
 import 'package:mayabela/services/admission_service.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -70,12 +71,11 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Admissions', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Admissions'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 4),
-              Text(
-                'Inquiry → application → documents → entrance exam → '
+              Text(tr('Inquiry → application → documents → entrance exam → '
                 'waitlist / offer → enrollment. Online and walk-in applications '
-                'share this pipeline.',
+                'share this pipeline.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -92,14 +92,14 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                     FilledButton.icon(
                       onPressed: () => _showNewDialog(context),
                       icon: const Icon(Icons.person_add_alt_1_outlined),
-                      label: const Text('New inquiry / application'),
+                      label: Text(tr('New inquiry / application')),
                     ),
                   if (_canManage)
                     OutlinedButton.icon(
                       onPressed: () => AdmissionService.instance
                           .promoteNextWaitlisted(schoolId: _schoolId),
                       icon: const Icon(Icons.moving_outlined),
-                      label: const Text('Offer next on waitlist'),
+                      label: Text(tr('Offer next on waitlist')),
                     ),
                   OutlinedButton.icon(
                     onPressed: () => SchoolReportExportService.instance.export(
@@ -107,14 +107,14 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                       format: 'CSV',
                     ),
                     icon: const Icon(Icons.download_outlined),
-                    label: const Text('Export report'),
+                    label: Text(tr('Export report')),
                   ),
                   SizedBox(
                     width: 240,
                     child: TextField(
                       controller: _search,
-                      decoration: const InputDecoration(
-                        hintText: 'Search name, ID, phone…',
+                      decoration: InputDecoration(
+                        hintText: tr('Search name, ID, phone…'),
                         prefixIcon: Icon(Icons.search),
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -123,7 +123,7 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                     ),
                   ),
                   ChoiceChip(
-                    label: const Text('All open'),
+                    label: Text(tr('All open')),
                     selected: _stageFilter == null,
                     onSelected: (_) => setState(() => _stageFilter = null),
                   ),
@@ -141,7 +141,7 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(28),
                   decoration: WebErpTheme.cardDecoration(context),
-                  child: const Text('No applications in this filter yet.'),
+                  child: Text(tr('No applications in this filter yet.')),
                 )
               else
                 ...items.map((a) => _card(context, a)),
@@ -298,7 +298,7 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
-              title: const Text('New inquiry / application'),
+              title: Text(tr('New inquiry / application')),
               content: SizedBox(
                 width: 420,
                 child: SingleChildScrollView(
@@ -307,16 +307,16 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                     children: [
                       TextField(
                         controller: name,
-                        decoration: const InputDecoration(
-                          labelText: 'Student full name',
+                        decoration: InputDecoration(
+                          labelText: tr('Student full name'),
                         ),
                       ),
                       const SizedBox(height: 8),
                       if (grades.isEmpty)
                         TextField(
                           controller: grade,
-                          decoration: const InputDecoration(
-                            labelText: 'Grade applying',
+                          decoration: InputDecoration(
+                            labelText: tr('Grade applying'),
                           ),
                         )
                       else
@@ -324,8 +324,8 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                         initialValue: grades.contains(grade.text)
                             ? grade.text
                             : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Grade applying',
+                        decoration: InputDecoration(
+                          labelText: tr('Grade applying'),
                         ),
                         items: [
                           for (final g in grades)
@@ -343,7 +343,7 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                               ? school.text
                               : null,
                           decoration:
-                              const InputDecoration(labelText: 'Campus'),
+                              InputDecoration(labelText: tr('Campus')),
                           items: [
                             for (final c in campuses)
                               DropdownMenuItem(value: c, child: Text(c)),
@@ -376,42 +376,42 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
                       TextField(
                         controller: guardian,
                         decoration:
-                            const InputDecoration(labelText: 'Guardian name'),
+                            InputDecoration(labelText: tr('Guardian name')),
                       ),
                       TextField(
                         controller: phone,
                         decoration:
-                            const InputDecoration(labelText: 'Guardian phone'),
+                            InputDecoration(labelText: tr('Guardian phone')),
                       ),
                       TextField(
                         controller: email,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'Guardian email (invite on enroll)',
+                        decoration: InputDecoration(
+                          labelText: tr('Guardian email (invite on enroll)'),
                         ),
                       ),
                       TextField(
                         controller: previousSchool,
-                        decoration: const InputDecoration(
-                          labelText: 'Previous school',
+                        decoration: InputDecoration(
+                          labelText: tr('Previous school'),
                         ),
                       ),
                       TextField(
                         controller: lastGrade,
-                        decoration: const InputDecoration(
-                          labelText: 'Last grade completed',
+                        decoration: InputDecoration(
+                          labelText: tr('Last grade completed'),
                         ),
                       ),
                       TextField(
                         controller: priorAverage,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Prior-school average (optional)',
+                        decoration: InputDecoration(
+                          labelText: tr('Prior-school average (optional)'),
                         ),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Record as submitted application'),
+                        title: Text(tr('Record as submitted application')),
                         value: asApplication,
                         onChanged: (v) => setLocal(() => asApplication = v),
                       ),
@@ -422,11 +422,11 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel')),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Save'),
+                  child: Text(tr('Save')),
                 ),
               ],
             );
@@ -464,9 +464,9 @@ class _WebAdmissionsPageState extends State<WebAdmissionsPage> {
           builder: (ctx, _) {
             final app = AdmissionService.instance.byId(id);
             if (app == null) {
-              return const Padding(
+              return Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('Application not found.'),
+                child: Text(tr('Application not found.')),
               );
             }
             return _AdmissionDetail(
@@ -553,8 +553,7 @@ class _AdmissionDetail extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 16),
-            Text(
-              'Academic record',
+            Text(tr('Academic record'),
               style: WebErpTheme.sectionTitle(context),
             ),
             Text(
@@ -572,7 +571,7 @@ class _AdmissionDetail extends StatelessWidget {
               ].join('\n'),
             ),
             const SizedBox(height: 16),
-            Text('Documents', style: WebErpTheme.sectionTitle(context)),
+            Text(tr('Documents'), style: WebErpTheme.sectionTitle(context)),
             for (final doc in app.documents)
               CheckboxListTile(
                 value: doc.verified,
@@ -586,7 +585,7 @@ class _AdmissionDetail extends StatelessWidget {
                 ),
                 secondary: canManage
                     ? IconButton(
-                        tooltip: 'Attach scan',
+                        tooltip: tr('Attach scan'),
                         icon: const Icon(Icons.attach_file),
                         onPressed: () async {
                           final picked = await AnnouncementAttachmentService
@@ -616,7 +615,7 @@ class _AdmissionDetail extends StatelessWidget {
                         ),
               ),
             const SizedBox(height: 8),
-            Text('Entrance exam', style: WebErpTheme.sectionTitle(context)),
+            Text(tr('Entrance exam'), style: WebErpTheme.sectionTitle(context)),
             if (app.examDate != null || app.examScore != null)
               Text(
                 [
@@ -632,7 +631,7 @@ class _AdmissionDetail extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: () => _examDialog(context, app),
                   icon: const Icon(Icons.fact_check_outlined),
-                  label: const Text('Schedule / score exam'),
+                  label: Text(tr('Schedule / score exam')),
                 ),
               ),
             const SizedBox(height: 12),
@@ -644,7 +643,7 @@ class _AdmissionDetail extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => _enrollDialog(context, app),
                   icon: const Icon(Icons.how_to_reg_outlined),
-                  label: const Text('Enroll into class'),
+                  label: Text(tr('Enroll into class')),
                 ),
               ),
             if (canManage && next.isNotEmpty)
@@ -691,8 +690,8 @@ class _AdmissionDetail extends StatelessWidget {
     }
     if (stage == AdmissionStage.documentsVerified && !app.documentsComplete) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Verify all required documents first.'),
+        SnackBar(
+          content: Text(tr('Verify all required documents first.')),
         ),
       );
       return;
@@ -712,7 +711,7 @@ class _AdmissionDetail extends StatelessWidget {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Entrance exam'),
+          title: Text(tr('Entrance exam')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -733,8 +732,8 @@ class _AdmissionDetail extends StatelessWidget {
               TextField(
                 controller: score,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Score (leave blank to schedule only)',
+                decoration: InputDecoration(
+                  labelText: tr('Score (leave blank to schedule only)'),
                 ),
               ),
             ],
@@ -742,11 +741,11 @@ class _AdmissionDetail extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         );
@@ -777,13 +776,13 @@ class _AdmissionDetail extends StatelessWidget {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
-              title: const Text('Enroll into student registry'),
+              title: Text(tr('Enroll into student registry')),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
                     initialValue: grades.contains(grade) ? grade : null,
-                    decoration: const InputDecoration(labelText: 'Grade'),
+                    decoration: InputDecoration(labelText: tr('Grade')),
                     items: [
                       for (final g in grades)
                         DropdownMenuItem(value: g, child: Text(g)),
@@ -799,7 +798,7 @@ class _AdmissionDetail extends StatelessWidget {
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     initialValue: sections.contains(section) ? section : null,
-                    decoration: const InputDecoration(labelText: 'Section'),
+                    decoration: InputDecoration(labelText: tr('Section')),
                     items: [
                       for (final s in sections)
                         DropdownMenuItem(value: s, child: Text(s)),
@@ -811,11 +810,11 @@ class _AdmissionDetail extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel')),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Enroll'),
+                  child: Text(tr('Enroll')),
                 ),
               ],
             );
@@ -827,7 +826,7 @@ class _AdmissionDetail extends StatelessWidget {
     if (grade.trim().isEmpty) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose a grade before enrolling.')),
+        SnackBar(content: Text(tr('Choose a grade before enrolling.'))),
       );
       return;
     }

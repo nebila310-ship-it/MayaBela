@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/bus_record.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/bus_registry_service.dart';
@@ -56,11 +57,10 @@ class _WebBusesPageState extends State<WebBusesPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Buses', style: WebErpTheme.sectionTitle(context)),
+                        Text(tr('Buses'), style: WebErpTheme.sectionTitle(context)),
                         const SizedBox(height: 4),
-                        Text(
-                          'Plate, capacity, route, and driver assignment. '
-                          'Students stay linked via transport ID (BUS-*).',
+                        Text(tr('Plate, capacity, route, and driver assignment. '
+                          'Students stay linked via transport ID (BUS-*).'),
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -87,7 +87,7 @@ class _WebBusesPageState extends State<WebBusesPage> {
                             );
                           },
                           icon: const Icon(Icons.gps_fixed),
-                          label: const Text('Live GPS'),
+                          label: Text(tr('Live GPS')),
                         ),
                         OutlinedButton.icon(
                           onPressed: () {
@@ -101,12 +101,12 @@ class _WebBusesPageState extends State<WebBusesPage> {
                             );
                           },
                           icon: const Icon(Icons.person_add_alt_1_outlined),
-                          label: const Text('Register Driver'),
+                          label: Text(tr('Register Driver')),
                         ),
                         FilledButton.icon(
                           onPressed: _showAddOrEdit,
                           icon: const Icon(Icons.add),
-                          label: const Text('Add Bus'),
+                          label: Text(tr('Add Bus')),
                         ),
                       ],
                     ),
@@ -140,8 +140,7 @@ class _WebBusesPageState extends State<WebBusesPage> {
                   padding: const EdgeInsets.all(40),
                   decoration: WebErpTheme.cardDecoration(context),
                   child: Center(
-                    child: Text(
-                      'No buses yet. Add a bus or create a driver to seed one.',
+                    child: Text(tr('No buses yet. Add a bus or create a driver to seed one.'),
                       style: TextStyle(color: Colors.grey.shade600),
                     ),
                   ),
@@ -153,14 +152,14 @@ class _WebBusesPageState extends State<WebBusesPage> {
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Bus')),
-                        DataColumn(label: Text('Plate')),
-                        DataColumn(label: Text('Route')),
-                        DataColumn(label: Text('Capacity')),
-                        DataColumn(label: Text('Driver')),
-                        DataColumn(label: Text('Riders')),
-                        DataColumn(label: Text('Actions')),
+                      columns: [
+                        DataColumn(label: Text(tr('Bus'))),
+                        DataColumn(label: Text(tr('Plate'))),
+                        DataColumn(label: Text(tr('Route'))),
+                        DataColumn(label: Text(tr('Capacity'))),
+                        DataColumn(label: Text(tr('Driver'))),
+                        DataColumn(label: Text(tr('Riders'))),
+                        DataColumn(label: Text(tr('Actions'))),
                       ],
                       rows: [
                         for (final bus in buses)
@@ -181,19 +180,19 @@ class _WebBusesPageState extends State<WebBusesPage> {
                                   children: [
                                     if (_canManage) ...[
                                       IconButton(
-                                        tooltip: 'Edit',
+                                        tooltip: tr('Edit'),
                                         icon: const Icon(Icons.edit_outlined),
                                         onPressed: () =>
                                             _showAddOrEdit(bus: bus),
                                       ),
                                       IconButton(
-                                        tooltip: 'Assign driver',
+                                        tooltip: tr('Assign driver'),
                                         icon: const Icon(Icons.person_add_alt),
                                         onPressed: () =>
                                             _showAssignDriver(bus, drivers),
                                       ),
                                       IconButton(
-                                        tooltip: 'Deactivate',
+                                        tooltip: tr('Deactivate'),
                                         icon: const Icon(
                                           Icons.delete_outline,
                                           color: Colors.redAccent,
@@ -280,32 +279,32 @@ class _WebBusesPageState extends State<WebBusesPage> {
             children: [
               TextField(
                 controller: numberCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Bus number',
-                  hintText: 'Bus 12',
+                decoration: InputDecoration(
+                  labelText: tr('Bus number'),
+                  hintText: tr('Bus 12'),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: plateCtrl,
-                decoration: const InputDecoration(labelText: 'Plate number'),
+                decoration: InputDecoration(labelText: tr('Plate number')),
                 textCapitalization: TextCapitalization.characters,
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: routeCtrl,
-                decoration: const InputDecoration(labelText: 'Route name'),
+                decoration: InputDecoration(labelText: tr('Route name')),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: capacityCtrl,
-                decoration: const InputDecoration(labelText: 'Capacity'),
+                decoration: InputDecoration(labelText: tr('Capacity')),
                 keyboardType: TextInputType.number,
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: notesCtrl,
-                decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                decoration: InputDecoration(labelText: tr('Notes (optional)')),
                 maxLines: 2,
               ),
             ],
@@ -314,7 +313,7 @@ class _WebBusesPageState extends State<WebBusesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -375,11 +374,11 @@ class _WebBusesPageState extends State<WebBusesPage> {
             width: 360,
             child: DropdownButtonFormField<String?>(
               initialValue: selected,
-              decoration: const InputDecoration(labelText: 'Driver'),
+              decoration: InputDecoration(labelText: tr('Driver')),
               items: [
-                const DropdownMenuItem<String?>(
+                DropdownMenuItem<String?>(
                   value: null,
-                  child: Text('Unassigned'),
+                  child: Text(tr('Unassigned')),
                 ),
                 for (final d in drivers)
                   DropdownMenuItem<String?>(
@@ -393,11 +392,11 @@ class _WebBusesPageState extends State<WebBusesPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -421,7 +420,7 @@ class _WebBusesPageState extends State<WebBusesPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Deactivate bus?'),
+        title: Text(tr('Deactivate bus?')),
         content: Text(
           'Deactivate ${bus.busNumber} (${bus.busId})? '
           'The driver will be unassigned. Students keep their BUS-* ID.',
@@ -429,11 +428,11 @@ class _WebBusesPageState extends State<WebBusesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Deactivate'),
+            child: Text(tr('Deactivate')),
           ),
         ],
       ),

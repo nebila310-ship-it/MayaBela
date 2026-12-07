@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/hr_transport_onboarding_service.dart';
@@ -91,7 +92,7 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Driver registered'),
+          title: Text(tr('Driver registered')),
           content: SizedBox(
             width: 440,
             child: Column(
@@ -111,8 +112,7 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                       : '$linked student(s) linked to ${result.driver!.busId}.',
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Live GPS appears after this driver opens the MayaBela app on a phone with location on.',
+                Text(tr('Live GPS appears after this driver opens the MayaBela app on a phone with location on.'),
                   style: TextStyle(height: 1.35),
                 ),
               ],
@@ -124,14 +124,14 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                 Navigator.pop(ctx);
                 widget.onNavigate?.call('transport_live_gps');
               },
-              child: const Text('Open live GPS'),
+              child: Text(tr('Open live GPS')),
             ),
             FilledButton(
               onPressed: () {
                 Navigator.pop(ctx);
                 widget.onNavigate?.call('transport');
               },
-              child: const Text('Done'),
+              child: Text(tr('Done')),
             ),
           ],
         );
@@ -185,7 +185,7 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
             ),
           ),
           IconButton(
-            tooltip: 'Copy',
+            tooltip: tr('Copy'),
             onPressed: value.isEmpty
                 ? null
                 : () => Clipboard.setData(ClipboardData(text: value)),
@@ -211,14 +211,12 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Register driver',
+              Text(tr('Register driver'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               const SizedBox(height: 4),
-              Text(
-                'HR creates the driver login, assigns a bus, and links students. '
-                'The driver then shares live GPS from their phone.',
+              Text(tr('HR creates the driver login, assigns a bus, and links students. '
+                'The driver then shares live GPS from their phone.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -236,16 +234,15 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            'Driver and bus',
+                          Text(tr('Driver and bus'),
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                           const SizedBox(height: 12),
                           TextField(
                             controller: _name,
                             textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'Full name',
+                            decoration: InputDecoration(
+                              labelText: tr('Full name'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -253,9 +250,9 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                           TextField(
                             controller: _phone,
                             keyboardType: TextInputType.phone,
-                            decoration: const InputDecoration(
-                              labelText: 'Phone (login)',
-                              hintText: '09… or 07…',
+                            decoration: InputDecoration(
+                              labelText: tr('Phone (login)'),
+                              hintText: tr('09… or 07…'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -263,18 +260,18 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                           TextField(
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              labelText: 'Email (required for password reset)',
-                              hintText: 'Forgot password sends a code here',
+                            decoration: InputDecoration(
+                              labelText: tr('Email (required for password reset)'),
+                              hintText: tr('Forgot password sends a code here'),
                               border: OutlineInputBorder(),
                             ),
                           ),
                           const SizedBox(height: 12),
                           TextField(
                             controller: _busNumber,
-                            decoration: const InputDecoration(
-                              labelText: 'Bus number',
-                              hintText: 'Bus 12',
+                            decoration: InputDecoration(
+                              labelText: tr('Bus number'),
+                              hintText: tr('Bus 12'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -282,8 +279,8 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                           TextField(
                             controller: _routeFrom,
                             textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'Route from',
+                            decoration: InputDecoration(
+                              labelText: tr('Route from'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -291,8 +288,8 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                           TextField(
                             controller: _routeThrough,
                             textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'Through',
+                            decoration: InputDecoration(
+                              labelText: tr('Through'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -300,8 +297,8 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                           TextField(
                             controller: _routeTo,
                             textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'Route to',
+                            decoration: InputDecoration(
+                              labelText: tr('Route to'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -309,8 +306,8 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                           TextField(
                             controller: _plateNumber,
                             textCapitalization: TextCapitalization.characters,
-                            decoration: const InputDecoration(
-                              labelText: 'Plate number',
+                            decoration: InputDecoration(
+                              labelText: tr('Plate number'),
                               border: OutlineInputBorder(),
                             ),
                             onChanged: (v) {
@@ -355,19 +352,17 @@ class _WebHrRegisterDriverPageState extends State<WebHrRegisterDriverPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Link students to this bus',
+                          Text(tr('Link students to this bus'),
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            'Selected students get this bus link (BUS-*). Parents '
-                            'and Live GPS use that same ID.',
+                          Text(tr('Selected students get this bus link (BUS-*). Parents '
+                            'and Live GPS use that same ID.'),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 12),
                           if (students.isEmpty)
-                            const Text('No active students in this school yet.')
+                            Text(tr('No active students in this school yet.'))
                           else
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxHeight: 420),

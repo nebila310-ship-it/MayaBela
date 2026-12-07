@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/attendance_intelligence_models.dart';
 import 'package:mayabela/services/attendance_intelligence_service.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -119,22 +120,20 @@ class _AtRiskStudentCardState extends State<AtRiskStudentCard> {
               for (final factor in p.factorScores) _factorRow(context, factor),
               if (widget.canAssess) ...[
                 const SizedBox(height: 12),
-                Text(
-                  'Evaluate and assess',
+                Text(tr('Evaluate and assess'),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  'Enter a score to include a factor that has no live data, or to override one that does. '
-                  'Notes stay on this school record for the next review.',
+                Text(tr('Enter a score to include a factor that has no live data, or to override one that does. '
+                  'Notes stay on this school record for the next review.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<AtRiskAssessmentStatus>(
                   key: ValueKey('assess-status-${p.studentName}-$_status'),
                   initialValue: _status,
-                  decoration: const InputDecoration(
-                    labelText: 'Review status',
+                  decoration: InputDecoration(
+                    labelText: tr('Review status'),
                     isDense: true,
                     border: OutlineInputBorder(),
                   ),
@@ -155,9 +154,9 @@ class _AtRiskStudentCardState extends State<AtRiskStudentCard> {
                   controller: _notes,
                   minLines: 2,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Assessment notes',
-                    hintText: 'What staff observed, who was contacted, next step…',
+                  decoration: InputDecoration(
+                    labelText: tr('Assessment notes'),
+                    hintText: tr('What staff observed, who was contacted, next step…'),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -234,8 +233,8 @@ class _AtRiskStudentCardState extends State<AtRiskStudentCard> {
               child: TextField(
                 controller: _scores[factor.id],
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Score',
+                decoration: InputDecoration(
+                  labelText: tr('Score'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),

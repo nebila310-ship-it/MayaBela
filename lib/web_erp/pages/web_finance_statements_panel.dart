@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/finance_ledger_models.dart';
 import 'package:mayabela/services/finance_ledger.dart';
 import 'package:mayabela/services/finance_service.dart';
@@ -54,13 +55,12 @@ class _WebFinanceStatementsPanelState extends State<WebFinanceStatementsPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Ledger & statements', style: WebErpTheme.sectionTitle(context)),
+        Text(tr('Ledger & statements'), style: WebErpTheme.sectionTitle(context)),
         const SizedBox(height: 6),
-        Text(
-          'Every fee invoice, receipt, expense, supplier bill, and cash movement '
+        Text(tr('Every fee invoice, receipt, expense, supplier bill, and cash movement '
           'posts a balanced journal — the same way Sage 50 / Peachtree builds '
           'the trial balance, income & expenditure, statement of financial '
-          'position, and cash flow. Payroll stays in Human Resource.',
+          'position, and cash flow. Payroll stays in Human Resource.'),
           style: TextStyle(color: Colors.grey.shade700, height: 1.4),
         ),
         const SizedBox(height: 12),
@@ -231,8 +231,7 @@ class _WebFinanceStatementsPanelState extends State<WebFinanceStatementsPanel> {
         _row('Total debit', _etb(tb.totalDebit), bold: true),
         _row('Total credit', _etb(tb.totalCredit), bold: true),
         if (tb.rows.isEmpty)
-          Text(
-            'No posted activity yet. Generate invoices or record cash to open the books.',
+          Text(tr('No posted activity yet. Generate invoices or record cash to open the books.'),
             style: TextStyle(color: Colors.grey.shade600),
           ),
       ],
@@ -356,9 +355,8 @@ class _WebFinanceStatementsPanelState extends State<WebFinanceStatementsPanel> {
           color: const Color(0xFF1D4ED8),
         ),
         const SizedBox(height: 8),
-        Text(
-          'Closing cash should match Cash on hand + Bank on the balance sheet. '
-          'Transfers between cashbox and bank are not cash flows.',
+        Text(tr('Closing cash should match Cash on hand + Bank on the balance sheet. '
+          'Transfers between cashbox and bank are not cash flows.'),
           style: TextStyle(color: Colors.grey.shade600, height: 1.35),
         ),
       ],
@@ -373,8 +371,7 @@ class _WebFinanceStatementsPanelState extends State<WebFinanceStatementsPanel> {
       subtitle: '${rows.length} posting(s) in the selected period',
       children: [
         if (rows.isEmpty)
-          Text(
-            'No journals in this period.',
+          Text(tr('No journals in this period.'),
             style: TextStyle(color: Colors.grey.shade600),
           ),
         for (final journal in rows.take(80)) ...[
@@ -412,8 +409,7 @@ class _WebFinanceStatementsPanelState extends State<WebFinanceStatementsPanel> {
           const Divider(),
         ],
         if (rows.length > 80)
-          Text(
-            'Showing the first 80 journals. Narrow the period to review older books.',
+          Text(tr('Showing the first 80 journals. Narrow the period to review older books.'),
             style: TextStyle(color: Colors.grey.shade600),
           ),
       ],
@@ -435,11 +431,10 @@ class _WebFinanceStatementsPanelState extends State<WebFinanceStatementsPanel> {
             color: _typeColor(account.type),
           ),
         const Divider(),
-        Text(
-          'Invoice → Dr 1100 Cr 4000. Receipt → Dr 1000/1010 Cr 1100. '
+        Text(tr('Invoice → Dr 1100 Cr 4000. Receipt → Dr 1000/1010 Cr 1100. '
           'Supplier bill → Dr department expense Cr 2000. '
           'Approved expense → Dr department expense Cr 2100, then Dr 2100 Cr cash/bank when paid. '
-          'Opening cashbox → Dr 1000 Cr 3000.',
+          'Opening cashbox → Dr 1000 Cr 3000.'),
           style: TextStyle(color: Colors.grey.shade700, height: 1.4),
         ),
       ],

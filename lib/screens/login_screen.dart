@@ -273,7 +273,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _applySavedEntryForSchoolId(String schoolIdValue) {
-    final entry = LoginPrefsService.instance.findEntry(
+    final entry =
+        LoginPrefsService.instance.findEntry(
           schoolId: schoolIdValue,
           roleKey: selectedRole,
         ) ??
@@ -329,8 +330,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _ensurePublicSchoolBrand(String id) async {
     final typed = id.trim();
     if (typed.length < 3) return;
-    final brand =
-        await SchoolPublicBrandService.instance.loadAndRemember(typed);
+    final brand = await SchoolPublicBrandService.instance.loadAndRemember(
+      typed,
+    );
     if (!mounted) return;
     if (schoolId.text.trim().toUpperCase() != typed.toUpperCase()) return;
     LoginChromeBrand.apply(schoolId: typed);
@@ -405,7 +407,8 @@ class _LoginScreenState extends State<LoginScreen> {
           'role_mismatch' => s.useUsernameForRole,
           'school_mismatch' =>
             'School ID does not match this account. Check the School ID from your school admin.',
-          'account_inactive' => 'This student account is not active. Contact your school admin.',
+          'account_inactive' =>
+            'This student account is not active. Contact your school admin.',
           'portal_disabled' => 'Student portal is disabled for this school.',
           'portal_grade' =>
             'Student login is not open for this grade. Ask your school admin.',
@@ -417,18 +420,21 @@ class _LoginScreenState extends State<LoginScreen> {
           'rate_limited' =>
             'Too many login attempts. Please wait a few minutes and try again.',
           'school_inactive' => s.schoolAccessMessage('school_inactive'),
-          _ => (!kIsWeb &&
-                  (AuthService.lastCloudLoginDetail?.trim().isNotEmpty ??
-                      false))
-              ? AuthService.lastCloudLoginDetail!.trim()
-              : s.invalidCredentials,
+          _ =>
+            (!kIsWeb &&
+                    (AuthService.lastCloudLoginDetail?.trim().isNotEmpty ??
+                        false))
+                ? AuthService.lastCloudLoginDetail!.trim()
+                : s.invalidCredentials,
         };
       });
       return;
     }
 
     AuthService.applySchoolContext(schoolId.text.trim().toUpperCase());
-    final schoolError = AuthService.schoolAccessError(AuthService.activeSchoolId);
+    final schoolError = AuthService.schoolAccessError(
+      AuthService.activeSchoolId,
+    );
     if (schoolError != null) {
       setState(() {
         _loggingIn = false;
@@ -453,8 +459,7 @@ class _LoginScreenState extends State<LoginScreen> {
         !AuthService.isAdministrationStaff) {
       setState(() {
         _loggingIn = false;
-        message =
-            'This account is a classroom Teacher. Sign in as Teacher.';
+        message = 'This account is a classroom Teacher. Sign in as Teacher.';
       });
       await AuthService.clearSession();
       return;
@@ -476,11 +481,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     await GoliveService.instance.ensureLoaded();
     try {
-      await CloudAppStore.instance
-          .pullGoLive()
-          .timeout(const Duration(seconds: 6));
+      await CloudAppStore.instance.pullGoLive().timeout(
+        const Duration(seconds: 6),
+      );
     } catch (_) {}
-    final mfaUser = AuthService.currentUser?.username ?? _loginIdentifierValue();
+    final mfaUser =
+        AuthService.currentUser?.username ?? _loginIdentifierValue();
     if (GoliveService.instance.isEnabledFor(mfaUser)) {
       if (!mounted) {
         await AuthService.clearSession();
@@ -503,9 +509,9 @@ class _LoginScreenState extends State<LoginScreen> {
     AppLockService.instance.handleLoginSuccess();
 
     try {
-      await SessionPrefsService.instance
-          .saveActiveSession()
-          .timeout(const Duration(seconds: 3));
+      await SessionPrefsService.instance.saveActiveSession().timeout(
+        const Duration(seconds: 3),
+      );
     } catch (_) {}
 
     if (!mounted) return;
@@ -517,10 +523,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ? const ChangePasswordScreen(forced: true)
         : AuthNavigation.homeForCurrentUser();
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => next),
-    );
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => next));
 
     unawaited(SessionCloudSync.startSessionWithCloudSync());
     unawaited(_persistLoginSideEffects(savedIdentifier));
@@ -552,12 +555,12 @@ class _LoginScreenState extends State<LoginScreen> {
             password: password.text,
           )
           .timeout(const Duration(seconds: 3));
-      await SessionPrefsService.instance
-          .saveActiveSession()
-          .timeout(const Duration(seconds: 3));
-      await NotificationService.instance
-          .onSessionStarted()
-          .timeout(const Duration(seconds: 4));
+      await SessionPrefsService.instance.saveActiveSession().timeout(
+        const Duration(seconds: 3),
+      );
+      await NotificationService.instance.onSessionStarted().timeout(
+        const Duration(seconds: 4),
+      );
     } catch (_) {}
   }
 
@@ -576,9 +579,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!unlocked || !mounted) return;
 
     CloudSyncProgressService.instance.reset();
-    await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(builder: (_) => const PlatformConsoleScreen()),
-    );
+    await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute(builder: (_) => const PlatformConsoleScreen()));
   }
 
   Widget _buildTopBar(LoginRoleTheme theme) {
@@ -634,76 +638,75 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildAnimatedLanguageSelector(LoginRoleTheme theme) {
-    const options = [
-      ('en', 'EN'),
-      ('am', 'አማ'),
-      ('om', 'OM'),
-    ];
-    const segmentWidth = 42.0;
+    const options = [('en', 'EN'), ('am', 'አማ'), ('om', 'OM'), ('ar', 'عر')];
+    const segmentWidth = 40.0;
     const barHeight = 32.0;
 
     final selected = AppLocale.instance.code;
     final activeIndex = options.indexWhere((o) => o.$1 == selected);
     final index = activeIndex < 0 ? 0 : activeIndex;
 
-    return SizedBox(
-      width: segmentWidth * options.length,
-      height: barHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOutCubic,
-            left: index * segmentWidth + 4,
-            top: 4,
-            bottom: 4,
-            width: segmentWidth - 8,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.primary,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.shadowTint.withValues(alpha: 0.45),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: SizedBox(
+        width: segmentWidth * options.length,
+        height: barHeight,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              left: index * segmentWidth + 4,
+              top: 4,
+              bottom: 4,
+              width: segmentWidth - 8,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.primary,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.shadowTint.withValues(alpha: 0.45),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Row(
-            children: [
-              for (final (code, label) in options)
-                SizedBox(
-                  width: segmentWidth,
-                  height: barHeight,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => AppLocale.instance.setLanguage(code),
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOut,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: selected == code
-                                ? Colors.white
-                                : Colors.grey.shade700,
+            Row(
+              children: [
+                for (final (code, label) in options)
+                  SizedBox(
+                    width: segmentWidth,
+                    height: barHeight,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => AppLocale.instance.setLanguage(code),
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOut,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected == code
+                                  ? Colors.white
+                                  : Colors.grey.shade700,
+                            ),
+                            child: Text(label),
                           ),
-                          child: Text(label),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -772,7 +775,9 @@ class _LoginScreenState extends State<LoginScreen> {
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
       child: Material(
-        color: selected ? roleTheme.primary : Colors.white.withValues(alpha: 0.92),
+        color: selected
+            ? roleTheme.primary
+            : Colors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(16),
         elevation: selected ? 4 : 0,
         shadowColor: roleTheme.shadowTint,
@@ -861,15 +866,15 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: _beginSchoolIdEdit,
             )
           : savedIds.isNotEmpty
-              ? IconButton(
-                  tooltip: s.savedSchoolIdsHint,
-                  icon: Icon(
-                    Icons.history,
-                    color: kIsWeb ? WebLoginCard.accentOrange : _theme.primary,
-                  ),
-                  onPressed: () => _showSavedSchoolIdsMenu(savedIds),
-                )
-              : null,
+          ? IconButton(
+              tooltip: s.savedSchoolIdsHint,
+              icon: Icon(
+                Icons.history,
+                color: kIsWeb ? WebLoginCard.accentOrange : _theme.primary,
+              ),
+              onPressed: () => _showSavedSchoolIdsMenu(savedIds),
+            )
+          : null,
     );
     final style = kIsWeb
         ? _webFieldTextStyle.copyWith(
@@ -888,8 +893,9 @@ class _LoginScreenState extends State<LoginScreen> {
       focusNode: _schoolIdFocus,
       readOnly: settled,
       decoration: decoration,
-      textCapitalization:
-          showName ? TextCapitalization.none : TextCapitalization.characters,
+      textCapitalization: showName
+          ? TextCapitalization.none
+          : TextCapitalization.characters,
       autofillHint: 'organization',
       style: style,
       onChanged: (value) {
@@ -1050,172 +1056,175 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildLoginFormFields(LoginRoleTheme theme) {
     // Six login roles don't fit as tiles (esp. phone). Prefer dropdown.
     final useRoleDropdown =
-        AuthService.loginRoles.length > 5 || (kIsWeb && WebViewport.isNarrow(context));
+        AuthService.loginRoles.length > 5 ||
+        (kIsWeb && WebViewport.isNarrow(context));
     return AutofillGroup(
       child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (useRoleDropdown)
-          DropdownButtonFormField<String>(
-            key: ValueKey('login-role-$selectedRole'),
-            initialValue: selectedRole,
-            isExpanded: true,
-            dropdownColor: const Color(0xFF1E2F45),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-            ),
-            iconEnabledColor: Colors.white70,
-            decoration: _fieldDecoration(
-              label: s.signInAs,
-              prefixIcon: const Icon(Icons.badge_outlined, color: Colors.white54),
-            ),
-            selectedItemBuilder: (context) => [
-              for (final role in AuthService.loginRoles)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    s.roleLabel(role),
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (useRoleDropdown)
+            DropdownButtonFormField<String>(
+              key: ValueKey('login-role-$selectedRole'),
+              initialValue: selectedRole,
+              isExpanded: true,
+              dropdownColor: const Color(0xFF1E2F45),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+              ),
+              iconEnabledColor: Colors.white70,
+              decoration: _fieldDecoration(
+                label: s.signInAs,
+                prefixIcon: const Icon(
+                  Icons.badge_outlined,
+                  color: Colors.white54,
+                ),
+              ),
+              selectedItemBuilder: (context) => [
+                for (final role in AuthService.loginRoles)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      s.roleLabel(role),
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-            ],
-            items: [
-              for (final role in AuthService.loginRoles)
-                DropdownMenuItem(
-                  value: role,
-                  child: Text(
-                    s.roleLabel(role),
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ),
-            ],
-            onChanged: (v) {
-              if (v != null) _selectRole(v);
-            },
-          )
-        else
-          Row(
-            children: [
-              for (var i = 0; i < AuthService.loginRoles.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _buildRoleTile(AuthService.loginRoles[i])),
               ],
-            ],
+              items: [
+                for (final role in AuthService.loginRoles)
+                  DropdownMenuItem(
+                    value: role,
+                    child: Text(
+                      s.roleLabel(role),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+              ],
+              onChanged: (v) {
+                if (v != null) _selectRole(v);
+              },
+            )
+          else
+            Row(
+              children: [
+                for (var i = 0; i < AuthService.loginRoles.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: _buildRoleTile(AuthService.loginRoles[i])),
+                ],
+              ],
+            ),
+          const SizedBox(height: 20),
+          _buildSchoolIdField(),
+          if (selectedRole == AuthService.roleDriver) ...[
+            const SizedBox(height: 10),
+            _buildDemoBanner(
+              hint: s.transportDemoHint,
+              actionLabel: s.useTransportDemo,
+              actionKey: const Key('login-transport-demo'),
+              onFill: _fillTransportDemo,
+            ),
+          ],
+          const SizedBox(height: 16),
+          DomBackedTextField(
+            key: const Key('login-username'),
+            controller: username,
+            keyboardType: TextInputType.emailAddress,
+            style: kIsWeb ? _webFieldTextStyle : null,
+            autofillHint: 'username',
+            decoration: _fieldDecoration(
+              label: s.loginIdentifierLabel(selectedRole),
+              prefixIcon: kIsWeb
+                  ? const Icon(Icons.person_outline, color: Colors.white54)
+                  : null,
+            ),
           ),
-        const SizedBox(height: 20),
-        _buildSchoolIdField(),
-        if (selectedRole == AuthService.roleDriver) ...[
-          const SizedBox(height: 10),
-          _buildDemoBanner(
-            hint: s.transportDemoHint,
-            actionLabel: s.useTransportDemo,
-            actionKey: const Key('login-transport-demo'),
-            onFill: _fillTransportDemo,
-          ),
-        ],
-        const SizedBox(height: 16),
-        DomBackedTextField(
-          key: const Key('login-username'),
-          controller: username,
-          keyboardType: TextInputType.emailAddress,
-          style: kIsWeb ? _webFieldTextStyle : null,
-          autofillHint: 'username',
-          decoration: _fieldDecoration(
-            label: s.loginIdentifierLabel(selectedRole),
-            prefixIcon: kIsWeb
-                ? const Icon(Icons.person_outline, color: Colors.white54)
-                : null,
-          ),
-        ),
-        const SizedBox(height: 16),
-        DomBackedTextField(
-          key: const Key('login-password'),
-          controller: password,
-          obscureText: !_showPassword,
-          style: kIsWeb ? _webFieldTextStyle : null,
-          autofillHint: 'current-password',
-          decoration: _fieldDecoration(
-            label: s.password,
-            prefixIcon: kIsWeb
-                ? const Icon(Icons.lock_outline, color: Colors.white54)
-                : null,
-            suffixIcon: IconButton(
-              tooltip: _showPassword ? 'Hide password' : 'Show password',
-              onPressed: () => setState(() => _showPassword = !_showPassword),
-              icon: Icon(
-                _showPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                color: kIsWeb ? Colors.white54 : Colors.grey.shade600,
+          const SizedBox(height: 16),
+          DomBackedTextField(
+            key: const Key('login-password'),
+            controller: password,
+            obscureText: !_showPassword,
+            style: kIsWeb ? _webFieldTextStyle : null,
+            autofillHint: 'current-password',
+            decoration: _fieldDecoration(
+              label: s.password,
+              prefixIcon: kIsWeb
+                  ? const Icon(Icons.lock_outline, color: Colors.white54)
+                  : null,
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+                icon: Icon(
+                  _showPassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  color: kIsWeb ? Colors.white54 : Colors.grey.shade600,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Checkbox(
-              value: rememberMe,
-              activeColor:
-                  kIsWeb ? WebLoginCard.accentOrange : theme.primary,
-              checkColor: kIsWeb ? const Color(0xFF162236) : null,
-              side: kIsWeb
-                  ? BorderSide(color: Colors.white.withValues(alpha: 0.4))
-                  : null,
-              onChanged: (v) async {
-                final checked = v ?? false;
-                setState(() => rememberMe = checked);
-                if (!checked) {
-                  await LoginPrefsService.instance.clearAll();
-                }
-              },
-            ),
-            Expanded(
-              child: Text(
-                s.rememberMe,
-                style: kIsWeb
-                    ? const TextStyle(color: Colors.white70)
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Checkbox(
+                value: rememberMe,
+                activeColor: kIsWeb ? WebLoginCard.accentOrange : theme.primary,
+                checkColor: kIsWeb ? const Color(0xFF162236) : null,
+                side: kIsWeb
+                    ? BorderSide(color: Colors.white.withValues(alpha: 0.4))
                     : null,
+                onChanged: (v) async {
+                  final checked = v ?? false;
+                  setState(() => rememberMe = checked);
+                  if (!checked) {
+                    await LoginPrefsService.instance.clearAll();
+                  }
+                },
+              ),
+              Expanded(
+                child: Text(
+                  s.rememberMe,
+                  style: kIsWeb ? const TextStyle(color: Colors.white70) : null,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _buildSignInButton(theme),
+          if (message.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: kIsWeb
+                    ? Colors.red.withValues(alpha: 0.15)
+                    : Colors.red.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: kIsWeb
+                      ? Colors.redAccent.withValues(alpha: 0.5)
+                      : Colors.red.shade200,
+                ),
+              ),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: kIsWeb
+                      ? Colors.redAccent.shade100
+                      : Colors.red.shade800,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        _buildSignInButton(theme),
-        if (message.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: kIsWeb
-                  ? Colors.red.withValues(alpha: 0.15)
-                  : Colors.red.shade50,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: kIsWeb
-                    ? Colors.redAccent.withValues(alpha: 0.5)
-                    : Colors.red.shade200,
-              ),
-            ),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: kIsWeb ? Colors.redAccent.shade100 : Colors.red.shade800,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ),
         ],
-      ],
       ),
     );
   }
@@ -1229,8 +1238,9 @@ class _LoginScreenState extends State<LoginScreen> {
           style: ElevatedButton.styleFrom(
             backgroundColor: WebLoginCard.accentOrange,
             foregroundColor: const Color(0xFF162236),
-            disabledBackgroundColor:
-                WebLoginCard.accentOrange.withValues(alpha: 0.5),
+            disabledBackgroundColor: WebLoginCard.accentOrange.withValues(
+              alpha: 0.5,
+            ),
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: const StadiumBorder(),
             elevation: 6,
@@ -1311,8 +1321,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final cardMaxWidth = phone
         ? width - 32
         : width < 480
-            ? width - 24
-            : 440.0;
+        ? width - 24
+        : 440.0;
 
     final loginCard = ConstrainedBox(
       constraints: BoxConstraints(
@@ -1662,8 +1672,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     AnimatedDefaultTextStyle(
-                                      duration:
-                                          const Duration(milliseconds: 300),
+                                      duration: const Duration(
+                                        milliseconds: 300,
+                                      ),
                                       style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w800,
@@ -1786,10 +1797,7 @@ class _SoftOrb extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
     );
   }
 }

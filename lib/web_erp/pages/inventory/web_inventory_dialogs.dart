@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/inventory_models.dart';
 import 'package:mayabela/services/inventory_service.dart';
 import 'package:mayabela/services/inventory_storage_service.dart';
@@ -301,7 +302,7 @@ Future<void> showStockInDialog(BuildContext context) async {
   final items = svc.itemsForActiveSchool();
   if (items.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Add inventory items first')),
+      SnackBar(content: Text(tr('Add inventory items first'))),
     );
     return;
   }
@@ -458,7 +459,7 @@ Future<void> showStockOutDialog(BuildContext context) async {
   final list = items.toList();
   if (list.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No items with available stock')),
+      SnackBar(content: Text(tr('No items with available stock'))),
     );
     return;
   }
@@ -567,7 +568,7 @@ Future<void> showStockOutDialog(BuildContext context) async {
           ),
         ),
         SwitchListTile(
-          title: const Text('Track as student issued item'),
+          title: Text(tr('Track as student issued item')),
           value: linkStudent,
           onChanged: (v) => setDialogState(() => linkStudent = v),
         ),
@@ -695,7 +696,7 @@ Future<void> showAssetDialog(
           ),
         ),
         ListTile(
-          title: const Text('Purchase Date'),
+          title: Text(tr('Purchase Date')),
           subtitle: Text(
             '${purchaseDate.year}-${purchaseDate.month.toString().padLeft(2, '0')}-${purchaseDate.day.toString().padLeft(2, '0')}',
           ),

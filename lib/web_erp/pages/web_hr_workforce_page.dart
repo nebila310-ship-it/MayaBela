@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/hr_workforce_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/hr_workforce_service.dart';
@@ -64,7 +65,7 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
     final people = HrWorkforceService.instance.peopleForSchool(_schoolId);
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add staff or teachers first.')),
+        SnackBar(content: Text(tr('Add staff or teachers first.'))),
       );
       return;
     }
@@ -78,7 +79,7 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Record staff leave'),
+          title: Text(tr('Record staff leave')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -88,8 +89,8 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                   DropdownButtonFormField<HrPersonRef>(
                     key: ValueKey('leave-${person.personId}'),
                     initialValue: person,
-                    decoration: const InputDecoration(
-                      labelText: 'Staff member',
+                    decoration: InputDecoration(
+                      labelText: tr('Staff member'),
                       border: OutlineInputBorder(),
                     ),
                     items: [
@@ -106,8 +107,8 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<StaffLeaveType>(
                     initialValue: type,
-                    decoration: const InputDecoration(
-                      labelText: 'Leave type',
+                    decoration: InputDecoration(
+                      labelText: tr('Leave type'),
                       border: OutlineInputBorder(),
                     ),
                     items: [
@@ -149,8 +150,8 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                   ),
                   TextField(
                     controller: reason,
-                    decoration: const InputDecoration(
-                      labelText: 'Reason',
+                    decoration: InputDecoration(
+                      labelText: tr('Reason'),
                       border: OutlineInputBorder(),
                     ),
                     maxLines: 2,
@@ -162,11 +163,11 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save leave'),
+              child: Text(tr('Save leave')),
             ),
           ],
         ),
@@ -200,7 +201,7 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Employment file'),
+          title: Text(tr('Employment file')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -210,8 +211,8 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                   DropdownButtonFormField<HrPersonRef>(
                     key: ValueKey('file-${person.personId}'),
                     initialValue: person,
-                    decoration: const InputDecoration(
-                      labelText: 'Staff member',
+                    decoration: InputDecoration(
+                      labelText: tr('Staff member'),
                       border: OutlineInputBorder(),
                     ),
                     items: [
@@ -249,9 +250,9 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                   ),
                   TextField(
                     controller: notes,
-                    decoration: const InputDecoration(
-                      labelText: 'HR notes',
-                      hintText: 'Passport, work permit, file number…',
+                    decoration: InputDecoration(
+                      labelText: tr('HR notes'),
+                      hintText: tr('Passport, work permit, file number…'),
                       border: OutlineInputBorder(),
                     ),
                     maxLines: 2,
@@ -263,11 +264,11 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save file'),
+              child: Text(tr('Save file')),
             ),
           ],
         ),
@@ -335,11 +336,10 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Leave & contracts', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Leave & contracts'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 4),
-              Text(
-                'Workforce desk for leave approvals and employment files. '
-                'Salaries stay in Payroll.',
+              Text(tr('Workforce desk for leave approvals and employment files. '
+                'Salaries stay in Payroll.'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -367,24 +367,24 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                     FilledButton.icon(
                       onPressed: _recordLeave,
                       icon: const Icon(Icons.event_available_outlined),
-                      label: const Text('Record leave'),
+                      label: Text(tr('Record leave')),
                     ),
                   if (_canManage)
                     FilledButton.tonalIcon(
                       onPressed: _editContract,
                       icon: const Icon(Icons.folder_shared_outlined),
-                      label: const Text('Employment file'),
+                      label: Text(tr('Employment file')),
                     ),
                 ],
               ),
               const SizedBox(height: 20),
-              Text('Leave register', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Leave register'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 8),
               _card(
                 child: leaves.isEmpty
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(20),
-                        child: Text('No staff leave recorded yet.'),
+                        child: Text(tr('No staff leave recorded yet.')),
                       )
                     : Column(
                         children: [
@@ -396,14 +396,13 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                       ),
               ),
               const SizedBox(height: 20),
-              Text('Employment files', style: WebErpTheme.sectionTitle(context)),
+              Text(tr('Employment files'), style: WebErpTheme.sectionTitle(context)),
               const SizedBox(height: 8),
               _card(
                 child: files.isEmpty
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(20),
-                        child: Text(
-                          'No contract dates yet. Open Employment file to set hire, probation, and end dates.',
+                        child: Text(tr('No contract dates yet. Open Employment file to set hire, probation, and end dates.'),
                         ),
                       )
                     : Column(
@@ -501,7 +500,7 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
               spacing: 4,
               children: [
                 IconButton(
-                  tooltip: 'Approve',
+                  tooltip: tr('Approve'),
                   icon: const Icon(Icons.check_circle, color: Color(0xFF1E8E3E)),
                   onPressed: () async {
                     await HrWorkforceService.instance.reviewLeave(
@@ -512,7 +511,7 @@ class _WebHrWorkforcePageState extends State<WebHrWorkforcePage> {
                   },
                 ),
                 IconButton(
-                  tooltip: 'Reject',
+                  tooltip: tr('Reject'),
                   icon: const Icon(Icons.cancel, color: Color(0xFFD93025)),
                   onPressed: () async {
                     await HrWorkforceService.instance.reviewLeave(

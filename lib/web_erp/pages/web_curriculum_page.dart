@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/constants/school_subjects.dart';
 import 'package:mayabela/models/curriculum_models.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -82,13 +83,12 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Curriculum office', style: WebErpTheme.sectionTitle(context)),
+                  Text(tr('Curriculum office'), style: WebErpTheme.sectionTitle(context)),
                   const SizedBox(height: 4),
-                  Text(
-                    'Map units to national or international standards, keep version '
+                  Text(tr('Map units to national or international standards, keep version '
                     'history, and align lesson plans with assessments. The configured '
                     'reviewer checks plans, then the approver publishes them to parents. '
-                    'This does not enter grades.',
+                    'This does not enter grades.'),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -100,7 +100,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                       child: FilledButton.icon(
                         onPressed: () => widget.onNavigate!('approvals'),
                         icon: const Icon(Icons.verified_outlined),
-                        label: const Text('Open Approvals & workflow'),
+                        label: Text(tr('Open Approvals & workflow')),
                       ),
                     ),
                   const SizedBox(height: 12),
@@ -150,15 +150,15 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
               FilledButton.icon(
                 onPressed: () => _editUnit(),
                 icon: const Icon(Icons.add),
-                label: const Text('New unit'),
+                label: Text(tr('New unit')),
               ),
             TextButton(
               onPressed: () => widget.onNavigate?.call('lesson_plans'),
-              child: const Text('Open lesson plans'),
+              child: Text(tr('Open lesson plans')),
             ),
             TextButton(
               onPressed: () => widget.onNavigate?.call('exam_bank'),
-              child: const Text('Open exam bank'),
+              child: Text(tr('Open exam bank')),
             ),
           ],
         ),
@@ -237,8 +237,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
             ],
             if (unit.versions.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                'Version history',
+              Text(tr('Version history'),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               for (final v in unit.versions.reversed.take(8))
@@ -255,7 +254,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                       TextButton(
                         onPressed: () =>
                             _curriculum.restoreUnitVersion(unit.id, v.version),
-                        child: const Text('Restore'),
+                        child: Text(tr('Restore')),
                       ),
                   ],
                 ),
@@ -272,7 +271,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                           unit.id,
                           CurriculumUnitStatus.published,
                         ),
-                        child: const Text('Publish'),
+                        child: Text(tr('Publish')),
                       )
                     else
                       TextButton(
@@ -280,11 +279,11 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                           unit.id,
                           CurriculumUnitStatus.draft,
                         ),
-                        child: const Text('Unpublish'),
+                        child: Text(tr('Unpublish')),
                       ),
                     TextButton(
                       onPressed: () => _editUnit(unit),
-                      child: const Text('Edit'),
+                      child: Text(tr('Edit')),
                     ),
                   ],
                 ),
@@ -305,7 +304,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
             child: TextButton.icon(
               onPressed: () => widget.onNavigate!('approvals'),
               icon: const Icon(Icons.verified_outlined),
-              label: const Text('Open Approvals'),
+              label: Text(tr('Open Approvals')),
             ),
           ),
         const LessonPlanApprovalDesk(showSettings: false),
@@ -334,9 +333,8 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Academic-only scores (curriculum fidelity, planning, assessment '
-          'alignment). No salary, HR, or payroll fields.',
+        Text(tr('Academic-only scores (curriculum fidelity, planning, assessment '
+          'alignment). No salary, HR, or payroll fields.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -346,7 +344,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
             child: FilledButton.icon(
               onPressed: _recordEvaluation,
               icon: const Icon(Icons.rate_review_outlined),
-              label: const Text('Record evaluation'),
+              label: Text(tr('Record evaluation')),
             ),
           ),
         const SizedBox(height: 12),
@@ -385,7 +383,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
           child: FilledButton.icon(
             onPressed: () => showCurriculumFeedbackDialog(context),
             icon: const Icon(Icons.comment_outlined),
-            label: const Text('Add feedback'),
+            label: Text(tr('Add feedback')),
           ),
         ),
         const SizedBox(height: 12),
@@ -416,14 +414,14 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                                   item.id,
                                   CurriculumFeedbackStatus.acknowledged,
                                 ),
-                                child: const Text('Acknowledge'),
+                                child: Text(tr('Acknowledge')),
                               ),
                             TextButton(
                               onPressed: () => _curriculum.setFeedbackStatus(
                                 item.id,
                                 CurriculumFeedbackStatus.resolved,
                               ),
-                              child: const Text('Resolve'),
+                              child: Text(tr('Resolve')),
                             ),
                           ],
                         )
@@ -446,7 +444,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
             child: FilledButton.icon(
               onPressed: () => _recordMeeting(),
               icon: const Icon(Icons.event_outlined),
-              label: const Text('Schedule meeting'),
+              label: Text(tr('Schedule meeting')),
             ),
           ),
         const SizedBox(height: 12),
@@ -470,7 +468,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                   trailing: _canLead
                       ? TextButton(
                           onPressed: () => _recordMeeting(existing: item),
-                          child: const Text('Update'),
+                          child: Text(tr('Update')),
                         )
                       : null,
                 ),
@@ -504,7 +502,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
     final teachers = TeacherRegistryService.instance.teachersForSchool(_schoolId);
     if (teachers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add teachers in HR before recording an evaluation.')),
+        SnackBar(content: Text(tr('Add teachers in HR before recording an evaluation.'))),
       );
       return;
     }
@@ -520,7 +518,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
-          title: const Text('Academic evaluation'),
+          title: Text(tr('Academic evaluation')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -530,7 +528,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                   DropdownButtonFormField<String>(
                     key: ValueKey('te-$teacherId'),
                     initialValue: teacherId,
-                    decoration: const InputDecoration(labelText: 'Teacher'),
+                    decoration: InputDecoration(labelText: tr('Teacher')),
                     items: [
                       for (final t in teachers)
                         DropdownMenuItem(
@@ -542,7 +540,7 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                   ),
                   TextField(
                     controller: period,
-                    decoration: const InputDecoration(labelText: 'Period'),
+                    decoration: InputDecoration(labelText: tr('Period')),
                   ),
                   _scoreSlider('Curriculum fidelity', fidelity, (v) {
                     setLocal(() => fidelity = v);
@@ -556,13 +554,13 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                   TextField(
                     controller: notes,
                     maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Notes'),
+                    decoration: InputDecoration(labelText: tr('Notes')),
                   ),
                   if (recentReviews.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    const Align(
+                    Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Link lesson-plan reviews'),
+                      child: Text(tr('Link lesson-plan reviews')),
                     ),
                     for (final review in recentReviews)
                       CheckboxListTile(
@@ -588,11 +586,11 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -653,11 +651,11 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                 children: [
                   TextField(
                     controller: title,
-                    decoration: const InputDecoration(labelText: 'Title'),
+                    decoration: InputDecoration(labelText: tr('Title')),
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Starts'),
+                    title: Text(tr('Starts')),
                     subtitle: Text(
                       '${starts.day}/${starts.month}/${starts.year} ${starts.hour}:${starts.minute.toString().padLeft(2, '0')}',
                     ),
@@ -684,17 +682,17 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                           );
                         });
                       },
-                      child: const Text('Change'),
+                      child: Text(tr('Change')),
                     ),
                   ),
                   TextField(
                     controller: agenda,
-                    decoration: const InputDecoration(labelText: 'Agenda'),
+                    decoration: InputDecoration(labelText: tr('Agenda')),
                   ),
                   TextField(
                     controller: notes,
                     maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Notes'),
+                    decoration: InputDecoration(labelText: tr('Notes')),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -717,9 +715,8 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     value: publishToCalendar,
-                    title: const Text('Add to staff calendar'),
-                    subtitle: const Text(
-                      'Teachers see it. Parents and students do not.',
+                    title: Text(tr('Add to staff calendar')),
+                    subtitle: Text(tr('Teachers see it. Parents and students do not.'),
                     ),
                     onChanged: existing?.calendarEventId != null
                         ? null
@@ -732,11 +729,11 @@ class _WebCurriculumPageState extends State<WebCurriculumPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -840,7 +837,7 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
     final title = _title.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Title is required.')),
+        SnackBar(content: Text(tr('Title is required.'))),
       );
       return;
     }
@@ -894,14 +891,14 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
             children: [
               TextField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'Title'),
+                decoration: InputDecoration(labelText: tr('Title')),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 key: ValueKey('cu-subject-$_subject'),
                 initialValue:
                     widget.subjects.contains(_subject) ? _subject : null,
-                decoration: const InputDecoration(labelText: 'Subject'),
+                decoration: InputDecoration(labelText: tr('Subject')),
                 items: [
                   for (final name in widget.subjects)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -912,13 +909,13 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
               DropdownButtonFormField<String?>(
                 key: ValueKey('cu-class-$_className'),
                 initialValue: _className,
-                decoration: const InputDecoration(
-                  labelText: 'Class (optional — blank is school-wide)',
+                decoration: InputDecoration(
+                  labelText: tr('Class (optional — blank is school-wide)'),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All classes'),
+                    child: Text(tr('All classes')),
                   ),
                   for (final name in widget.classes)
                     DropdownMenuItem(value: name, child: Text(name)),
@@ -929,19 +926,19 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
               DropdownButtonFormField<CurriculumFramework>(
                 key: ValueKey('cu-fw-${_framework.name}'),
                 initialValue: _framework,
-                decoration: const InputDecoration(labelText: 'Framework'),
-                items: const [
+                decoration: InputDecoration(labelText: tr('Framework')),
+                items: [
                   DropdownMenuItem(
                     value: CurriculumFramework.national,
-                    child: Text('National'),
+                    child: Text(tr('National')),
                   ),
                   DropdownMenuItem(
                     value: CurriculumFramework.international,
-                    child: Text('International'),
+                    child: Text(tr('International')),
                   ),
                   DropdownMenuItem(
                     value: CurriculumFramework.school,
-                    child: Text('School'),
+                    child: Text(tr('School')),
                   ),
                 ],
                 onChanged: (v) =>
@@ -949,13 +946,13 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
               ),
               TextField(
                 controller: _strand,
-                decoration: const InputDecoration(labelText: 'Strand'),
+                decoration: InputDecoration(labelText: tr('Strand')),
               ),
               TextField(
                 controller: _standards,
-                decoration: const InputDecoration(
-                  labelText: 'Standard codes (comma-separated)',
-                  hintText: 'MoE-PRI, IB-MYP',
+                decoration: InputDecoration(
+                  labelText: tr('Standard codes (comma-separated)'),
+                  hintText: tr('MoE-PRI, IB-MYP'),
                 ),
               ),
               const SizedBox(height: 6),
@@ -980,12 +977,12 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
               TextField(
                 controller: _objectives,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Objectives'),
+                decoration: InputDecoration(labelText: tr('Objectives')),
               ),
               TextField(
                 controller: _description,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Description'),
+                decoration: InputDecoration(labelText: tr('Description')),
               ),
               const SizedBox(height: 12),
               CourseAttachmentPicker(
@@ -997,8 +994,7 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Linked assessments (ids only — does not score)',
+                child: Text(tr('Linked assessments (ids only — does not score)'),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
@@ -1014,7 +1010,7 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
                     }
                   }),
                   title: Text(p.title),
-                  subtitle: const Text('Exam paper'),
+                  subtitle: Text(tr('Exam paper')),
                 ),
               for (final h in homework.where((h) => h.subject == _subject).take(20))
                 CheckboxListTile(
@@ -1028,7 +1024,7 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
                     }
                   }),
                   title: Text(h.description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  subtitle: const Text('Homework'),
+                  subtitle: Text(tr('Homework')),
                 ),
             ],
           ),
@@ -1037,9 +1033,9 @@ class _UnitEditorDialogState extends State<_UnitEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('Save'))),
       ],
     );
   }
@@ -1065,7 +1061,7 @@ Future<void> showCurriculumFeedbackDialog(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setLocal) => AlertDialog(
-        title: const Text('Curriculum feedback'),
+        title: Text(tr('Curriculum feedback')),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -1074,11 +1070,11 @@ Future<void> showCurriculumFeedbackDialog(
               DropdownButtonFormField<String>(
                 key: ValueKey('cf-$selected'),
                 initialValue: selected,
-                decoration: const InputDecoration(labelText: 'Topic'),
+                decoration: InputDecoration(labelText: tr('Topic')),
                 items: [
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: '',
-                    child: Text('School-wide comment'),
+                    child: Text(tr('School-wide comment')),
                   ),
                   for (final u in units)
                     DropdownMenuItem(value: u.id, child: Text(u.title)),
@@ -1096,7 +1092,7 @@ Future<void> showCurriculumFeedbackDialog(
               TextField(
                 controller: body,
                 maxLines: 4,
-                decoration: const InputDecoration(labelText: 'Comment'),
+                decoration: InputDecoration(labelText: tr('Comment')),
               ),
             ],
           ),
@@ -1104,11 +1100,11 @@ Future<void> showCurriculumFeedbackDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Submit'),
+            child: Text(tr('Submit')),
           ),
         ],
       ),
