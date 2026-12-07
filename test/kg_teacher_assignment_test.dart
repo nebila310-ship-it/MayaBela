@@ -256,4 +256,154 @@ void main() {
 
     TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
   });
+
+  test('fromMap rebuilds KG classAssignments from assignedClass', () {
+    final copy = AdminTeacherRecord.fromMap({
+      'teacherId': 'TCH-KG-3',
+      'fullName': 'Legacy KG Teacher',
+      'assignedClass': 'LKG A, PKG A, UKG A',
+      'schoolId': schoolId,
+      'roles': ['homeroomTeacher'],
+    });
+    expect(copy.classAssignments.map((a) => a.className).toList(), [
+      'LKG A',
+      'PKG A',
+      'UKG A',
+    ]);
+    expect(copy.classAssignments.first.role, TeacherStaffRole.homeroomTeacher);
+  });
+
+  test('fromMap rebuilds KG classAssignments from assignedClassNames', () {
+    final copy = AdminTeacherRecord.fromMap({
+      'teacherId': 'TCH-KG-4',
+      'fullName': 'Names KG Teacher',
+      'assignedClass': '',
+      'assignedClassNames': ['LKG A', 'PKG A'],
+      'schoolId': schoolId,
+      'roles': ['subjectTeacher'],
+    });
+    expect(copy.assignedClass, 'LKG A, PKG A');
+    expect(copy.classAssignments.map((a) => a.className).toSet(), {
+      'LKG A',
+      'PKG A',
+    });
+  });
+
+  test('fromMap reads classAssignments stored as a JSON string', () {
+    final copy = AdminTeacherRecord.fromMap({
+      'teacherId': 'TCH-KG-5',
+      'fullName': 'Encoded KG Teacher',
+      'assignedClass': '',
+      'schoolId': schoolId,
+      'classAssignments': jsonEncode([
+        {
+          'className': 'LKG A',
+          'role': 'homeroomTeacher',
+          'teachingSlots': [],
+        },
+      ]),
+    });
+    expect(copy.classAssignments, hasLength(1));
+    expect(copy.classAssignments.single.className, 'LKG A');
+  });
+
+  test('cloud pull without classAssignments keeps the local KG save', () {
+    final teacher = TeacherRegistryService.instance.addTeacher(
+      schoolId: schoolId,
+      fullName: 'Stale Pull KG Teacher',
+      email: 'kg.stale@test.local',
+      phone: '0911000777',
+      assignedClass: 'LKG A, PKG A, UKG A',
+      roles: const [TeacherStaffRole.homeroomTeacher],
+      loginUsername: 'kg_stale_teacher',
+      classAssignments: const [
+        TeacherClassAssignment(
+          className: 'LKG A',
+          role: TeacherStaffRole.homeroomTeacher,
+        ),
+        TeacherClassAssignment(
+          className: 'PKG A',
+          role: TeacherStaffRole.subjectTeacher,
+        ),
+        TeacherClassAssignment(
+          className: 'UKG A',
+          role: TeacherStaffRole.subjectTeacher,
+        ),
+      ],
+    );
+
+    final healed = TeacherRegistryService.instance.applyPersistedTeachers([
+      AdminTeacherRecord(
+        teacherId: teacher.teacherId,
+        fullName: teacher.fullName,
+        assignedClass: '',
+        schoolId: schoolId,
+        email: teacher.email,
+        phone: teacher.phone,
+        loginUsername: teacher.loginUsername,
+      ),
+    ]);
+    expect(healed, isTrue);
+
+    final kept = TeacherRegistryService.instance.lookupById(teacher.teacherId)!;
+    expect(kept.classAssignments.map((a) => a.className).toSet(), {
+      'LKG A',
+      'PKG A',
+      'UKG A',
+    });
+    expect(kept.assignedClass, 'LKG A, PKG A, UKG A');
+
+    TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
+  });
+
+  test('Academics still lists LKG A when school.sections dropped it', () {
+    final teacher = TeacherRegistryService.instance.addTeacher(
+      schoolId: schoolId,
+      fullName: 'Section Drop KG Teacher',
+      email: 'kg.drop@test.local',
+      phone: '0911000666',
+      assignedClass: 'LKG A, PKG A, UKG A',
+      roles: const [TeacherStaffRole.homeroomTeacher],
+      loginUsername: 'kg_drop_teacher',
+      classAssignments: const [
+        TeacherClassAssignment(
+          className: 'LKG A',
+          role: TeacherStaffRole.homeroomTeacher,
+        ),
+        TeacherClassAssignment(
+          className: 'PKG A',
+          role: TeacherStaffRole.subjectTeacher,
+        ),
+        TeacherClassAssignment(
+          className: 'UKG A',
+          role: TeacherStaffRole.subjectTeacher,
+        ),
+      ],
+    );
+
+    SchoolRegistryService.instance.upsertSchool(
+      SchoolRecord(
+        id: schoolId,
+        name: 'KG School',
+        gradeLevels: kgGrades,
+        sections: const ['Grade 1A'],
+      ),
+    );
+
+    expect(structure.sectionsForGrade('LKG'), contains('A'));
+    expect(structure.sectionsForGrade('PKG'), contains('A'));
+    expect(structure.sectionsForGrade('UKG'), contains('A'));
+    expect(structure.teachersForSection('LKG', 'A'), isNotEmpty);
+
+    final classes = SchoolDataService.instance.getClassAssignmentsForTeacher(
+      teacher.teacherId,
+    );
+    expect(classes.map((a) => a.className).toSet(), {
+      'LKG A',
+      'PKG A',
+      'UKG A',
+    });
+
+    TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
+  });
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -117,18 +118,18 @@ class AdminTeacherRecord {
     final subjects = rawSubjects == null
         ? const <String>[]
         : rawSubjects.map((item) => item.toString()).toList();
-    final rawAssignments = map['classAssignments'];
-    final classAssignments = <TeacherClassAssignment>[
-      for (final item in (rawAssignments is List ? rawAssignments : const []))
-        if (item is Map)
-          TeacherClassAssignment.fromMap(Map<String, dynamic>.from(item)),
-    ];
+    final assignedClass = assignedClassFromPersisted(map);
+    final classAssignments = classAssignmentsFromPersisted(
+      map,
+      roles: roles,
+      assignedClass: assignedClass,
+    );
 
     return AdminTeacherRecord(
       teacherId: (map['teacherId'] as String? ?? '').trim().toUpperCase(),
       fullName: map['fullName'] as String? ?? '',
       subjects: subjects,
-      assignedClass: map['assignedClass'] as String? ?? '',
+      assignedClass: assignedClass,
       schoolId: (map['schoolId'] as String? ?? '').trim().toUpperCase(),
       campus: map['campus'] as String? ?? 'Main Campus',
       email: map['email'] as String?,
@@ -143,6 +144,101 @@ class AdminTeacherRecord {
       classAssignments: classAssignments,
       staffRoles: StaffRoles.staffRolesFrom(map['staffRoles']),
     );
+  }
+
+  /// `assignedClass` plus `assignedClassNames` from a cloud/local row.
+  static String assignedClassFromPersisted(Map<String, dynamic> map) {
+    final fromField = (map['assignedClass'] ?? map['assigned_class'])
+        ?.toString()
+        .trim();
+    if (fromField != null && fromField.isNotEmpty) return fromField;
+    final rawNames = map['assignedClassNames'] ?? map['assigned_class_names'];
+    if (rawNames is! List) return '';
+    return rawNames
+        .map((item) => item.toString().trim())
+        .where((item) => item.isNotEmpty)
+        .join(', ');
+  }
+
+  /// Nested `classAssignments` from JSONB, or legacy class-name strings.
+  static List<TeacherClassAssignment> classAssignmentsFromPersisted(
+    Map<String, dynamic> map, {
+    List<TeacherStaffRole> roles = const [],
+    String? assignedClass,
+  }) {
+    final parsed = <TeacherClassAssignment>[];
+    for (final item in _assignmentItems(map['classAssignments'] ??
+        map['class_assignments'])) {
+      if (item is Map) {
+        parsed.add(
+          TeacherClassAssignment.fromMap(Map<String, dynamic>.from(item)),
+        );
+      }
+    }
+    if (parsed.isNotEmpty) return parsed;
+    return legacyAssignmentsFromClassString(
+      assignedClass ?? assignedClassFromPersisted(map),
+      roles,
+    );
+  }
+
+  static Iterable<dynamic> _assignmentItems(Object? raw) {
+    if (raw is List) return raw;
+    if (raw is Map) return raw.values;
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) return decoded;
+        if (decoded is Map) return decoded.values;
+      } catch (_) {}
+    }
+    return const [];
+  }
+
+  static List<TeacherClassAssignment> legacyAssignmentsFromClassString(
+    String assignedClass,
+    List<TeacherStaffRole> roles,
+  ) {
+    final classes = assignedClass
+        .split(',')
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (classes.isEmpty) return const [];
+    final hasHomeroom = roles.contains(TeacherStaffRole.homeroomTeacher);
+    final assignments = <TeacherClassAssignment>[];
+    for (var i = 0; i < classes.length; i++) {
+      assignments.add(
+        TeacherClassAssignment(
+          className: classes[i],
+          role: i == 0 && hasHomeroom
+              ? TeacherStaffRole.homeroomTeacher
+              : TeacherStaffRole.subjectTeacher,
+        ),
+      );
+    }
+    return assignments;
+  }
+
+  /// Cloud rows sometimes omit nested assignments or staff roles.
+  /// Keep the local copy when the incoming row is poorer.
+  static AdminTeacherRecord mergePersisted(
+    AdminTeacherRecord incoming,
+    AdminTeacherRecord previous,
+  ) {
+    var next = incoming;
+    if (next.staffRoles.isEmpty && previous.staffRoles.isNotEmpty) {
+      next = next.copyWith(staffRoles: previous.staffRoles);
+    }
+    if (next.classAssignments.isEmpty &&
+        previous.classAssignments.isNotEmpty) {
+      next = next.copyWith(classAssignments: previous.classAssignments);
+    }
+    if (next.assignedClass.trim().isEmpty &&
+        previous.assignedClass.trim().isNotEmpty) {
+      next = next.copyWith(assignedClass: previous.assignedClass);
+    }
+    return next;
   }
 
   AdminTeacherRecord copyWith({
@@ -761,7 +857,9 @@ class TeacherRegistryService {
     return id;
   }
 
-  void applyPersistedTeachers(
+  /// Returns true when a cloud/local row was poorer than the in-memory copy
+  /// and assignments or roles were kept from the previous record.
+  bool applyPersistedTeachers(
     List<AdminTeacherRecord> teachers, {
     int? nextId,
   }) {
@@ -770,14 +868,19 @@ class TeacherRegistryService {
       final school = t.schoolId.trim().toUpperCase();
       return school.isEmpty || school == DemoContent.schoolId;
     }).toList();
+    var healed = false;
     for (final teacher in incoming) {
       final index = _indexOfPersistedTeacher(teacher);
       if (index >= 0) {
         final previous = _teachers[index];
-        _teachers[index] =
-            teacher.staffRoles.isEmpty && previous.staffRoles.isNotEmpty
-            ? teacher.copyWith(staffRoles: previous.staffRoles)
-            : teacher;
+        final merged = AdminTeacherRecord.mergePersisted(teacher, previous);
+        _teachers[index] = merged;
+        if (merged.classAssignments.length !=
+                teacher.classAssignments.length ||
+            merged.assignedClass != teacher.assignedClass ||
+            merged.staffRoles.length != teacher.staffRoles.length) {
+          healed = true;
+        }
       } else {
         _teachers.add(teacher);
       }
@@ -786,6 +889,7 @@ class TeacherRegistryService {
     if (clamped > _nextId) {
       _nextId = clamped;
     }
+    return healed;
   }
 
   /// Merge key is teacher id + school — same `TCH-0001` at two schools

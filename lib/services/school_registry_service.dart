@@ -497,13 +497,14 @@ class SchoolRegistryService {
   }) {
     final id = school.id.trim().toUpperCase();
     if (id.isEmpty) return;
-    final record = id == school.id
+    var record = id == school.id
         ? school
         : SchoolRecord.fromJson({...school.toJson(), 'id': id});
     final index = _schools.indexWhere((s) => s.id.toUpperCase() == id);
     if (index >= 0) {
+      final prev = _schools[index];
+      record = _withLiveClassSections(record, previous: prev);
       if (keepLogosIfIncomingEmpty) {
-        final prev = _schools[index];
         record.logoUrl = _preferHttpLogo(record.logoUrl, prev.logoUrl);
         record.identityLogoUrl =
             _preferHttpLogo(record.identityLogoUrl, prev.identityLogoUrl);
@@ -525,9 +526,68 @@ class SchoolRegistryService {
       }
       _schools[index] = record;
     } else {
-      _schools.add(record);
+      _schools.add(_withLiveClassSections(record));
     }
     _loaded = true;
+  }
+
+  SchoolRecord _withLiveClassSections(
+    SchoolRecord incoming, {
+    SchoolRecord? previous,
+  }) {
+    final sections = <String>[];
+    void add(String raw) {
+      final name = raw.trim();
+      if (name.isEmpty) return;
+      if (sections.any(
+        (stored) => StudentRegistryService.classNamesMatch(stored, name),
+      )) {
+        return;
+      }
+      sections.add(name);
+    }
+
+    for (final name in incoming.sections) {
+      add(name);
+    }
+    if (previous != null) {
+      for (final name in previous.sections) {
+        if (_classNameIsLive(incoming.id, name)) add(name);
+      }
+    }
+    for (final name in _liveClassNamesForSchool(incoming.id)) {
+      add(name);
+    }
+    return incoming.copyWith(sections: sections);
+  }
+
+  List<String> _liveClassNamesForSchool(String schoolId) {
+    final names = <String>[
+      ...StudentRegistryService.instance.classNamesForSchool(schoolId),
+    ];
+    for (final teacher in TeacherRegistryService.instance.teachersForSchool(
+      schoolId,
+    )) {
+      names.addAll(teacher.assignedClassNames);
+    }
+    return names;
+  }
+
+  bool _classNameIsLive(String schoolId, String className) {
+    final target = className.trim();
+    if (target.isEmpty) return false;
+    if (StudentRegistryService.instance
+        .studentsForClass(target, schoolId: schoolId)
+        .isNotEmpty) {
+      return true;
+    }
+    return TeacherRegistryService.instance
+        .teachersForSchool(schoolId)
+        .any(
+          (teacher) => teacher.assignedClassNames.any(
+            (name) => StudentRegistryService.classNamesMatch(name, target),
+          ),
+        );
   }
 
   static String? _preferHttpLogo(String? incoming, String? previous) {
@@ -1251,7 +1311,11 @@ class SchoolRegistryService {
     if (record == null) return false;
     final className = StudentRegistryService.buildClassName(grade, section);
     final sections = List<String>.from(record.sections);
-    if (sections.contains(className)) return true;
+    if (sections.any(
+      (stored) => StudentRegistryService.classNamesMatch(stored, className),
+    )) {
+      return true;
+    }
     sections.add(className);
     await updateSchool(record.copyWith(sections: sections));
     return true;
