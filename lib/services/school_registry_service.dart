@@ -1233,11 +1233,13 @@ class SchoolRegistryService {
   List<String> sectionLabelsForGrade(String? schoolId, String grade) {
     if (schoolId == null) return [];
     final g = grade.trim();
-    return lookup(schoolId)?.sections
-            .where((className) => className.startsWith(g))
-            .map((className) => _sectionLabel(className, g))
-            .toList() ??
-        [];
+    if (g.isEmpty) return [];
+    final labels = <String>{};
+    for (final className in lookup(schoolId)?.sections ?? const <String>[]) {
+      final label = StudentRegistryService.sectionLabelForGrade(className, g);
+      if (label != null && label.isNotEmpty) labels.add(label);
+    }
+    return labels.toList();
   }
 
   Future<bool> addSectionForGrade({
@@ -1272,20 +1274,12 @@ class SchoolRegistryService {
       if (raw.isEmpty) return false;
       if (StudentRegistryService.classNamesMatch(raw, className)) return true;
       if (raw.toLowerCase() == label.toLowerCase()) return true;
-      if (g.isNotEmpty && raw.toLowerCase().startsWith(g.toLowerCase())) {
-        return _sectionLabel(raw, g).toLowerCase() == label.toLowerCase();
-      }
-      return false;
+      final storedLabel = StudentRegistryService.sectionLabelForGrade(raw, g);
+      return storedLabel != null &&
+          storedLabel.toLowerCase() == label.toLowerCase();
     });
     if (sections.length == before) return false;
     await updateSchool(record.copyWith(sections: sections));
     return true;
-  }
-
-  static String _sectionLabel(String className, String grade) {
-    if (className.length > grade.length) {
-      return className.substring(grade.length).trim();
-    }
-    return className;
   }
 }

@@ -44,9 +44,8 @@ class ClassStructureService {
       sections.add(_sectionLabel(student.className, grade));
     }
     for (final className in SchoolDataService.instance.getAllClassNames()) {
-      if (className.startsWith(grade)) {
-        sections.add(_sectionLabel(className, grade));
-      }
+      final label = StudentRegistryService.sectionLabelForGrade(className, grade);
+      if (label != null && label.isNotEmpty) sections.add(label);
     }
     final list = sections.toList()..sort();
     return list;
@@ -78,9 +77,20 @@ class ClassStructureService {
   }
 
   /// True when [section] looks like two letters typed in one box (`A, B` / `A B`).
+  /// Kindergarten class names (`LKG A`, `UKG B`) are not leftover combined lists.
   static bool looksLikeCombinedSectionList(String section) {
     final t = section.trim();
     if (t.isEmpty) return false;
+    final parsed = StudentRegistryService.parseClassNameParts(t);
+    if (parsed != null &&
+        StudentRegistryService.isNamedGradeName(parsed.grade) &&
+        parsed.section.trim().isNotEmpty) {
+      final label = parsed.section.trim();
+      if (!label.contains(',') && label.split(RegExp(r'\s+')).length == 1) {
+        return false;
+      }
+      return looksLikeCombinedSectionList(label);
+    }
     const token = r'[A-Za-z0-9]{1,3}';
     if (t.contains(',')) {
       final parts = t
@@ -245,9 +255,9 @@ class ClassStructureService {
   }
 
   String _sectionLabel(String className, String grade) {
-    if (className.length > grade.length) {
-      return className.substring(grade.length).trim();
-    }
-    return className;
+    return StudentRegistryService.sectionLabelForGrade(className, grade) ??
+        (className.length > grade.length
+            ? className.substring(grade.length).trim()
+            : className);
   }
 }

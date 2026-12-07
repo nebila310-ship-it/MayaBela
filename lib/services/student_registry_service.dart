@@ -479,13 +479,62 @@ class StudentRegistryService {
     return student.fullName.trim().toLowerCase() == expected;
   }
 
+  /// Kindergarten / nursery labels that are not `Grade N`.
+  /// Longest compact forms are matched first so `LKG` wins over `KG`.
+  static const namedGradeNames = [
+    'Pre-KG',
+    'Pre KG',
+    'PreKG',
+    'Nursery',
+    'PKG',
+    'LKG',
+    'UKG',
+    'KG',
+  ];
+
+  static final _spaceOrDash = RegExp(r'[\s_\-]+');
+
+  static String _compactGradeToken(String value) =>
+      value.trim().replaceAll(_spaceOrDash, '');
+
+  static List<String> get _namedGradesLongestFirst {
+    final names = [...namedGradeNames];
+    names.sort(
+      (a, b) =>
+          _compactGradeToken(b).length.compareTo(_compactGradeToken(a).length),
+    );
+    return names;
+  }
+
+  /// True for PreKG / PKG / LKG / UKG and the same labels with dashes/spaces.
+  static bool isNamedGradeName(String grade) {
+    final compact = _compactGradeToken(grade).toLowerCase();
+    if (compact.isEmpty) return false;
+    for (final name in namedGradeNames) {
+      if (_compactGradeToken(name).toLowerCase() == compact) return true;
+    }
+    return false;
+  }
+
+  static bool gradesMatch(String a, String b) {
+    final left = a.trim();
+    final right = b.trim();
+    if (left.isEmpty || right.isEmpty) return false;
+    if (left.toLowerCase() == right.toLowerCase()) return true;
+    return _compactGradeToken(left).toLowerCase() ==
+        _compactGradeToken(right).toLowerCase();
+  }
+
   /// Builds roster class name from grade + section, e.g. Grade 4 + A → Grade 4A.
+  /// Named KG grades keep a space (`LKG` + `A` → `LKG A`) so the section
+  /// survives reload; compact `LKGA` from older saves still parses.
   static String buildClassName(String grade, String section) {
     final g = grade.trim();
     final sec = section.trim();
     if (g.isEmpty) return sec;
     if (sec.isEmpty) return g;
     if (RegExp(r'^[A-Za-z0-9]{1,3}$').hasMatch(sec) && !sec.contains(' ')) {
+      if (isNamedGradeName(g)) return '$g $sec';
       return '$g$sec';
     }
     return '$g $sec';
@@ -495,11 +544,12 @@ class StudentRegistryService {
   static ({String grade, String section})? parseClassNameParts(String className) {
     final trimmed = className.trim();
     if (trimmed.isEmpty) return null;
+    final normalized = trimmed.replaceAll(RegExp(r'\s+'), ' ');
 
     final compact = RegExp(
       r'^(Grade\s*\d+)([A-Za-z0-9]{1,3})$',
       caseSensitive: false,
-    ).firstMatch(trimmed.replaceAll(RegExp(r'\s+'), ' '));
+    ).firstMatch(normalized);
     if (compact != null) {
       return (
         grade: compact.group(1)!.trim(),
@@ -508,7 +558,7 @@ class StudentRegistryService {
     }
 
     final spaced = RegExp(r'^(Grade\s*\d+)\s+(.+)$', caseSensitive: false)
-        .firstMatch(trimmed);
+        .firstMatch(normalized);
     if (spaced != null) {
       return (
         grade: spaced.group(1)!.trim(),
@@ -516,7 +566,13 @@ class StudentRegistryService {
       );
     }
 
-    final parts = trimmed.split(RegExp(r'\s+'));
+    final namedSpaced = _splitNamedGradeSpaced(normalized);
+    if (namedSpaced != null) return namedSpaced;
+
+    final namedCompact = _splitNamedGradeCompact(trimmed);
+    if (namedCompact != null) return namedCompact;
+
+    final parts = normalized.split(' ');
     if (parts.length >= 2) {
       return (
         grade: parts.sublist(0, parts.length - 1).join(' '),
@@ -525,6 +581,45 @@ class StudentRegistryService {
     }
 
     return (grade: trimmed, section: '');
+  }
+
+  static ({String grade, String section})? _splitNamedGradeSpaced(
+    String normalized,
+  ) {
+    for (final name in _namedGradesLongestFirst) {
+      final match = RegExp(
+        '^(${RegExp.escape(name)})\\s+(.+)\$',
+        caseSensitive: false,
+      ).firstMatch(normalized);
+      if (match != null) {
+        return (
+          grade: match.group(1)!.trim(),
+          section: match.group(2)!.trim(),
+        );
+      }
+    }
+    return null;
+  }
+
+  static ({String grade, String section})? _splitNamedGradeCompact(String raw) {
+    final compactInput = _compactGradeToken(raw);
+    if (compactInput.isEmpty) return null;
+    final lower = compactInput.toLowerCase();
+    for (final name in _namedGradesLongestFirst) {
+      final token = _compactGradeToken(name);
+      if (token.isEmpty) continue;
+      final tokenLower = token.toLowerCase();
+      if (lower == tokenLower) {
+        return (grade: token, section: '');
+      }
+      if (lower.startsWith(tokenLower) && compactInput.length > token.length) {
+        final rest = compactInput.substring(token.length);
+        if (RegExp(r'^[A-Za-z0-9]{1,4}$').hasMatch(rest)) {
+          return (grade: token, section: rest);
+        }
+      }
+    }
+    return null;
   }
 
   static String canonicalClassName(String className) {
@@ -556,6 +651,9 @@ class StudentRegistryService {
     if (parts != null && parts.section.isNotEmpty) {
       add(buildClassName(parts.grade, parts.section));
       add('${parts.grade} ${parts.section}');
+      if (isNamedGradeName(parts.grade)) {
+        add('${_compactGradeToken(parts.grade)}${parts.section}');
+      }
       final digits = RegExp(r'(\d+)').firstMatch(parts.grade)?.group(1);
       if (digits != null) {
         add('$digits${parts.section}');
@@ -611,6 +709,28 @@ class StudentRegistryService {
       }
     }
     return seen.toList();
+  }
+
+  /// Section letter when [className] belongs to [grade]; otherwise null.
+  static String? sectionLabelForGrade(String className, String grade) {
+    final g = grade.trim();
+    if (g.isEmpty) return null;
+    final parts = parseClassNameParts(className);
+    if (parts != null) {
+      if (gradesMatch(parts.grade, g)) {
+        final section = parts.section.trim();
+        return section.isEmpty ? null : section;
+      }
+      // Parsed as a different grade — do not treat Grade 10A as Grade 1.
+      return null;
+    }
+    final raw = className.trim();
+    if (raw.toLowerCase().startsWith(g.toLowerCase()) &&
+        raw.length > g.length) {
+      final rest = raw.substring(g.length).trim();
+      return rest.isEmpty ? null : rest;
+    }
+    return null;
   }
 
   static bool classNamesMatch(String a, String b) {

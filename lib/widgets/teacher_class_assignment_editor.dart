@@ -66,10 +66,7 @@ String? _normalizeGradeForPicker(String grade, List<String> schoolGrades) {
   if (trimmed.isEmpty) return null;
   if (schoolGrades.isEmpty) return trimmed;
   for (final option in schoolGrades) {
-    if (option.toLowerCase() == trimmed.toLowerCase()) return option;
-  }
-  for (final option in schoolGrades) {
-    if (trimmed.toLowerCase().startsWith(option.toLowerCase())) return option;
+    if (StudentRegistryService.gradesMatch(option, trimmed)) return option;
   }
   return trimmed;
 }
@@ -84,9 +81,18 @@ List<TeacherClassAssignment> resolveTeacherClassAssignmentsForSave({
   return List<TeacherClassAssignment>.from(fallback);
 }
 
-List<String> expandTeacherSectionLabels(String section) {
-  final raw = section.trim();
+List<String> expandTeacherSectionLabels(String section, {String? grade}) {
+  var raw = section.trim();
   if (raw.isEmpty) return const [];
+  final gradeName = grade?.trim() ?? '';
+  if (gradeName.isNotEmpty) {
+    final parts = StudentRegistryService.parseClassNameParts(raw);
+    if (parts != null &&
+        parts.section.trim().isNotEmpty &&
+        StudentRegistryService.gradesMatch(parts.grade, gradeName)) {
+      raw = parts.section.trim();
+    }
+  }
   if (!ClassStructureService.looksLikeCombinedSectionList(raw)) {
     return [raw];
   }
@@ -104,7 +110,10 @@ List<TeacherClassAssignment> buildTeacherClassAssignments(
   for (final entry in entries) {
     final grade = entry.selectedGrade?.trim() ?? '';
     if (grade.isEmpty) continue;
-    final sections = expandTeacherSectionLabels(entry.section.text);
+    final sections = expandTeacherSectionLabels(
+      entry.section.text,
+      grade: grade,
+    );
     if (sections.isEmpty) continue;
     final slots = TeacherRegistryService.instance.buildTeachingSlots(
       entry.selectedSubjects,
@@ -130,7 +139,10 @@ Future<void> ensureTeacherAssignmentSections(
   for (final entry in entries) {
     final grade = entry.selectedGrade?.trim();
     if (grade == null || grade.isEmpty) continue;
-    for (final section in expandTeacherSectionLabels(entry.section.text)) {
+    for (final section in expandTeacherSectionLabels(
+      entry.section.text,
+      grade: grade,
+    )) {
       await ClassStructureService.instance.ensureSectionForGrade(grade, section);
     }
   }

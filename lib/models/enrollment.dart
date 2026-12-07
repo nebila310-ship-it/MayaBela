@@ -57,19 +57,15 @@ class TeacherClassAssignment {
 
   factory TeacherClassAssignment.fromMap(Map<String, dynamic> map) {
     final roleName = map['role'] as String? ?? TeacherStaffRole.subjectTeacher.name;
-    final rawSlots = map['teachingSlots'] as List?;
-    final teachingSlots = rawSlots == null
-        ? const <SubjectTeachingSlot>[]
-        : rawSlots
-            .whereType<Map>()
-            .map(
-              (item) => SubjectTeachingSlot.fromMap(
-                Map<String, dynamic>.from(item),
-              ),
-            )
-            .toList();
+    final rawSlots = map['teachingSlots'];
+    final teachingSlots = <SubjectTeachingSlot>[
+      for (final item in (rawSlots is List ? rawSlots : const []))
+        if (item is Map)
+          SubjectTeachingSlot.fromMap(Map<String, dynamic>.from(item)),
+    ];
+    final className = map['className'] ?? map['class_name'];
     return TeacherClassAssignment(
-      className: map['className'] as String? ?? '',
+      className: className == null ? '' : className.toString().trim(),
       role: TeacherStaffRole.values.firstWhere(
         (role) => role.name == roleName,
         orElse: () => TeacherStaffRole.subjectTeacher,
