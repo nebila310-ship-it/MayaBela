@@ -259,7 +259,8 @@ class TeacherDashboardSummary extends StatelessWidget {
           ),
           detailLines: [
             if (subject.isNotEmpty) subject,
-            if (teacherId.isNotEmpty) '${s.teacherId}: $teacherId',
+            if (teacherId.isNotEmpty)
+              '${s.rosterPersonIdLabel(administrationStaff: AuthService.isAdministrationStaff)}: $teacherId',
           ],
           chips: [
             DashboardStatChip(
