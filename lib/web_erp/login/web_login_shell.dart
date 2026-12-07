@@ -317,6 +317,37 @@ class WebLoginSideBrand extends StatelessWidget {
   }
 }
 
+/// Pins the login card to the same on-screen slot as English, even when the
+/// app locale is RTL. Arabic still applies inside [card].
+class WebLoginCardStage extends StatelessWidget {
+  const WebLoginCardStage({
+    super.key,
+    required this.card,
+    this.compact = false,
+  });
+
+  final Widget card;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final textDir = Directionality.of(context);
+    final localized = Directionality(textDirection: textDir, child: card);
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: compact
+          ? Align(alignment: Alignment.topCenter, child: localized)
+          : Row(
+              children: [
+                const Spacer(flex: 3),
+                localized,
+                const Spacer(flex: 2),
+              ],
+            ),
+    );
+  }
+}
+
 /// Dark navy login card with optional left speech-bubble notch.
 class WebLoginCard extends StatelessWidget {
   const WebLoginCard({super.key, required this.child, this.showNotch = true});
