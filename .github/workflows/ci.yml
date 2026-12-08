@@ -91,6 +91,11 @@ jobs:
             supabase/functions/_shared/cors_test.ts \
             supabase/functions/_shared/password_policy_test.ts
 
+      - name: Test existing passwords still verify at login
+        run: |
+          deno test --allow-net --allow-read --allow-env \
+            supabase/functions/_shared/verify_secret_login_test.ts
+
   # Replays every migration into a throwaway Postgres container and checks
   # what each school role may read and write. No Supabase project is touched.
   database-policies:
