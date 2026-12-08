@@ -10,12 +10,18 @@ import 'package:mayabela/database/supabase/session_cookie_bridge_stub.dart'
 /// Persists the school-login refresh token in an HttpOnly host cookie
 /// (`/api/session`) instead of `localStorage`.
 ///
-/// The access token still lives in GoTrue memory for Authorization headers.
-/// That is required for a browser app that talks to Supabase from JavaScript;
-/// INSA test 22 flags the JWT in web storage, which this class no longer writes.
+/// Startup must not wait on `/api/session`. A hung cookie restore was
+/// failing [Supabase.initialize] and blocking live web login. Cookie
+/// hydrate runs after init, with a short timeout.
 class HttpOnlyCookieLocalStorage extends LocalStorage {
   HttpOnlyCookieLocalStorage({SessionCookiePort? port})
-      : _port = port ?? const PlatformSessionCookiePort();
+      : _port = port ?? const PlatformSessionCookiePort() {
+    active = this;
+  }
+
+  static const ioTimeout = Duration(milliseconds: 2500);
+
+  static HttpOnlyCookieLocalStorage? active;
 
   final SessionCookiePort _port;
 
@@ -32,16 +38,11 @@ class HttpOnlyCookieLocalStorage extends LocalStorage {
 
   @override
   Future<bool> hasAccessToken() async {
-    final value = await accessToken();
-    return value != null && value.isNotEmpty;
+    return _memory != null && _memory!.isNotEmpty;
   }
 
   @override
   Future<String?> accessToken() async {
-    if (_memory != null && _memory!.isNotEmpty) return _memory;
-    if (_loaded) return _memory;
-    _loaded = true;
-    _memory = await _port.readSessionJson();
     return _memory;
   }
 
@@ -49,7 +50,9 @@ class HttpOnlyCookieLocalStorage extends LocalStorage {
   Future<void> removePersistedSession() async {
     _memory = null;
     _loaded = true;
-    await _port.clear();
+    try {
+      await _port.clear().timeout(ioTimeout);
+    } catch (_) {}
   }
 
   @override
@@ -58,7 +61,23 @@ class HttpOnlyCookieLocalStorage extends LocalStorage {
     _loaded = true;
     final token = refreshTokenFromPersistedSession(persistSessionString);
     if (token == null) return;
-    await _port.write(token);
+    try {
+      await _port.write(token).timeout(ioTimeout);
+    } catch (_) {}
+  }
+
+  /// Load the HttpOnly cookie after Supabase is up. Never called from
+  /// [initialize] / [hasAccessToken], so a slow worker cannot block login.
+  Future<String?> hydrateFromCookie() async {
+    if (_memory != null && _memory!.isNotEmpty) return _memory;
+    if (_loaded) return _memory;
+    _loaded = true;
+    try {
+      _memory = await _port.readSessionJson().timeout(ioTimeout);
+    } catch (_) {
+      _memory = null;
+    }
+    return _memory;
   }
 }
 

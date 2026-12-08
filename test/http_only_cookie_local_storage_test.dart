@@ -5,6 +5,7 @@ class _MemoryCookiePort extends SessionCookiePort {
   String? refreshToken;
   String? sessionJson;
   final List<String> writes = <String>[];
+  int reads = 0;
   bool purged = false;
   int clears = 0;
 
@@ -22,7 +23,10 @@ class _MemoryCookiePort extends SessionCookiePort {
   }
 
   @override
-  Future<String?> readSessionJson() async => sessionJson;
+  Future<String?> readSessionJson() async {
+    reads += 1;
+    return sessionJson;
+  }
 
   @override
   void purgeLegacyAuthTokens() {
@@ -44,15 +48,26 @@ void main() {
     expect(storage.debugMemory, contains('access_token'));
   });
 
-  test('accessToken restores from the session API body, not localStorage',
-      () async {
+  test('startup does not wait on the session cookie API', () async {
     final port = _MemoryCookiePort()
       ..sessionJson =
           '{"access_token":"eyJhbGciOiJ.fromcookie.sig","refresh_token":"rt-2","token_type":"bearer","user":{"id":"u2"}}';
     final storage = HttpOnlyCookieLocalStorage(port: port);
 
+    expect(await storage.hasAccessToken(), isFalse);
+    expect(await storage.accessToken(), isNull);
+    expect(port.reads, 0);
+  });
+
+  test('hydrateFromCookie loads the session after startup', () async {
+    final port = _MemoryCookiePort()
+      ..sessionJson =
+          '{"access_token":"eyJhbGciOiJ.fromcookie.sig","refresh_token":"rt-2","token_type":"bearer","user":{"id":"u2"}}';
+    final storage = HttpOnlyCookieLocalStorage(port: port);
+
+    expect(await storage.hydrateFromCookie(), contains('fromcookie'));
     expect(await storage.hasAccessToken(), isTrue);
-    expect(await storage.accessToken(), contains('fromcookie'));
+    expect(port.reads, 1);
   });
 
   test('removePersistedSession clears the cookie port', () async {

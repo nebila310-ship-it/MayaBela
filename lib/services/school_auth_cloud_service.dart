@@ -489,6 +489,13 @@ class SchoolAuthCloudService {
 
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
+      // Drop a previous cookie session so school-login uses the anon key,
+      // not a stale JWT from another account on this browser.
+      try {
+        await SupabaseBootstrap.client.auth
+            .signOut(scope: SignOutScope.local)
+            .timeout(const Duration(seconds: 2));
+      } catch (_) {}
 
       final data = await _invoke('school-login', {
         'username': username.trim(),

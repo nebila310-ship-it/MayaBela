@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -45,6 +47,9 @@ abstract final class SupabaseBootstrap {
           ).timeout(Duration(seconds: kIsWeb ? 8 : 20));
           _initialized = true;
           lastInitError = null;
+          if (kIsWeb) {
+            unawaited(restoreWebCookieSession());
+          }
           return true;
         } catch (e) {
           // initialize may throw if already initialized
@@ -109,6 +114,19 @@ abstract final class SupabaseBootstrap {
       debugPrint('SupabaseBootstrap: $lastAuthError');
     }
     return false;
+  }
+
+  static Future<void> restoreWebCookieSession() async {
+    if (!_initialized || !kIsWeb) return;
+    try {
+      final json = await HttpOnlyCookieLocalStorage.active
+          ?.hydrateFromCookie()
+          .timeout(HttpOnlyCookieLocalStorage.ioTimeout);
+      if (json == null || json.trim().isEmpty) return;
+      await client.auth.recoverSession(json).timeout(
+            const Duration(seconds: 4),
+          );
+    } catch (_) {}
   }
 
   static Future<void> signOutCloud() async {
