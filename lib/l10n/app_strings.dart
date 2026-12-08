@@ -418,8 +418,10 @@ class AppStrings implements AppStringsLike {
   String get enterEmailOrPhoneSignup =>
       t('Enter email or phone number', 'ኢሜይል ወይም ስልክ ያስገቡ');
   String get passwordTooShort => t(
-    'Password must be at least 12 characters and include upper, lower, number, and symbol',
-    'የይለፍ ቃል ቢያንስ 12 ቁምፊ መሆን አለበት እና አቢይ፣ ንዑስ፣ ቁጥር እና ምልክት ማካተት አለበት',
+    'Password must be at least 10 characters, with one capital letter, one number, and one special character',
+    'የይለፍ ቃል ቢያንስ 10 ቁምፊ መሆን አለበት እና አንድ አቢይ ፊደል፣ አንድ ቁጥር እና አንድ ልዩ ምልክት ማካተት አለበት',
+    'Jecha iccitii yoo xiqqaate qubee 10, qubee guddaa tokko, lakkoofsa tokko, fi mallattoo addaa tokko of keessaa qabaachuu qaba',
+    'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل مع حرف كبير ورقم ورمز خاص',
   );
   String get passwordsNoMatch => t('Passwords do not match', 'የይለፍ ቃሎች አይዛመዱም');
   String get addAtLeastOneChild =>
@@ -2104,9 +2106,10 @@ class AppStrings implements AppStringsLike {
   String get changePassword =>
       t('Change password', 'የይለፍ ቃል ቀይር', 'Jecha iccitii jijjiiri');
   String get changePasswordHint => t(
-    'Enter your current password, then choose a new one. No OTP required.',
-    'የአሁኑን የይለፍ ቃል አስገብተው አዲስ ይምረጡ። OTP አያስፈልግም።',
-    'Jecha iccitii ammaa galchi, haaraa filadhu. OTP hin barbaachisu.',
+    'Enter your current password, then choose a new one. Use at least 10 characters, with one capital letter, one number, and one special character.',
+    'የአሁኑን የይለፍ ቃል አስገብተው አዲስ ይምረጡ። ቢያንስ 10 ቁምፊ፣ አንድ አቢይ ፊደል፣ አንድ ቁጥር እና አንድ ልዩ ምልክት ይጠቀሙ።',
+    'Jecha iccitii ammaa galchi, haaraa filadhu. Yoo xiqqaate qubee 10, qubee guddaa tokko, lakkoofsa tokko, fi mallattoo addaa tokko fayyadami.',
+    'أدخل كلمة المرور الحالية ثم اختر واحدة جديدة. استخدم 10 أحرف على الأقل مع حرف كبير ورقم ورمز خاص.',
   );
   String get changePasswordCurrentLabel =>
       t('Current password', 'የአሁኑ የይለፍ ቃል', 'Jecha iccitii ammaa');
@@ -2146,9 +2149,21 @@ class AppStrings implements AppStringsLike {
   String get changePasswordInvalidOtp =>
       t('Invalid OTP', 'OTP ትክክል አይደለም', 'OTP sirrii miti');
   String get changePasswordTooShort => t(
-    'Password must be at least 12 characters and include upper, lower, number, and symbol',
-    'የይለፍ ቃል ቢያንስ 12 ቁምፊ መሆን አለበት እና አቢይ፣ ንዑስ፣ ቁጥር እና ምልክት ማካተት አለበት',
-    'Jecha iccitii yoo xiqqaate qubee 12, ol\'aanaa, gadi aanaa, lakkoofsa, fi mallattoo of keessaa qabaachuu qaba',
+    'Password must be at least 10 characters, with one capital letter, one number, and one special character',
+    'የይለፍ ቃል ቢያንስ 10 ቁምፊ መሆን አለበት እና አንድ አቢይ ፊደል፣ አንድ ቁጥር እና አንድ ልዩ ምልክት ማካተት አለበት',
+    'Jecha iccitii yoo xiqqaate qubee 10, qubee guddaa tokko, lakkoofsa tokko, fi mallattoo addaa tokko of keessaa qabaachuu qaba',
+    'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل مع حرف كبير ورقم ورمز خاص',
+  );
+  String get passwordStrengthWeak => t('Weak', 'ደካማ', 'Laafaa', 'ضعيفة');
+  String get passwordStrengthMedium =>
+      t('Medium', 'መካከለኛ', 'Giddu galeessa', 'متوسطة');
+  String get passwordStrengthStrong =>
+      t('Strong', 'ጠንካራ', 'Cimaa', 'قوية');
+  String get passwordStrengthHint => t(
+    'At least 10 characters, with one capital letter, one number, and one special character',
+    'ቢያንስ 10 ቁምፊ፣ አንድ አቢይ ፊደል፣ አንድ ቁጥር እና አንድ ልዩ ምልክት',
+    'Yoo xiqqaate qubee 10, qubee guddaa tokko, lakkoofsa tokko, fi mallattoo addaa tokko',
+    '10 أحرف على الأقل، مع حرف كبير ورقم ورمز خاص',
   );
   String get changePasswordMismatch => t(
     'Passwords do not match',

@@ -73,6 +73,8 @@ class RegisteredUser {
   List<String> staffPermissions;
 }
 
+enum PasswordStrength { empty, weak, medium, strong }
+
 class AuthService {
   /// Debug-only demo password. Release builds never return this value.
   /// Below [minPasswordLength] so cloud school-login rejects it if leaked.
@@ -89,7 +91,7 @@ class AuthService {
   static const demoDriverPhone = '0911667788';
   static const demoDriverSchoolId = demoStudentSchoolId;
   static String get demoDriverPassword => demoStudentPassword;
-  static const minPasswordLength = 12;
+  static const minPasswordLength = 10;
 
   static const _deniedPasswords = {
     'welcome12!',
@@ -133,6 +135,25 @@ class AuthService {
 
   static bool meetsPasswordPolicy(String password, {String? username}) =>
       passwordPolicyError(password, username: username) == null;
+
+  /// Live strength shown under new-password fields while a role types.
+  static PasswordStrength passwordStrength(
+    String password, {
+    String? username,
+  }) {
+    if (password.isEmpty) return PasswordStrength.empty;
+    final hasLen = password.length >= minPasswordLength;
+    final hasUpper = RegExp(r'[A-Z]').hasMatch(password);
+    final hasDigit = RegExp(r'[0-9]').hasMatch(password);
+    final hasSpecial = RegExp(r'[^A-Za-z0-9]').hasMatch(password);
+    if (!hasLen || !hasUpper || !hasDigit || !hasSpecial) {
+      return PasswordStrength.weak;
+    }
+    if (passwordPolicyError(password, username: username) != null) {
+      return PasswordStrength.medium;
+    }
+    return PasswordStrength.strong;
+  }
 
   static String? _requireEmail(String? email) {
     return EmailUtils.isRealMailbox(email) ? null : 'invalid_email';

@@ -5,6 +5,7 @@ import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/school_auth_cloud_service.dart';
 import 'package:mayabela/utils/auth_navigation.dart';
 import 'package:mayabela/utils/scroll_safe_area.dart';
+import 'package:mayabela/widgets/password_strength_meter.dart';
 import 'package:mayabela/widgets/settings_ui.dart';
 
 /// Direct password change — no OTP. Used from Settings and forced first login.
@@ -32,7 +33,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   AppStrings get s => AppLocale.instance.strings;
 
   @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(_onPasswordTyped);
+    _confirmController.addListener(_onPasswordTyped);
+  }
+
+  void _onPasswordTyped() => setState(() {});
+
+  @override
   void dispose() {
+    _passwordController.removeListener(_onPasswordTyped);
+    _confirmController.removeListener(_onPasswordTyped);
     _currentController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
@@ -61,8 +73,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       }
     }
 
-    if (AuthService.passwordPolicyError(password, username: user.username) !=
-        null) {
+    if (AuthService.passwordStrength(password, username: user.username) !=
+        PasswordStrength.strong) {
       setState(() => _error = s.changePasswordTooShort);
       return;
     }
@@ -194,6 +206,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     visible: _showNew,
                     onToggle: () => setState(() => _showNew = !_showNew),
                   ),
+                  PasswordStrengthMeter(
+                    key: const Key('password-strength-new'),
+                    password: _passwordController.text,
+                    username: AuthService.currentUser?.username,
+                  ),
                   const SizedBox(height: 12),
                   _passwordField(
                     fieldKey: const Key('change-password-confirm'),
@@ -202,6 +219,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     visible: _showConfirm,
                     onToggle: () =>
                         setState(() => _showConfirm = !_showConfirm),
+                  ),
+                  PasswordStrengthMeter(
+                    key: const Key('password-strength-confirm'),
+                    password: _confirmController.text,
+                    username: AuthService.currentUser?.username,
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),

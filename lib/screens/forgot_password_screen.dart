@@ -4,6 +4,7 @@ import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/school_auth_cloud_service.dart';
 import 'package:mayabela/utils/email_utils.dart';
 import 'package:mayabela/utils/scroll_safe_area.dart';
+import 'package:mayabela/widgets/password_strength_meter.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({
@@ -39,10 +40,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.initState();
     _schoolId = TextEditingController(text: widget.initialSchoolId ?? '');
     _email = TextEditingController(text: widget.initialEmail ?? '');
+    _newPassword.addListener(_onPasswordTyped);
+    _confirmPassword.addListener(_onPasswordTyped);
+  }
+
+  void _onPasswordTyped() {
+    if (_step == 1) setState(() {});
   }
 
   @override
   void dispose() {
+    _newPassword.removeListener(_onPasswordTyped);
+    _confirmPassword.removeListener(_onPasswordTyped);
     _schoolId.dispose();
     _email.dispose();
     _otp.dispose();
@@ -111,7 +120,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => message = s.invalidOtp);
       return;
     }
-    if (AuthService.passwordPolicyError(_newPassword.text) != null) {
+    if (AuthService.passwordStrength(_newPassword.text) !=
+        PasswordStrength.strong) {
       setState(() => message = s.passwordTooShort);
       return;
     }
@@ -213,6 +223,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       border: const OutlineInputBorder(),
                     ),
                   ),
+                  PasswordStrengthMeter(
+                    key: const Key('password-strength-new'),
+                    password: _newPassword.text,
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _confirmPassword,
@@ -221,6 +235,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       labelText: s.reEnterPassword,
                       border: const OutlineInputBorder(),
                     ),
+                  ),
+                  PasswordStrengthMeter(
+                    key: const Key('password-strength-confirm'),
+                    password: _confirmPassword.text,
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(

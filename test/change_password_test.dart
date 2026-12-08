@@ -110,4 +110,79 @@ void main() {
     expect(find.text('Current password is incorrect'), findsNothing);
     expect(find.text('Password updated'), findsOneWidget);
   });
+
+  testWidgets('new password meter is red, orange, then green', (tester) async {
+    AuthService.currentUser = RegisteredUser(
+      username: 'teacher.local',
+      password: PasswordHashService.instance.hashPassword('OldPass1234'),
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ChangePasswordScreen()));
+    await tester.pumpAndSettle();
+
+    final meter = find.byKey(const Key('password-strength-new'));
+    expect(meter, findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('change-password-new')), 'abc');
+    await tester.pump();
+    var label = tester.widget<Text>(
+      find.descendant(of: meter, matching: find.text('Weak')),
+    );
+    expect(label.style?.color, const Color(0xFFC62828));
+
+    await tester.enterText(
+      find.byKey(const Key('change-password-new')),
+      'ABCDEFGH1!',
+    );
+    await tester.pump();
+    label = tester.widget<Text>(
+      find.descendant(of: meter, matching: find.text('Medium')),
+    );
+    expect(label.style?.color, const Color(0xFFEF6C00));
+
+    await tester.enterText(
+      find.byKey(const Key('change-password-new')),
+      'Abcdefgh1!',
+    );
+    await tester.pump();
+    label = tester.widget<Text>(
+      find.descendant(of: meter, matching: find.text('Strong')),
+    );
+    expect(label.style?.color, const Color(0xFF2E7D32));
+  });
+
+  testWidgets('weak new password cannot be saved', (tester) async {
+    AuthService.currentUser = RegisteredUser(
+      username: 'teacher.local',
+      password: PasswordHashService.instance.hashPassword('OldPass1234'),
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'TB-001',
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ChangePasswordScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('change-password-current')),
+      'OldPass1234',
+    );
+    await tester.enterText(
+      find.byKey(const Key('change-password-new')),
+      'short',
+    );
+    await tester.enterText(
+      find.byKey(const Key('change-password-confirm')),
+      'short',
+    );
+    await tester.tap(find.text('Save password'));
+    await tester.pump();
+
+    expect(
+      find.textContaining('at least 10 characters'),
+      findsWidgets,
+    );
+    expect(find.text('Password updated'), findsNothing);
+  });
 }
