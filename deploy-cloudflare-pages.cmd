@@ -48,6 +48,7 @@ REM Ensure SPA + security files are present (also copied from web/ by Flutter).
 if not exist "build\web\_redirects" copy /Y "web\_redirects" "build\web\_redirects" >nul
 if not exist "build\web\_headers" copy /Y "web\_headers" "build\web\_headers" >nul
 if not exist "build\web\_worker.js" copy /Y "web\_worker.js" "build\web\_worker.js" >nul
+if not exist "build\web\_routes.json" copy /Y "web\_routes.json" "build\web\_routes.json" >nul
 python tools\inject_sri.py build\web
 if errorlevel 1 (
   echo ERROR: Could not inject SRI hashes.

@@ -18,7 +18,7 @@ void main() {
 
   test('portal worker strips wildcard CORS and hosts the session cookie', () {
     final text = File('web/_worker.js').readAsStringSync();
-    expect(text, contains('headers.delete("Access-Control-Allow-Origin")'));
+    expect(text, contains('lockAssetCors'));
     expect(text, contains('__Host-mb-rt'));
     expect(text, contains('HttpOnly'));
     expect(text, contains('SameSite=Strict'));
@@ -26,6 +26,12 @@ void main() {
     expect(text, isNot(contains('Access-Control-Allow-Origin: *')));
     expect(text, isNot(contains("= '*'")));
     expect(text, isNot(contains('= "*"')));
+  });
+
+  test('Pages invokes the worker on every route including static HTML', () {
+    final text = File('web/_routes.json').readAsStringSync();
+    expect(text, contains('"include"'));
+    expect(text, contains('/*'));
   });
 
   test('web bootstrap keeps the school JWT out of localStorage', () {

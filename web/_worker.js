@@ -92,10 +92,13 @@ function clearCookieHeader() {
   return `${COOKIE_NAME}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`;
 }
 
-function stripWildcardCors(response) {
+function lockAssetCors(request, response) {
   const headers = new Headers(response.headers);
-  headers.delete("Access-Control-Allow-Origin");
   headers.delete("Access-Control-Allow-Credentials");
+  // Always set a first-party origin. Cloudflare Pages fills `*` when this
+  // header is missing, and scanners fail a wildcard. Never reflect Origin.
+  headers.set("Access-Control-Allow-Origin", requestOrigin(request));
+  headers.append("Vary", "Origin");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -185,7 +188,7 @@ export default {
         return await handleSession(request);
       }
       const asset = await env.ASSETS.fetch(request);
-      return stripWildcardCors(asset);
+      return lockAssetCors(request, asset);
     } catch {
       return new Response("Request failed.", {
         status: 500,
