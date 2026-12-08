@@ -189,7 +189,12 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
     if (narrow) {
       return SingleChildScrollView(
         key: const ValueKey('students-page-scroll'),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+        padding: const EdgeInsets.fromLTRB(
+          12,
+          12,
+          12,
+          MayaFloatingChat.pageEndClearance,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -414,11 +419,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
   Widget _pager(int studentCount, int pageCount, {required bool narrow}) {
     return Padding(
       key: const ValueKey('students-pagination'),
-      padding: EdgeInsets.only(
-        top: 8,
-        right: narrow ? 8 : MayaFloatingChat.pageEndClearance,
-        bottom: 8,
-      ),
+      padding: MayaFloatingChat.pagerPadding(phone: narrow),
       child: Wrap(
         spacing: 8,
         runSpacing: 4,
@@ -430,11 +431,13 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
+                key: const ValueKey('students-page-prev'),
                 onPressed: _page > 0 ? () => setState(() => _page--) : null,
                 icon: const Icon(Icons.chevron_left),
               ),
               Text('Page ${_page + 1} of ${pageCount == 0 ? 1 : pageCount}'),
               IconButton(
+                key: const ValueKey('students-page-next'),
                 onPressed: _page + 1 < pageCount
                     ? () => setState(() => _page++)
                     : null,

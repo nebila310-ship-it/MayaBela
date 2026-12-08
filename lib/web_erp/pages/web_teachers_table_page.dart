@@ -203,7 +203,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
         widget.embedded ? 8 : (narrow ? 12 : 16),
         widget.embedded ? 8 : 12,
         widget.embedded ? 8 : (narrow ? 12 : 16),
-        20,
+        narrow ? MayaFloatingChat.pageEndClearance : 20,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -398,11 +398,7 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
   Widget _pager(int count, int pageCount, {required bool narrow}) {
     return Padding(
       key: const ValueKey('teachers-pagination'),
-      padding: EdgeInsets.only(
-        top: 8,
-        right: narrow ? 8 : MayaFloatingChat.pageEndClearance,
-        bottom: 8,
-      ),
+      padding: MayaFloatingChat.pagerPadding(phone: narrow),
       child: Wrap(
         spacing: 8,
         runSpacing: 4,
@@ -415,11 +411,13 @@ class _WebTeachersTablePageState extends State<WebTeachersTablePage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
+                  key: const ValueKey('teachers-page-prev'),
                   onPressed: _page > 0 ? () => setState(() => _page--) : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Text('Page ${_page + 1} of ${pageCount == 0 ? 1 : pageCount}'),
                 IconButton(
+                  key: const ValueKey('teachers-page-next'),
                   onPressed: _page + 1 < pageCount
                       ? () => setState(() => _page++)
                       : null,

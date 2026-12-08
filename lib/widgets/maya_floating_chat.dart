@@ -24,6 +24,16 @@ class MayaFloatingChat extends StatefulWidget {
   /// Lift a page FAB so it stacks above the Maya launcher instead of covering it.
   static const double stackedFabLift = fabSize + 12;
 
+  /// Padding for list pagers so Next is not under the Maya launcher.
+  /// On phone the control also sits above the FAB, not only to its left.
+  static EdgeInsets pagerPadding({required bool phone}) {
+    return EdgeInsets.only(
+      top: 8,
+      right: pageEndClearance,
+      bottom: phone ? pageEndClearance : 8,
+    );
+  }
+
   @override
   State<MayaFloatingChat> createState() => _MayaFloatingChatState();
 }

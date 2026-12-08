@@ -12,6 +12,7 @@ import 'package:mayabela/web_erp/pages/web_hr_hub_page.dart';
 import 'package:mayabela/web_erp/pages/web_payroll_page.dart';
 import 'package:mayabela/web_erp/pages/web_teachers_table_page.dart';
 import 'package:mayabela/web_erp/pages/web_transport_dashboard_page.dart';
+import 'package:mayabela/widgets/app_floating_chrome.dart';
 import 'package:mayabela/widgets/maya_floating_chat.dart';
 
 void main() {
@@ -66,6 +67,77 @@ void main() {
     expect(find.text('Active'), findsWidgets);
     expect(find.text('Stat'), findsNothing);
   });
+
+  testWidgets(
+    'phone teacher pager Next stays clear of the Maya assistant button',
+    (tester) async {
+      TeacherRegistryService.instance.applyPersistedTeachers([
+        for (var i = 1; i <= 14; i++)
+          AdminTeacherRecord(
+            teacherId: 'TCH-PAGE-$i',
+            employeeId: 'TCH-PAGE-$i',
+            fullName: 'Teacher ${i.toString().padLeft(2, '0')}',
+            assignedClass: 'Grade 1A',
+            schoolId: 'FR-001',
+            phone: '09110000${i.toString().padLeft(2, '0')}',
+          ),
+      ]);
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppFloatingChrome(
+              child: WebTeachersTablePage(
+                directoryMode: WebTeachersDirectoryMode.classroomTeachers,
+                embedded: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Page 1 of 2'), findsOneWidget);
+      expect(find.byKey(const ValueKey('teachers-page-next')), findsOneWidget);
+
+      final pager = tester.widget<Padding>(
+        find.byKey(const ValueKey('teachers-pagination')),
+      );
+      expect(
+        (pager.padding as EdgeInsets).right,
+        MayaFloatingChat.pageEndClearance,
+      );
+      expect(
+        (pager.padding as EdgeInsets).bottom,
+        MayaFloatingChat.pageEndClearance,
+      );
+
+      final nextRect = tester.getRect(
+        find.byKey(const ValueKey('teachers-page-next')),
+      );
+      final mayaRect = tester.getRect(find.byIcon(Icons.auto_awesome));
+      expect(nextRect.overlaps(mayaRect), isFalse);
+
+      final pageWidth = tester.getSize(find.byType(Scaffold)).width;
+      expect(
+        nextRect.right,
+        lessThanOrEqualTo(pageWidth - MayaFloatingChat.pageEndClearance + 0.5),
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('teachers-page-next')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('teachers-page-next')));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 2 of 2'), findsOneWidget);
+      expect(find.text('Teacher 11'), findsOneWidget);
+    },
+  );
 
   testWidgets('HR Teachers tab does not show driver or GPS actions',
       (tester) async {
