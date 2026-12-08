@@ -10,9 +10,9 @@ import 'package:mayabela/services/driver_registry_service.dart';
 
 import 'package:mayabela/services/enrollment_service.dart';
 
-import 'package:mayabela/services/parent_messaging_policy.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/student_registry_service.dart';
+import 'package:mayabela/utils/phone_utils.dart';
 
 import 'package:mayabela/services/teacher_registry_service.dart';
 
@@ -444,47 +444,49 @@ class Conversation {
   bool _parentCanSeeDirect(String contactRole) {
     if (isStaffOnlyDirectThread) return false;
 
-    final username = AuthService.currentUser?.username.trim().toLowerCase();
+    final username = AuthService.currentUser?.username.trim();
+    if (_parentUsernamesInclude(username)) return true;
+
     if (username != null &&
         username.isNotEmpty &&
-        parentParticipantUsernames.any(
-          (u) => u.trim().toLowerCase() == username,
-        )) {
-      return true;
-    }
-    final linked = AuthService.activeLinkedStudentIds()
-        .map((id) => id.trim().toUpperCase())
-        .where((id) => id.isNotEmpty)
-        .toSet();
-    if (linked.isNotEmpty &&
-        linkedStudentIds.any((id) => linked.contains(id.trim().toUpperCase()))) {
-      return true;
-    }
-
-    if (contactRole == 'parent' && _parentNameMatchesCurrentUser(name)) {
-      return true;
-    }
-    if (parentParticipantName != null &&
-        _parentNameMatchesCurrentUser(parentParticipantName!)) {
-      return true;
-    }
-    if (staffParticipantId != null &&
-        (contactRole == 'teacher' ||
-            contactRole == 'admin' ||
-            contactRole == 'driver')) {
-      return ParentMessagingPolicy.canViewDirectStaffThread(this);
-    }
-
-    if (username != null &&
         messages.any(
           (m) =>
               m.senderRole == AuthService.roleParent &&
-              m.senderUsername?.trim().toLowerCase() == username,
+              _sameParentLoginKey(m.senderUsername, username),
         )) {
       return true;
     }
 
+    // Legacy threads with no stamped login: this parent only — never the
+    // other adult on the same student record, and never every family in
+    // the homeroom.
+    if (parentParticipantUsernames.isEmpty) {
+      if (parentParticipantName != null &&
+          _parentNameMatchesCurrentUser(parentParticipantName!)) {
+        return true;
+      }
+      if (contactRole == 'parent' && _parentNameMatchesCurrentUser(name)) {
+        return true;
+      }
+    }
+
     return false;
+  }
+
+  bool _sameParentLoginKey(String? left, String? right) {
+    if (left == null || right == null) return false;
+    final a = left.trim().toLowerCase();
+    final b = right.trim().toLowerCase();
+    if (a.isEmpty || b.isEmpty) return false;
+    if (a == b) return true;
+    return PhoneUtils.matches(left, right);
+  }
+
+  bool _parentUsernamesInclude(String? username) {
+    if (username == null || username.trim().isEmpty) return false;
+    return parentParticipantUsernames.any(
+      (u) => _sameParentLoginKey(u, username),
+    );
   }
 
   bool _parentNameMatchesCurrentUser(String candidate) {
@@ -508,67 +510,30 @@ class Conversation {
       if (link.status != ParentLinkStatus.approved) continue;
       add(link.parentFullName);
     }
-    for (final studentId in AuthService.activeLinkedStudentIds()) {
-      final student = StudentRegistryService.instance.lookupById(studentId);
-      if (student == null) continue;
-      add(student.primaryParentName);
-      add(student.fatherName);
-      add(student.motherName);
-      add(student.guardianName);
-    }
     return names.contains(needle);
   }
 
   bool _parentInGroup() {
     final parentUsername = AuthService.currentUser?.username;
-    final normalizedUsername = parentUsername?.trim().toLowerCase();
-    if (normalizedUsername != null &&
-        normalizedUsername.isNotEmpty &&
-        parentParticipantUsernames.any(
-          (u) => u.trim().toLowerCase() == normalizedUsername,
-        )) {
-      return true;
+    if (_parentUsernamesInclude(parentUsername)) return true;
+
+    final namedParents = groupParentNames
+        .map((n) => n.trim().toLowerCase())
+        .where((n) => n.isNotEmpty)
+        .toSet();
+    if (namedParents.isNotEmpty) {
+      return namedParents.any(_parentNameMatchesCurrentUser);
     }
 
+    if (parentParticipantUsernames.isNotEmpty) return false;
+
+    // Unnamed class community: parents of listed students only.
     final linked = AuthService.activeLinkedStudentIds()
         .map((id) => id.trim().toUpperCase())
         .where((id) => id.isNotEmpty)
         .toSet();
-    if (linked.isNotEmpty &&
-        linkedStudentIds.any((id) => linked.contains(id.trim().toUpperCase()))) {
-      return true;
-    }
-
-    if (groupParentNames.isEmpty) return false;
-
-    final targets = groupParentNames
-        .map((n) => n.trim().toLowerCase())
-        .where((n) => n.isNotEmpty)
-        .toSet();
-
-    for (final studentId in AuthService.activeLinkedStudentIds()) {
-      final student = StudentRegistryService.instance.lookupById(studentId);
-
-      final name = student?.primaryParentName?.trim().toLowerCase();
-
-      if (name != null && targets.contains(name)) return true;
-    }
-
-    if (parentUsername != null) {
-      EnrollmentService.instance.ensureSeeded();
-
-      for (final link in EnrollmentService.instance.linksForParent(
-        parentUsername,
-      )) {
-        if (link.status != ParentLinkStatus.approved) continue;
-
-        final linkName = link.parentFullName.trim().toLowerCase();
-
-        if (linkName.isNotEmpty && targets.contains(linkName)) return true;
-      }
-    }
-
-    return false;
+    if (linked.isEmpty) return false;
+    return linkedStudentIds.any((id) => linked.contains(id.trim().toUpperCase()));
   }
 
   bool _staffInGroup(String roleKey) {

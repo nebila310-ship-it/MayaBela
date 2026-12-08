@@ -7,6 +7,7 @@ import 'package:mayabela/models/message.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/enrollment_service.dart';
 import 'package:mayabela/services/messaging_access_service.dart';
+import 'package:mayabela/services/parent_messaging_policy.dart';
 import 'package:mayabela/services/school_auth_cloud_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
@@ -820,6 +821,160 @@ void main() {
           .map((c) => c.id),
       [originalId],
     );
+  });
+
+  test('same-class parent cannot read another family homeroom thread', () {
+    const otherStudentId = 'STU-8802';
+    const otherParent = 'Other Homeroom Parent';
+    const otherPhone = '0911880002';
+    StudentRegistryService.instance.applyPersistedStudents([
+      AdminStudentRecord(
+        studentId: studentId,
+        fullName: 'Kidus Assefa',
+        grade: 'Grade 8',
+        className: className,
+        schoolId: schoolId,
+        dateOfBirth: DateTime(2014, 4, 4),
+        fatherName: parentName,
+        fatherPhone: parentUsername,
+        homeroomTeacherId: teacherId,
+      ),
+      AdminStudentRecord(
+        studentId: otherStudentId,
+        fullName: 'Other Child',
+        grade: 'Grade 8',
+        className: className,
+        schoolId: schoolId,
+        dateOfBirth: DateTime(2014, 5, 5),
+        fatherName: otherParent,
+        fatherPhone: otherPhone,
+        homeroomTeacherId: teacherId,
+      ),
+    ]);
+
+    final thread = Conversation(
+      id: 'direct-homeroom-kidus',
+      name: parentName,
+      role: 'Parent',
+      parentParticipantName: parentName,
+      parentParticipantUsernames: const [parentUsername],
+      staffParticipantId: StaffMemberOption.teacherKey(teacherId),
+      linkedStudentIds: const [studentId],
+      messages: [
+        ChatMessage(
+          text: 'Private note for Kidus family',
+          time: DateTime(2024, 8, 8),
+          senderRole: AuthService.roleTeacher,
+          senderUsername: 'teacher.msg',
+        ),
+      ],
+    );
+    SchoolDataService.instance.applyPersistedConversations([thread]);
+
+    signIn(
+      username: otherPhone,
+      roleKey: AuthService.roleParent,
+      fullName: otherParent,
+      linkedStudentIds: const [otherStudentId],
+    );
+    expect(thread.isVisibleToRole(AuthService.roleParent), isFalse);
+    expect(
+      SchoolDataService.instance
+          .getConversationsForRole(AuthService.roleParent)
+          .any((c) => c.id == thread.id),
+      isFalse,
+    );
+
+    signIn(
+      username: parentUsername,
+      roleKey: AuthService.roleParent,
+      fullName: parentName,
+      linkedStudentIds: const [studentId],
+    );
+    expect(thread.isVisibleToRole(AuthService.roleParent), isTrue);
+  });
+
+  test('co-parent on the same child cannot read the other adult DM', () {
+    const motherPhone = '0911880009';
+    const motherName = 'Hiwot Assefa';
+    EnrollmentService.instance.replaceLinks([
+      ParentLinkRequest(
+        id: 'PL-MSG-1',
+        parentUsername: parentUsername,
+        parentFullName: parentName,
+        studentId: studentId,
+        schoolId: schoolId,
+        relationship: ParentRelationship.father,
+        requestedAt: DateTime(2024, 1, 1),
+        status: ParentLinkStatus.approved,
+      ),
+      ParentLinkRequest(
+        id: 'PL-MSG-MOM',
+        parentUsername: motherPhone,
+        parentFullName: motherName,
+        studentId: studentId,
+        schoolId: schoolId,
+        relationship: ParentRelationship.mother,
+        requestedAt: DateTime(2024, 1, 1),
+        status: ParentLinkStatus.approved,
+      ),
+    ]);
+
+    final fatherThread = Conversation(
+      id: 'direct-father-only',
+      name: parentName,
+      role: 'Parent',
+      parentParticipantName: parentName,
+      parentParticipantUsernames: const [parentUsername],
+      staffParticipantId: StaffMemberOption.teacherKey(teacherId),
+      linkedStudentIds: const [studentId],
+      messages: [
+        ChatMessage(
+          text: 'Ask only the father',
+          time: DateTime(2024, 8, 9),
+          senderRole: AuthService.roleTeacher,
+        ),
+      ],
+    );
+
+    signIn(
+      username: motherPhone,
+      roleKey: AuthService.roleParent,
+      fullName: motherName,
+      linkedStudentIds: const [studentId],
+    );
+    expect(fatherThread.isVisibleToRole(AuthService.roleParent), isFalse);
+    expect(
+      ParentMessagingPolicy.canViewDirectStaffThread(fatherThread),
+      isFalse,
+    );
+
+    signIn(
+      username: parentUsername,
+      roleKey: AuthService.roleParent,
+      fullName: parentName,
+      linkedStudentIds: const [studentId],
+    );
+    expect(fatherThread.isVisibleToRole(AuthService.roleParent), isTrue);
+  });
+
+  test('parent phone login still matches +251 stamped username', () {
+    signIn(
+      username: parentUsername,
+      roleKey: AuthService.roleParent,
+      fullName: parentName,
+      linkedStudentIds: const [studentId],
+    );
+    final thread = Conversation(
+      id: 'direct-phone-format',
+      name: parentName,
+      role: 'Parent',
+      parentParticipantUsernames: const ['+251911880001'],
+      staffParticipantId: StaffMemberOption.teacherKey(teacherId),
+      linkedStudentIds: const [studentId],
+      messages: const [],
+    );
+    expect(thread.isVisibleToRole(AuthService.roleParent), isTrue);
   });
 
   test('cloud persist stamps school id and keeps the linked parent thread',
