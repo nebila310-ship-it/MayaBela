@@ -148,10 +148,9 @@ abstract final class ParentMessagingPolicy {
     return isHomeroomStaffForAnyLinkedChild(staffId);
   }
 
+  /// Direct thread visibility is participant-only. Homeroom overlap must not
+  /// let every family in the class read each other's teacher messages.
   static bool canViewDirectStaffThread(Conversation conversation) {
-    if (conversation.isStaffOnlyDirectThread) return false;
-    final staffId = conversation.staffParticipantId;
-    if (staffId == null || staffId.trim().isEmpty) return false;
-    return isHomeroomStaffForAnyLinkedChild(staffId);
+    return conversation.isVisibleToRole(AuthService.roleParent);
   }
 }
