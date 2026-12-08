@@ -214,10 +214,10 @@ class AppStrings implements AppStringsLike {
     'تواجه صعوبة؟ أرسل تذكرة دعم',
   );
   String get productSupportIntro => t(
-    'Tell Majo Bridge Technologies what is not working, or send a comment about MajoBridge Smart OS. Submit opens WhatsApp +251 911 646 444 and email majobridgetech@gmail.com with your ticket already written.',
-    'ለ Majo Bridge Technologies ምን እንደማይሰራ ይንገሩ ወይም ስለ MajoBridge Smart OS አስተያየት ይላኩ። ሲላክ WhatsApp +251 911 646 444 እና ኢሜይል majobridgetech@gmail.com በትኬትዎ ይከፈታሉ።',
-    'Majo Bridge Technologies tti maal akka hin hojjenne himaa, ykn yaada MajoBridge Smart OS irratti ergaa. Erguu WhatsApp +251 911 646 444 fi email majobridgetech@gmail.com tikkeetii keessan wajjin bana.',
-    'أخبر Majo Bridge Technologies بما لا يعمل، أو أرسل تعليقاً عن MajoBridge Smart OS. عند الإرسال يفتح واتساب +251 911 646 444 والبريد majobridgetech@gmail.com ومعهما التذكرة.',
+    'Tell Majo Bridge Technologies what is not working, or send a comment about MajoBridge Smart OS. Fill the form and tap Submit. You will see a confirmation when it has been received.',
+    'ለ Majo Bridge Technologies ምን እንደማይሰራ ይንገሩ ወይም ስለ MajoBridge Smart OS አስተያየት ይላኩ። ቅጹን ይሙሉና ላክ የሚለውን ይንኩ። ሲደርስ ማረጋገጫ ያያሉ።',
+    'Majo Bridge Technologies tti maal akka hin hojjenne himaa, ykn yaada MajoBridge Smart OS irratti ergaa. Unka guutaa Submit tuqaa. Yeroo fudhatame mirkaneessa ni argattu.',
+    'أخبر Majo Bridge Technologies بما لا يعمل، أو أرسل تعليقاً عن MajoBridge Smart OS. املأ النموذج ثم اضغط إرسال. ستظهر رسالة تأكيد عند الاستلام.',
   );
   String get productSupportWhoSection => t(
     '1. Who is filling this form',
@@ -276,22 +276,36 @@ class AppStrings implements AppStringsLike {
     'إرسال إلى Majo Bridge Technologies',
   );
   String get productSupportSubmitNote => t(
-    'Submit opens WhatsApp +251 911 646 444 and email majobridgetech@gmail.com with this ticket.',
-    'መላክ WhatsApp +251 911 646 444 እና ኢሜይል majobridgetech@gmail.com በትኬቱ ይከፍታል።',
-    'Erguu WhatsApp +251 911 646 444 fi email majobridgetech@gmail.com tikkeetii kanaan bana.',
-    'الإرسال يفتح واتساب +251 911 646 444 والبريد majobridgetech@gmail.com مع هذه التذكرة.',
+    'Tap Submit. You will see a confirmation when the form has been received.',
+    'ላክ የሚለውን ይንኩ። ቅጹ ሲደርስ ማረጋገጫ ያያሉ።',
+    'Submit tuqaa. Yeroo unki fudhatame mirkaneessa ni argattu.',
+    'اضغط إرسال. ستظهر رسالة تأكيد عندما يتم استلام النموذج.',
   );
   String productSupportSent(String ticketId) => t(
-    'Ticket $ticketId sent to WhatsApp and majobridgetech@gmail.com.',
-    'ትኬት $ticketId ወደ WhatsApp እና majobridgetech@gmail.com ተልኳል።',
-    'Tikkeetiin $ticketId gara WhatsApp fi majobridgetech@gmail.com ergameera.',
-    'تم إرسال التذكرة $ticketId إلى واتساب و majobridgetech@gmail.com.',
+    'Form submitted successfully. Ticket $ticketId.',
+    'ቅጹ በተሳካ ሁኔታ ተልኳል። ትኬት $ticketId።',
+    'Unki milkaa’inaan ergameera. Tikkeetii $ticketId.',
+    'تم إرسال النموذج بنجاح. التذكرة $ticketId.',
   );
+  String get productSupportSuccessTitle => t(
+    'Form submitted successfully',
+    'ቅጹ በተሳካ ሁኔታ ተልኳል',
+    'Unki milkaa’inaan ergameera',
+    'تم إرسال النموذج بنجاح',
+  );
+  String productSupportSuccessBody(String ticketId) => t(
+    'Majo Bridge Technologies has received your request. Keep this ticket number: $ticketId.',
+    'Majo Bridge Technologies ጥያቄዎን ተቀብሏል። የትኬት ቁጥርዎን ያስቀምጡ፦ $ticketId።',
+    'Majo Bridge Technologies gaaffii keessan fudhateera. Lakkoofsa tikkeetii kana kuusaa: $ticketId.',
+    'استلمت Majo Bridge Technologies طلبك. احتفظ برقم التذكرة: $ticketId.',
+  );
+  String get productSupportSendAnother =>
+      t('Send another', 'ሌላ ላክ', 'Kan biraa ergi', 'إرسال آخر');
   String get productSupportSendFailed => t(
-    'Could not open WhatsApp or email. Check they are installed, then try again.',
-    'WhatsApp ወይም ኢሜይል መክፈት አልተቻለም። ተጭነው እንደሆነ ያረጋግጡና እንደገና ይሞክሩ።',
-    'WhatsApp ykn email banuu hin dandeenye. Jiraachuu isaa mirkaneessaa, irra deebi’aa yaalaa.',
-    'تعذر فتح واتساب أو البريد. تأكد من تثبيتهما ثم أعد المحاولة.',
+    'We could not submit your form. Please try again.',
+    'ቅጹን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
+    'Unka keessan erguu hin dandeenye. Mee irra deebi’aa yaalaa.',
+    'تعذر إرسال النموذج. يرجى المحاولة مرة أخرى.',
   );
   String get productSupportSettingsTile => t(
     'MajoBridge Smart OS support form',
@@ -300,10 +314,10 @@ class AppStrings implements AppStringsLike {
     'نموذج دعم MajoBridge Smart OS',
   );
   String get productSupportSettingsHint => t(
-    'Difficulties and comments go to majobridgetech@gmail.com and WhatsApp +251 911 646 444',
-    'ችግሮች እና አስተያየት ወደ majobridgetech@gmail.com እና WhatsApp +251 911 646 444 ይሄዳሉ',
-    'Rakkoo fi yaadni gara majobridgetech@gmail.com fi WhatsApp +251 911 646 444 deemu',
-    'الصعوبات والتعليقات تُرسل إلى majobridgetech@gmail.com وواتساب +251 911 646 444',
+    'Send a difficulty or comment about MajoBridge Smart OS',
+    'ስለ MajoBridge Smart OS ችግር ወይም አስተያየት ይላኩ',
+    'Rakkoo ykn yaada MajoBridge Smart OS irratti ergi',
+    'أرسل صعوبة أو تعليقاً عن MajoBridge Smart OS',
   );
 
   String roleLabel(String roleKey) {

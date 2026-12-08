@@ -1,7 +1,7 @@
 /// Majo Bridge Technologies product-support ticket.
 ///
-/// Submit opens WhatsApp [whatsAppUri] and email [mailtoUri] so the
-/// message reaches [supportEmail] and [whatsAppE164] directly.
+/// Submit posts the ticket to the support inbox. Destination email and
+/// WhatsApp stay on the server and are not shown on the form.
 class ProductSupportBrand {
   ProductSupportBrand._();
 
@@ -175,7 +175,6 @@ Title: $summary
 Details:
 $details
 
-Please reply on WhatsApp ${ProductSupportBrand.whatsAppDisplay} or ${ProductSupportBrand.supportEmail}.
 '''
         .trim();
   }

@@ -88,3 +88,6 @@ verify_jwt = false
 
 [functions.school-verify-student]
 verify_jwt = false
+
+[functions.product-support-ticket]
+verify_jwt = false

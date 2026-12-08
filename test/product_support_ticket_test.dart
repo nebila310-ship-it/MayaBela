@@ -13,13 +13,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     AuthService.currentUser = null;
     SchoolRegistryService.instance.applyPersistedSchools(const []);
-    ProductSupportService.debugLauncher = null;
+    ProductSupportService.debugSubmit = null;
   });
 
   tearDown(() {
     AuthService.currentUser = null;
     SchoolRegistryService.instance.applyPersistedSchools(const []);
-    ProductSupportService.debugLauncher = null;
+    ProductSupportService.debugSubmit = null;
   });
 
   ProductSupportTicket sample() {
@@ -42,38 +42,20 @@ void main() {
     );
   }
 
-  test('ticket WhatsApp and email go to Majo Bridge contacts', () {
-    final ticket = sample();
-    expect(ticket.whatsAppUri.host, 'wa.me');
-    expect(ticket.whatsAppUri.path, '/251911646444');
-    expect(
-      ticket.whatsAppUri.queryParameters['text'],
-      contains('Amina Bekele'),
-    );
-    expect(
-      ticket.whatsAppUri.queryParameters['text'],
-      contains('Fenote Raey Academy'),
-    );
-    expect(ticket.whatsAppUri.queryParameters['text'], contains('TB-001'));
-    expect(
-      ticket.whatsAppUri.queryParameters['text'],
-      contains('MajoBridge Smart OS'),
-    );
-    expect(
-      ticket.whatsAppUri.queryParameters['text'],
-      contains('Majo Bridge Technologies'),
-    );
-    expect(ticket.mailtoUri.scheme, 'mailto');
-    expect(ticket.mailtoUri.path, 'majobridgetech@gmail.com');
-    expect(
-      ticket.mailtoUri.queryParameters['subject'],
-      contains('Fenote Raey Academy'),
-    );
-    expect(
-      ticket.mailtoUri.queryParameters['body'],
-      contains('LKG assignment disappeared'),
-    );
-  });
+  test(
+    'ticket body keeps who, school, and request without public reply line',
+    () {
+      final ticket = sample();
+      expect(ticket.messageBody, contains('Amina Bekele'));
+      expect(ticket.messageBody, contains('Fenote Raey Academy'));
+      expect(ticket.messageBody, contains('TB-001'));
+      expect(ticket.messageBody, contains('MajoBridge Smart OS'));
+      expect(ticket.messageBody, contains('Majo Bridge Technologies'));
+      expect(ticket.messageBody, isNot(contains('Please reply on WhatsApp')));
+      expect(ticket.toFormFields()['ticket_id'], 'MBOS-20261208-090000');
+      expect(ticket.toFormFields()['school_name'], 'Fenote Raey Academy');
+    },
+  );
 
   test('sheet row keeps who, school, and request columns', () {
     final ticket = sample();
@@ -115,17 +97,33 @@ void main() {
     expect(prefill.phone, '0911000001');
   });
 
-  test('submit launches WhatsApp then email', () async {
-    final opened = <Uri>[];
-    ProductSupportService.debugLauncher = (uri) async {
-      opened.add(uri);
-      return true;
+  test('submit succeeds only when both channels are confirmed', () async {
+    ProductSupportTicket? sent;
+    ProductSupportService.debugSubmit = (ticket) async {
+      sent = ticket;
+      return ProductSupportSubmitResult(
+        ticket: ticket,
+        emailDelivered: true,
+        whatsAppDelivered: true,
+      );
     };
     final result = await ProductSupportService.instance.submit(sample());
     expect(result.delivered, isTrue);
-    expect(opened, hasLength(2));
-    expect(opened.first.host, 'wa.me');
-    expect(opened.last.scheme, 'mailto');
-    expect(opened.last.path, ProductSupportBrand.supportEmail);
+    expect(result.emailDelivered, isTrue);
+    expect(result.whatsAppDelivered, isTrue);
+    expect(sent?.fullName, 'Amina Bekele');
+  });
+
+  test('submit fails if WhatsApp did not accept', () async {
+    ProductSupportService.debugSubmit = (ticket) async =>
+        ProductSupportSubmitResult(
+          ticket: ticket,
+          emailDelivered: true,
+          whatsAppDelivered: false,
+        );
+    final result = await ProductSupportService.instance.submit(sample());
+    expect(result.delivered, isFalse);
+    expect(result.emailDelivered, isTrue);
+    expect(result.whatsAppDelivered, isFalse);
   });
 }
