@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:mayabela/database/supabase/http_only_cookie_local_storage.dart';
 import 'package:mayabela/supabase_options.dart';
 import 'package:mayabela/utils/startup_profiler.dart';
 
@@ -34,7 +35,9 @@ abstract final class SupabaseBootstrap {
             url: kSupabaseUrl,
             publishableKey: kSupabaseAnonKey,
             authOptions: kIsWeb
-                ? const FlutterAuthClientOptions()
+                ? FlutterAuthClientOptions(
+                    localStorage: HttpOnlyCookieLocalStorage(),
+                  )
                 : const FlutterAuthClientOptions(
                     authFlowType: AuthFlowType.implicit,
                     detectSessionInUri: false,

@@ -26,6 +26,7 @@ if errorlevel 1 exit /b 1
 
 if exist "web\_redirects" copy /Y "web\_redirects" "build\web\_redirects" >nul
 if exist "web\_headers" copy /Y "web\_headers" "build\web\_headers" >nul
+if exist "web\_worker.js" copy /Y "web\_worker.js" "build\web\_worker.js" >nul
 
 echo Deploying to Cloudflare Pages project mayabela-staging
 call npx --yes wrangler@4 pages project create mayabela-staging --production-branch=main
