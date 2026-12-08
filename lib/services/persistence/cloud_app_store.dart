@@ -1646,7 +1646,7 @@ class CloudAppStore {
     final docId = schoolAccountDocId(schoolId, user.username);
 
     if (shouldSetSecret && schoolId.isNotEmpty) {
-      if (plain.length < AuthService.minPasswordLength) {
+      if (!AuthService.meetsPasswordPolicy(plain)) {
         if (!shouldDirectUpsertAuthAccount(
           callerRole: AuthService.currentUser?.roleKey,
           callerMayManageStaff: false,

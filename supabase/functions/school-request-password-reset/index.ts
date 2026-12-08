@@ -1,4 +1,4 @@
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import { loadMailSecrets, sendPasswordResetEmail } from "../_shared/mailer.ts";
 import {
   adminClient,
@@ -22,9 +22,9 @@ function sixDigitCode(): string {
   return n.toString().padStart(6, "0");
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const body = await req.json();

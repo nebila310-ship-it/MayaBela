@@ -1,4 +1,4 @@
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
   adminClient,
   assertNotRateLimited,
@@ -18,9 +18,9 @@ function clip(value: unknown, max: number): string {
  * No JWT — parents open the invite on a new phone with an empty roster.
  * Returns display/contact fields only (never passwords or medical notes).
  */
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const body = await req.json().catch(() => ({}));

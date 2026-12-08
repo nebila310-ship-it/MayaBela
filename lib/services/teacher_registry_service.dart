@@ -595,11 +595,7 @@ class TeacherRegistryService {
     final existing = lookupById(teacherId);
     if (existing == null) return;
     final pass = initialPassword.trim();
-    final safePass =
-        (pass.length >= AuthService.minPasswordLength &&
-            pass != AuthService.demoPassword)
-        ? pass
-        : AuthService.tempPassword;
+    final safePass = AuthService.usableTempPassword(pass);
     _replace(
       existing.copyWith(
         initialPassword: safePass,

@@ -128,7 +128,7 @@ class DriverRegistryService {
       loginUsername: 'driver',
       initialPassword: kDebugMode
           ? AuthService.demoPassword
-          : AuthService.tempPassword,
+          : AuthService.generateTempPassword(),
     ),
     AdminDriverRecord(
       driverId: 'DRV-1002',
@@ -143,7 +143,7 @@ class DriverRegistryService {
       loginUsername: '0911778899',
       initialPassword: kDebugMode
           ? AuthService.demoPassword
-          : AuthService.tempPassword,
+          : AuthService.generateTempPassword(),
     ),
     AdminDriverRecord(
       driverId: 'DRV-1003',
@@ -157,7 +157,7 @@ class DriverRegistryService {
       loginUsername: '0911889900',
       initialPassword: kDebugMode
           ? AuthService.demoPassword
-          : AuthService.tempPassword,
+          : AuthService.generateTempPassword(),
     ),
   ];
 
@@ -199,7 +199,7 @@ class DriverRegistryService {
           email: 'alemayehu@mayaschool.et',
           phone: '0911667788',
           loginUsername: 'demo.driver',
-          initialPassword: AuthService.tempPassword,
+          initialPassword: AuthService.generateTempPassword(),
         ),
       );
     }

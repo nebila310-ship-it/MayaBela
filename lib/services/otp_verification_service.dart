@@ -179,7 +179,7 @@ class OtpVerificationService {
     required String code,
     required String newPassword,
   }) async {
-    if (newPassword.length < AuthService.minPasswordLength) return false;
+    if (!AuthService.meetsPasswordPolicy(newPassword)) return false;
 
     if (_pendingDemoOtp != null && code.trim() == _pendingDemoOtp) {
       final ok = AuthService.resetPassword(code, newPassword);

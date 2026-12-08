@@ -58,7 +58,7 @@ class _SchoolRegistrationScreenState extends State<SchoolRegistrationScreen> {
       setState(() => message = s.emailRequired);
       return;
     }
-    if (_password.text.length < AuthService.minPasswordLength) {
+    if (AuthService.passwordPolicyError(_password.text) != null) {
       setState(() => message = s.passwordTooShort);
       return;
     }

@@ -31,7 +31,11 @@ void main() {
       origin: ParentInviteLink.liveOrigin,
     );
     expect(url, startsWith('https://majobridge.com/?'));
-    final parsed = ParentInviteLink.parse(Uri.parse(url));
+    final uri = Uri.parse(url);
+    expect(uri.queryParameters.containsKey('student'), isFalse);
+    expect(uri.queryParameters.containsKey('dob'), isFalse);
+    expect(uri.fragment, contains('student=STU-1013'));
+    final parsed = ParentInviteLink.parse(uri);
     expect(parsed?.schoolId, 'MAL838');
     expect(parsed?.studentId, 'STU-1013');
     expect(parsed?.dobText, '13/10/2014');
@@ -61,7 +65,11 @@ void main() {
     expect(message, contains('role=parent'));
     expect(message, contains('school=MAL838'));
     expect(message, contains('student=STU-1013'));
-    expect(message, contains('dob=13%2F10%2F2014'));
+    expect(
+      message.contains('dob=13/10/2014') ||
+          message.contains('dob=13%2F10%2F2014'),
+      isTrue,
+    );
     expect(message, isNot(contains('mayaschool.et/app')));
     expect(message, isNot(contains('Welcome to Maya School!')));
     expect(message, isNot(contains('MaJo Bridge')));

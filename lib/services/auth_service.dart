@@ -74,24 +74,65 @@ class RegisteredUser {
 }
 
 class AuthService {
-  /// Debug-only demo password. Never used in release builds.
+  /// Debug-only demo password. Release builds never return this value.
   /// Below [minPasswordLength] so cloud school-login rejects it if leaked.
-  static const demoPassword = '1234';
-
-  /// Legacy shared temp — prefer [generateTempPassword] for new accounts.
-  static const tempPassword = 'Welcome12!';
+  static String get demoPassword => kDebugMode ? '1234' : passwordRedactedMarker;
 
   /// Public sandbox student login (local seed only, never pushed to cloud).
   static const demoStudentUsername = 'demo.student';
   static const demoStudentSchoolId = 'TB-001';
-  static const demoStudentPassword = tempPassword;
+  static String get demoStudentPassword =>
+      kDebugMode ? 'Welcome12!' : passwordRedactedMarker;
 
   /// Public sandbox transport-driver login (local seed only).
   static const demoDriverUsername = 'demo.driver';
   static const demoDriverPhone = '0911667788';
   static const demoDriverSchoolId = demoStudentSchoolId;
-  static const demoDriverPassword = tempPassword;
-  static const minPasswordLength = 10;
+  static String get demoDriverPassword => demoStudentPassword;
+  static const minPasswordLength = 12;
+
+  static const _deniedPasswords = {
+    'welcome12!',
+    'welcome1',
+    '1234',
+    '123456',
+    '12345678',
+    '1234567890',
+    'password',
+    'password1',
+    'admin123',
+    'admin123456',
+    'qwerty',
+    'letmein',
+    'eduaba@2026',
+  };
+
+  static bool isDeniedPassword(String password) =>
+      _deniedPasswords.contains(password.trim().toLowerCase());
+
+  /// Null when [password] meets the live school-login policy.
+  static String? passwordPolicyError(String password, {String? username}) {
+    if (password.length < minPasswordLength) {
+      return 'Password must be at least $minPasswordLength characters.';
+    }
+    if (isDeniedPassword(password)) {
+      return 'Choose a stronger password.';
+    }
+    if (!RegExp(r'[a-z]').hasMatch(password) ||
+        !RegExp(r'[A-Z]').hasMatch(password) ||
+        !RegExp(r'[0-9]').hasMatch(password) ||
+        !RegExp(r'[^A-Za-z0-9]').hasMatch(password)) {
+      return 'Password must include upper, lower, number, and symbol.';
+    }
+    final user = (username ?? '').trim().toLowerCase();
+    if (user.length >= 4 && password.toLowerCase().contains(user)) {
+      return 'Password must not contain the username.';
+    }
+    return null;
+  }
+
+  static bool meetsPasswordPolicy(String password, {String? username}) =>
+      passwordPolicyError(password, username: username) == null;
 
   static String? _requireEmail(String? email) {
     return EmailUtils.isRealMailbox(email) ? null : 'invalid_email';
@@ -106,17 +147,34 @@ class AuthService {
   static String driverPasswordFallback({required bool debugMode}) =>
       debugMode ? demoPassword : passwordRedactedMarker;
 
-  static const _tempAlphabet =
-      'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#\$%';
+  static const _tempUpper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  static const _tempLower = 'abcdefghijkmnopqrstuvwxyz';
+  static const _tempDigits = '23456789';
+  static const _tempSymbols = '!@#\$%';
 
-  /// Unique temporary password for a newly created account (≥ [minPasswordLength]).
-  static String generateTempPassword({int length = 12}) {
+  /// Unique temporary password that always satisfies [passwordPolicyError].
+  static String generateTempPassword({int length = 14}) {
     final n = length < minPasswordLength ? minPasswordLength : length;
     final random = Random.secure();
-    return List.generate(
-      n,
-      (_) => _tempAlphabet[random.nextInt(_tempAlphabet.length)],
-    ).join();
+    const all = '$_tempUpper$_tempLower$_tempDigits$_tempSymbols';
+    final chars = <String>[
+      _tempUpper[random.nextInt(_tempUpper.length)],
+      _tempLower[random.nextInt(_tempLower.length)],
+      _tempDigits[random.nextInt(_tempDigits.length)],
+      _tempSymbols[random.nextInt(_tempSymbols.length)],
+      ...List.generate(
+        n - 4,
+        (_) => all[random.nextInt(all.length)],
+      ),
+    ]..shuffle(random);
+    return chars.join();
+  }
+
+  /// Persistable secret: keep [stored] when it already meets policy.
+  static String usableTempPassword(String? stored) {
+    final value = stored?.trim() ?? '';
+    if (meetsPasswordPolicy(value)) return value;
+    return generateTempPassword();
   }
 
   static const supportPhone = '+251911646444';
@@ -202,37 +260,37 @@ class AuthService {
   }
 
   static final Map<String, RegisteredUser> _users = {
-    demoDriverPhone: RegisteredUser(
-      username: demoDriverPhone,
-      password: demoDriverPassword,
-      roleKey: roleDriver,
-      email: 'demo.driver@mayaschool.et',
-      phone: demoDriverPhone,
-      fullName: 'Alemayehu T.',
-      schoolId: demoDriverSchoolId,
-      linkedDriverId: 'DRV-1001',
-    ),
-    demoDriverUsername: RegisteredUser(
-      username: demoDriverUsername,
-      password: demoDriverPassword,
-      roleKey: roleDriver,
-      email: 'demo.driver@mayaschool.et',
-      phone: demoDriverPhone,
-      fullName: 'Alemayehu T.',
-      schoolId: demoDriverSchoolId,
-      linkedDriverId: 'DRV-1001',
-    ),
-    'transport': RegisteredUser(
-      username: 'transport',
-      password: demoDriverPassword,
-      roleKey: roleDriver,
-      email: 'demo.driver@mayaschool.et',
-      phone: demoDriverPhone,
-      fullName: 'Alemayehu T.',
-      schoolId: demoDriverSchoolId,
-      linkedDriverId: 'DRV-1001',
-    ),
     if (kDebugMode) ...{
+      demoDriverPhone: RegisteredUser(
+        username: demoDriverPhone,
+        password: demoDriverPassword,
+        roleKey: roleDriver,
+        email: 'demo.driver@mayaschool.et',
+        phone: demoDriverPhone,
+        fullName: 'Alemayehu T.',
+        schoolId: demoDriverSchoolId,
+        linkedDriverId: 'DRV-1001',
+      ),
+      demoDriverUsername: RegisteredUser(
+        username: demoDriverUsername,
+        password: demoDriverPassword,
+        roleKey: roleDriver,
+        email: 'demo.driver@mayaschool.et',
+        phone: demoDriverPhone,
+        fullName: 'Alemayehu T.',
+        schoolId: demoDriverSchoolId,
+        linkedDriverId: 'DRV-1001',
+      ),
+      'transport': RegisteredUser(
+        username: 'transport',
+        password: demoDriverPassword,
+        roleKey: roleDriver,
+        email: 'demo.driver@mayaschool.et',
+        phone: demoDriverPhone,
+        fullName: 'Alemayehu T.',
+        schoolId: demoDriverSchoolId,
+        linkedDriverId: 'DRV-1001',
+      ),
       demoStudentUsername: RegisteredUser(
         username: demoStudentUsername,
         password: demoStudentPassword,
@@ -741,6 +799,7 @@ class AuthService {
   }
 
   static bool get isPublicDemoStudentSession {
+    if (!kDebugMode) return false;
     final user = currentUser;
     if (user == null || user.roleKey != roleStudent) return false;
     return user.username.toLowerCase() == demoStudentUsername &&
@@ -758,6 +817,7 @@ class AuthService {
     required String password,
     String? schoolId,
   }) {
+    if (!kDebugMode) return false;
     if (roleKey != roleDriver) return false;
     if (password != demoDriverPassword) return false;
     if ((schoolId ?? '').trim().toUpperCase() != demoDriverSchoolId) {
@@ -772,6 +832,7 @@ class AuthService {
   }
 
   static bool get isPublicDemoDriverSession {
+    if (!kDebugMode) return false;
     final user = currentUser;
     if (user == null || user.roleKey != roleDriver) return false;
     if ((user.schoolId ?? '').toUpperCase() != demoDriverSchoolId) return false;
@@ -1338,7 +1399,7 @@ class AuthService {
     return PasswordHashService.instance.verifyPassword(password, user.password);
   }
 
-  /// First-login students can use the school-set template (EduAba@2026) even
+  /// First-login students can use the school-set template even
   /// when a leftover generated suffix was stored locally.
   static bool _studentTemplatePasswordMatches({
     required RegisteredUser user,
@@ -1514,6 +1575,9 @@ class AuthService {
     }
     final key = PhoneUtils.loginKey(adminPhone);
     if (_accountExists(key)) return 'exists';
+    if (passwordPolicyError(password, username: key) != null) {
+      return 'password_too_short';
+    }
 
     _users[key] = RegisteredUser(
       username: key,
@@ -1617,17 +1681,18 @@ class AuthService {
     required String phone,
     required String linkedDriverId,
     String? email,
-    String password = tempPassword,
+    String? password,
   }) {
     if (!PhoneUtils.isValidLoginPhone(phone)) return 'invalid_phone';
     final emailError = _requireEmail(email);
     if (emailError != null) return emailError;
     final key = PhoneUtils.loginKey(phone);
     if (_accountExists(key)) return 'exists';
+    final resolved = usableTempPassword(password);
 
     _users[key] = RegisteredUser(
       username: key,
-      password: password,
+      password: resolved,
       roleKey: roleDriver,
       email: _normalizedEmail(email),
       phone: PhoneUtils.normalizeLocal(phone),
@@ -1646,17 +1711,18 @@ class AuthService {
     required String phone,
     required String linkedTeacherId,
     String? email,
-    String password = tempPassword,
+    String? password,
   }) {
     if (!PhoneUtils.isValidLoginPhone(phone)) return 'invalid_phone';
     final emailError = _requireEmail(email);
     if (emailError != null) return emailError;
     final key = PhoneUtils.loginKey(phone);
     if (_accountExists(key)) return 'exists';
+    final resolved = usableTempPassword(password);
 
     _users[key] = RegisteredUser(
       username: key,
-      password: password,
+      password: resolved,
       roleKey: roleTeacher,
       email: _normalizedEmail(email),
       phone: PhoneUtils.normalizeLocal(phone),
@@ -1674,16 +1740,20 @@ class AuthService {
     required String schoolId,
     required String username,
     required String linkedStudentId,
-    String password = tempPassword,
+    String? password,
     bool mustChangePassword = true,
   }) {
     final key = username.trim().toLowerCase();
     if (key.isEmpty) return 'invalid_username';
     if (_accountExists(key)) return 'exists';
+    final resolved =
+        (password == null || password.trim().isEmpty)
+            ? generateTempPassword()
+            : password;
 
     _users[key] = RegisteredUser(
       username: key,
-      password: PasswordHashService.instance.hashPassword(password),
+      password: PasswordHashService.instance.hashPassword(resolved),
       roleKey: roleStudent,
       schoolId: schoolId.trim().toUpperCase(),
       fullName: fullName.trim(),
@@ -1987,7 +2057,9 @@ class AuthService {
       _pendingOtpUser = currentUser!.username;
     }
     if (_pendingOtpUser == null) return false;
-    if (newPassword.length < minPasswordLength) return false;
+    if (!meetsPasswordPolicy(newPassword, username: _pendingOtpUser)) {
+      return false;
+    }
 
     final user = _users[_pendingOtpUser!];
     if (user == null) return false;
@@ -2008,7 +2080,10 @@ class AuthService {
 
   static void changePassword(String newPassword, {String? currentPassword}) {
     final user = currentUser;
-    if (user == null || newPassword.length < minPasswordLength) return;
+    if (user == null ||
+        !meetsPasswordPolicy(newPassword, username: user.username)) {
+      return;
+    }
     user.password = PasswordHashService.instance.hashPassword(newPassword);
     user.mustChangePassword = false;
     final stored = _users[user.username] ?? _users[user.username.toLowerCase()];

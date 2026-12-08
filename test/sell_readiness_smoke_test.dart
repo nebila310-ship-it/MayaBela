@@ -578,10 +578,13 @@ void main() {
         AuthService.driverPasswordFallback(debugMode: true),
         AuthService.demoPassword,
       );
-      // Seed school admin password is the cloud-valid temp template.
-      // (Driver seeds use kDebugMode ? demo : temp — verified by helper above.)
       expect(
-        AuthService.tempPassword.length >= AuthService.minPasswordLength,
+        AuthService.generateTempPassword().length >=
+            AuthService.minPasswordLength,
+        isTrue,
+      );
+      expect(
+        AuthService.meetsPasswordPolicy(AuthService.generateTempPassword()),
         isTrue,
       );
     });

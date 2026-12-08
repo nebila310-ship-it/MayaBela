@@ -1,7 +1,17 @@
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import {
+  MIN_PASSWORD_LENGTH,
+  isDeniedPassword,
+  passwordPolicyError,
+} from "./password_policy.ts";
+
+export {
+  MIN_PASSWORD_LENGTH,
+  isDeniedPassword,
+  passwordPolicyError,
+} from "./password_policy.ts";
 
 export const ROLES = new Set(["admin", "teacher", "parent", "driver", "student"]);
-export const MIN_PASSWORD_LENGTH = 10;
 export const BCRYPT_ROUNDS = 12;
 export const LOGIN_RATE_LIMIT = 8;
 export const LOGIN_RATE_WINDOW_MS = 15 * 60 * 1000;
@@ -832,14 +842,15 @@ export async function assertSchoolAccessible(
   return school;
 }
 
-/** School-set first-login password (`{year}` → current year). Default EduAba@2026. */
+/** School-set first-login password (`{year}` → current year). Empty = disabled. */
 export function resolvedStudentPortalTempPassword(
   school: Record<string, unknown> | null | undefined,
 ): string {
   const portal = school?.studentPortal && typeof school.studentPortal === "object"
     ? school.studentPortal as Record<string, unknown>
     : {};
-  const template = String(portal.tempPasswordTemplate || "EduAba@2026").trim();
+  const template = String(portal.tempPasswordTemplate || "").trim();
+  if (!template) return "";
   return template.split("{year}").join(String(new Date().getFullYear())).trim();
 }
 
@@ -860,17 +871,15 @@ export function studentMayUsePortalTempPassword(
 export function acceptedStudentFirstLoginPasswords(
   school: Record<string, unknown> | null | undefined,
 ): string[] {
-  const year = String(new Date().getFullYear());
   const values = [
     resolvedStudentPortalTempPassword(school),
-    "EduAba@2026",
-    `EduAba@${year}`,
   ];
   const out: string[] = [];
   const seen = new Set<string>();
   for (const raw of values) {
     const value = String(raw || "").trim();
     if (value.length < MIN_PASSWORD_LENGTH || seen.has(value)) continue;
+    if (isDeniedPassword(value) || passwordPolicyError(value)) continue;
     seen.add(value);
     out.push(value);
   }
@@ -1099,34 +1108,15 @@ export async function assertPlatformAuthedRateLimit(
 export async function verifySecret(
   plain: string,
   secretData: Record<string, unknown> | null,
-  legacyPassword: unknown,
+  _legacyPassword: unknown,
 ): Promise<boolean> {
+  if (isDeniedPassword(plain)) return false;
   if (secretData && typeof secretData.passwordHash === "string") {
-    return await bcryptCompare(plain, secretData.passwordHash as string);
+    const hash = secretData.passwordHash as string;
+    if (!hash.startsWith("$2")) return false;
+    return await bcryptCompare(plain, hash);
   }
-  if (legacyPassword == null || legacyPassword === "") return false;
-  if (
-    typeof legacyPassword === "string" &&
-    legacyPassword.startsWith("sha256:")
-  ) {
-    return await verifyLegacySha256(plain, legacyPassword);
-  }
-  return plain === legacyPassword;
-}
-
-async function verifyLegacySha256(plain: string, stored: string): Promise<boolean> {
-  const body = stored.slice("sha256:".length);
-  const parts = body.split(":");
-  if (parts.length !== 2) return false;
-  const enc = new TextEncoder();
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    enc.encode(`${parts[0]}::${plain}`),
-  );
-  const hex = [...new Uint8Array(digest)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-  return hex === parts[1];
+  return false;
 }
 
 // bcryptjs is CommonJS; accept either the ESM default export or module namespace.
@@ -1149,6 +1139,8 @@ export async function upsertSecret(
   plainPassword: string,
   schoolId?: string | null,
 ): Promise<void> {
+  const policy = passwordPolicyError(plainPassword, username);
+  if (policy) throw new Error(policy);
   const passwordHash = await bcryptHash(plainPassword);
   const sid = String(schoolId || "").trim().toUpperCase();
   const key = ethiopianLoginKey(username) || normalizeUsername(username);

@@ -1125,7 +1125,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           const SizedBox(height: 20),
           _buildSchoolIdField(),
-          if (selectedRole == AuthService.roleDriver) ...[
+          if (kDebugMode && selectedRole == AuthService.roleDriver) ...[
             const SizedBox(height: 10),
             _buildDemoBanner(
               hint: s.transportDemoHint,

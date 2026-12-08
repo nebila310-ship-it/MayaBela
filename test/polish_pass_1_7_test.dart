@@ -68,11 +68,11 @@ void main() {
       expect(loginErr, isNull);
       expect(AuthService.requiresPasswordChange(), isTrue);
 
-      AuthService.changePassword('BrandNewPass99');
+      AuthService.changePassword('BrandNewPass99!');
       expect(AuthService.requiresPasswordChange(), isFalse);
       expect(
         PasswordHashService.instance.verifyPassword(
-          'BrandNewPass99',
+          'BrandNewPass99!',
           AuthService.currentUser!.password,
         ),
         isTrue,

@@ -34,15 +34,15 @@ class TeacherCredentialsService {
   }
 
   String passwordFor(AdminTeacherRecord teacher) {
-    final stored = teacher.initialPassword?.trim();
-    // Never hand out the old demo PIN (1234) — cloud login rejects it.
-    if (stored != null &&
-        stored.isNotEmpty &&
-        stored.length >= AuthService.minPasswordLength &&
-        stored != AuthService.demoPassword) {
-      return stored;
-    }
-    return AuthService.tempPassword;
+    final stored = teacher.initialPassword?.trim() ?? '';
+    if (AuthService.meetsPasswordPolicy(stored)) return stored;
+    final generated = AuthService.generateTempPassword();
+    TeacherRegistryService.instance.saveCredentials(
+      teacherId: teacher.teacherId,
+      initialPassword: generated,
+      loginUsername: teacher.loginUsername,
+    );
+    return generated;
   }
 
   bool isAdministrationStaff(AdminTeacherRecord teacher) =>
