@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
-  MIN_PASSWORD_LENGTH,
+  passwordPolicyError,
   accountDocId,
   adminClient,
   findAccountDoc,
@@ -11,9 +11,9 @@ import {
   verifySecret,
 } from "../_shared/school_auth.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const authHeader = req.headers.get("Authorization") || "";
@@ -29,12 +29,11 @@ Deno.serve(async (req) => {
     const meta = (user.app_metadata || {}) as Record<string, unknown>;
     const body = await req.json();
     const newPassword = body?.newPassword;
-    if (typeof newPassword !== "string" || newPassword.length < MIN_PASSWORD_LENGTH) {
-      return errorResponse(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
-        400,
-        "invalid",
-      );
+    const policy = typeof newPassword === "string"
+      ? passwordPolicyError(newPassword, String(body?.username || meta.username || ""))
+      : "Password is required.";
+    if (policy) {
+      return errorResponse(policy, 400, "invalid");
     }
 
     const callerUsername = normalizeUsername(meta.username);

@@ -24,14 +24,9 @@ class DriverCredentialsService {
   }
 
   String passwordFor(AdminDriverRecord driver) {
-    final stored = driver.initialPassword?.trim();
-    if (stored != null &&
-        stored.isNotEmpty &&
-        stored.length >= AuthService.minPasswordLength &&
-        stored != AuthService.demoPassword) {
-      return stored;
-    }
-    return AuthService.tempPassword;
+    final stored = driver.initialPassword?.trim() ?? '';
+    if (AuthService.meetsPasswordPolicy(stored)) return stored;
+    return AuthService.generateTempPassword();
   }
 
   String buildMessage(AdminDriverRecord driver) {

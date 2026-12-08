@@ -8,7 +8,8 @@ void main() {
     expect(a.length, greaterThanOrEqualTo(AuthService.minPasswordLength));
     expect(b.length, greaterThanOrEqualTo(AuthService.minPasswordLength));
     expect(a, isNot(equals(b)));
-    expect(a, isNot(equals(AuthService.tempPassword)));
+    expect(AuthService.meetsPasswordPolicy(a), isTrue);
+    expect(AuthService.meetsPasswordPolicy(b), isTrue);
   });
 
   test('new teacher/driver registrations require password change', () {

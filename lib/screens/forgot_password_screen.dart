@@ -111,7 +111,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => message = s.invalidOtp);
       return;
     }
-    if (_newPassword.text.length < AuthService.minPasswordLength) {
+    if (AuthService.passwordPolicyError(_newPassword.text) != null) {
       setState(() => message = s.passwordTooShort);
       return;
     }

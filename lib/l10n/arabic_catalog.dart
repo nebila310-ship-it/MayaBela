@@ -541,10 +541,10 @@ class ArabicCatalog {
     'Delete message': 'حذف الرسالة',
     'Delete this event?': 'حذف هذه الفعالية؟',
     'Delete this message?': 'حذف هذه الرسالة؟',
-    'Demo: School TB-001 · 0911667788 · Welcome12!':
-        'تجريبي: مدرسة TB-001 · 0911667788 · Welcome12!',
-    'Demo: School TB-001 · demo.student · Welcome12!':
-        'تجريبي: مدرسة TB-001 · demo.student · Welcome12!',
+    'Debug sandbox: School TB-001 · 0911667788':
+        'تجريبي: مدرسة TB-001 · 0911667788',
+    'Debug sandbox: School TB-001 · demo.student':
+        'تجريبي: مدرسة TB-001 · demo.student',
     'Demo: teacher/parent/admin/transport + 1234 (or use phone numbers)':
         'تجريبي: معلم/ولي أمر/إدارة/نقل + 1234 (أو استخدم أرقام الهاتف)',
     'Department': 'القسم',
@@ -1412,8 +1412,8 @@ class ArabicCatalog {
     'Passenger List': 'قائمة الركاب',
     'Passport, work permit, file number…': 'جواز، تصريح عمل، رقم ملف…',
     'Password': 'كلمة المرور',
-    'Password must be at least 10 characters':
-        'يجب ألا تقل كلمة المرور عن 10 أحرف',
+    'Password must be at least 12 characters and include upper, lower, number, and symbol':
+        'يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل وتشمل أحرفاً كبيرة وصغيرة ورقماً ورمزاً',
     'Password must be at least 4 characters':
         'يجب ألا تقل كلمة المرور عن 4 أحرف',
     'Password reset successful!': 'تم إعادة تعيين كلمة المرور بنجاح!',
@@ -2151,8 +2151,8 @@ class ArabicCatalog {
     'Third class': 'الحصة الثالثة',
     'This is a paid material. Ask your parent to approve and pay, or ask the school to unlock it.':
         'هذه مادة مدفوعة. اطلب من ولي الأمر الموافقة والدفع، أو اطلب من المدرسة فتحها.',
-    'This is the student login password until they change it. Use {year} for the current year, e.g. EduAba@{year}':
-        'هذه كلمة مرور دخول الطالب حتى يغيّرها. استخدم {year} للسنة الحالية، مثال EduAba@{year}',
+    'This is the student login password until they change it. Use a unique 12+ character school template with upper, lower, number, and symbol. {year} becomes the current year.':
+        'هذه كلمة مرور دخول الطالب حتى يغيّرها. استخدم قالباً فريداً من 12 حرفاً على الأقل يشمل أحرفاً كبيرة وصغيرة ورقماً ورمزاً. {year} يصبح السنة الحالية.',
     'This module will roll out in a future update. Parent fee payments remain available from the parent dashboard.':
         'ستُطرح هذه الوحدة في تحديث لاحق. تبقى مدفوعات رسوم أولياء الأمور متاحة من لوحة ولي الأمر.',
     'This phone number is already registered': 'رقم الهاتف هذا مسجّل مسبقاً',

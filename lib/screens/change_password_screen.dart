@@ -61,7 +61,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       }
     }
 
-    if (password.length < AuthService.minPasswordLength) {
+    if (AuthService.passwordPolicyError(password, username: user.username) !=
+        null) {
       setState(() => _error = s.changePasswordTooShort);
       return;
     }

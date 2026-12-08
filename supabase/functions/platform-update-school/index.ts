@@ -1,6 +1,6 @@
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
-  MIN_PASSWORD_LENGTH,
+  passwordPolicyError,
   accountDocId,
   adminClient,
   ensureAuthUser,
@@ -18,9 +18,9 @@ import { authorizePlatformOwner } from "../_shared/platform_pin.ts";
  * Platform-owner school profile update.
  * Service role + plaintext owner PIN (owner console has no school JWT).
  */
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const body = await req.json();
@@ -118,14 +118,8 @@ Deno.serve(async (req) => {
     // Optional admin password reset and/or email add/change from owner console.
     const password = body?.adminPassword ?? body?.password;
     const shouldResetPassword = password != null && password !== "";
-    if (shouldResetPassword) {
-      if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-        return errorResponse(
-          `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
-          400,
-          "password_too_short",
-        );
-      }
+    if (shouldResetPassword && typeof password !== "string") {
+      return errorResponse("Password is required.", 400, "password_too_short");
     }
 
     if (shouldResetPassword || emailFromBody) {
@@ -167,6 +161,10 @@ Deno.serve(async (req) => {
         updatedAt: now,
       };
       if (shouldResetPassword) {
+        const policy = passwordPolicyError(password as string, username);
+        if (policy) {
+          return errorResponse(policy, 400, "password_too_short");
+        }
         await upsertSecret(sb, username, password as string, schoolId);
       }
       await upsertDoc(sb, "app_auth_accounts", docId, profile, schoolId);

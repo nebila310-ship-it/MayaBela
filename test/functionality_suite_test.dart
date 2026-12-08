@@ -115,9 +115,12 @@ void main() {
       expect(error, anyOf('invalid', 'role_mismatch'));
     });
 
-    test('password policy minimum is 10', () {
-      expect(AuthService.minPasswordLength, 10);
-      expect(AuthService.tempPassword.length >= AuthService.minPasswordLength, isTrue);
+    test('password policy minimum is 12 with complexity', () {
+      expect(AuthService.minPasswordLength, 12);
+      expect(
+        AuthService.meetsPasswordPolicy(AuthService.generateTempPassword()),
+        isTrue,
+      );
     });
 
     test('password hash verify round-trip', () {

@@ -218,7 +218,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return s.invalidPhone;
     }
     if (phone.text.trim().isEmpty) return s.invalidPhone;
-    if (password.text.length < AuthService.minPasswordLength) {
+    if (AuthService.passwordPolicyError(
+          password.text,
+          username: phone.text,
+        ) !=
+        null) {
       return s.passwordTooShort;
     }
     if (password.text != confirmPassword.text) return s.passwordsNoMatch;

@@ -1,4 +1,4 @@
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
   ROLES,
   accountDocId,
@@ -16,6 +16,8 @@ import {
   profileFromAccount,
   upsertSecret,
   verifySecret,
+  isDeniedPassword,
+  passwordPolicyError,
   normalizeStaffRoles,
   acceptedStudentFirstLoginPasswords,
   findStudentRegistryForLogin,
@@ -24,9 +26,9 @@ import {
   studentPortalLoginBlock,
 } from "../_shared/school_auth.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const body = await req.json();
@@ -129,9 +131,11 @@ Deno.serve(async (req) => {
       const allowTemplate = roster
         ? roster.data.firstLoginCompleted !== true
         : studentMayUsePortalTempPassword(found.data, hasStoredSecret);
-      if (allowTemplate) {
+      if (allowTemplate && !isDeniedPassword(String(password))) {
         ok = true;
-        await upsertSecret(sb, username, password, profileSchoolId);
+        if (!passwordPolicyError(String(password), username)) {
+          await upsertSecret(sb, username, password, profileSchoolId);
+        }
       }
     }
     if (!ok) {
@@ -171,7 +175,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (!secret?.passwordHash) {
+    if (!secret?.passwordHash && !passwordPolicyError(String(password), username)) {
       await upsertSecret(sb, username, password, profileSchoolId);
     }
 

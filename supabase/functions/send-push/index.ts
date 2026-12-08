@@ -9,7 +9,7 @@
 //   FCM_SERVICE_ACCOUNT_B64 - base64 of the Firebase service account JSON
 //   PUSH_TRIGGER_SECRET     - shared secret checked against x-push-secret
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 
 function adminClient() {
   return createClient(
@@ -77,9 +77,9 @@ async function fcmAccessToken(sa: { client_email: string; private_key: string })
   return body.access_token;
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const secret = Deno.env.get("PUSH_TRIGGER_SECRET") || "";

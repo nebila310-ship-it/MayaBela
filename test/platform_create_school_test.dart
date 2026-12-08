@@ -19,7 +19,7 @@ void main() {
       adminUsername: '0911000003',
       ratePerStudentMonthEtb: 8,
       minimumMonthlyEtb: 500,
-      adminInitialPassword: 'Welcome12!',
+      adminInitialPassword: 'SchoolAdmin#2026!',
       adminFullName: 'Admin Test',
     );
 
@@ -101,7 +101,7 @@ void main() {
         city: 'Addis Ababa',
         adminFullName: 'Admin Test',
         adminPhone: '0911888001',
-        password: 'Welcome12!',
+        password: 'SchoolAdmin#2026!',
         schoolId: 'ALP801',
       ),
       isNull,
@@ -121,7 +121,7 @@ void main() {
         adminFullName: 'Admin Test',
         adminPhone: '0911888002',
         adminEmail: 'not-an-email',
-        password: 'Welcome12!',
+        password: 'SchoolAdmin#2026!',
         schoolId: 'ALP802',
       ),
       'invalid_email',

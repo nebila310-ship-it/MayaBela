@@ -37,7 +37,7 @@ class StudentPortalSettings {
     this.enabled = true,
     this.minimumGrade = 7,
     this.usernameFormat = StudentUsernameFormat.firstNameLast4Id,
-    this.tempPasswordTemplate = 'EduAba@2026',
+    this.tempPasswordTemplate = '',
     this.allowHomeworkUpload = true,
     this.allowReportDownload = true,
     this.allowStudentMessaging = false,
@@ -95,7 +95,7 @@ class StudentPortalSettings {
       usernameFormat:
           StudentUsernameFormat.parse(map['usernameFormat'] as String?),
       tempPasswordTemplate:
-          map['tempPasswordTemplate'] as String? ?? 'EduAba@2026',
+          map['tempPasswordTemplate'] as String? ?? '',
       allowHomeworkUpload: map['allowHomeworkUpload'] as bool? ?? true,
       allowReportDownload: map['allowReportDownload'] as bool? ?? true,
       allowStudentMessaging: map['allowStudentMessaging'] as bool? ?? false,

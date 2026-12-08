@@ -1201,9 +1201,10 @@ class _PlatformSchoolDetailPageState extends State<_PlatformSchoolDetailPage> {
       );
       return;
     }
-    if (tempPwd.isNotEmpty && tempPwd.length < AuthService.minPasswordLength) {
+    if (tempPwd.isNotEmpty &&
+        AuthService.passwordPolicyError(tempPwd) != null) {
       _toast(
-        'Password must be at least ${AuthService.minPasswordLength} characters.',
+        AuthService.passwordPolicyError(tempPwd)!,
         isError: true,
       );
       return;
@@ -2732,7 +2733,7 @@ class _PlatformCreateSchoolPageState extends State<_PlatformCreateSchoolPage> {
   final _adminName = TextEditingController();
   final _adminPhone = TextEditingController();
   final _adminEmail = TextEditingController();
-  final _password = TextEditingController(text: AuthService.tempPassword);
+  final _password = TextEditingController();
   final _notes = TextEditingController();
   final _ratePerStudent = TextEditingController(text: '8');
   final _minimumMonthly = TextEditingController(text: '500');
@@ -2861,11 +2862,9 @@ class _PlatformCreateSchoolPageState extends State<_PlatformCreateSchoolPage> {
         return;
       }
       final adminEmail = EmailUtils.userFacing(emailRaw);
-      if (_password.text.length < AuthService.minPasswordLength) {
-        setState(
-          () => _message =
-              'Password must be at least ${AuthService.minPasswordLength} characters.',
-        );
+      final policy = AuthService.passwordPolicyError(_password.text);
+      if (policy != null) {
+        setState(() => _message = policy);
         return;
       }
 

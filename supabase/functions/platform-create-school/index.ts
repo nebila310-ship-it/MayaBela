@@ -1,6 +1,6 @@
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
-  MIN_PASSWORD_LENGTH,
+  passwordPolicyError,
   accountDocId,
   adminClient,
   ensureAuthUser,
@@ -19,9 +19,9 @@ import { authorizePlatformOwner } from "../_shared/platform_pin.ts";
  * Uses the service role so create works without a school-scoped JWT
  * (owner console has none). Requires plaintext owner PIN.
  */
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const body = await req.json();
@@ -70,12 +70,12 @@ Deno.serve(async (req) => {
         "invalid_email",
       );
     }
-    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-      return errorResponse(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
-        400,
-        "password_too_short",
-      );
+    if (typeof password !== "string") {
+      return errorResponse("Password is required.", 400, "password_too_short");
+    }
+    const policy = passwordPolicyError(password, username);
+    if (policy) {
+      return errorResponse(policy, 400, "password_too_short");
     }
 
     const now = new Date().toISOString();

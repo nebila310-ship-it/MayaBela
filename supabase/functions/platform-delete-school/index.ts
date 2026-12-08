@@ -1,4 +1,4 @@
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
   PLATFORM_SCHOOL_ID,
   adminClient,
@@ -10,9 +10,9 @@ import { authorizePlatformOwner } from "../_shared/platform_pin.ts";
  * Owner console has no school JWT, so this uses the service role + owner PIN.
  * Deletes school_registry and all app_documents for that school_id.
  */
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const body = await req.json().catch(() => ({}));

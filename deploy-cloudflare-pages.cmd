@@ -47,6 +47,12 @@ if errorlevel 1 (
 REM Ensure SPA + security files are present (also copied from web/ by Flutter).
 if not exist "build\web\_redirects" copy /Y "web\_redirects" "build\web\_redirects" >nul
 if not exist "build\web\_headers" copy /Y "web\_headers" "build\web\_headers" >nul
+python tools\inject_sri.py build\web
+if errorlevel 1 (
+  echo ERROR: Could not inject SRI hashes.
+  if not defined MAYABELA_NOPAUSE pause
+  exit /b 1
+)
 
 echo.
 echo === 2/3 Cloudflare auth ===
