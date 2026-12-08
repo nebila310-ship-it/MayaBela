@@ -1412,6 +1412,8 @@ class ArabicCatalog {
     'Passenger List': 'قائمة الركاب',
     'Passport, work permit, file number…': 'جواز، تصريح عمل، رقم ملف…',
     'Password': 'كلمة المرور',
+    'Password must be at least 10 characters, with one capital letter, one number, and one special character':
+        'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل مع حرف كبير ورقم ورمز خاص',
     'Password must be at least 12 characters and include upper, lower, number, and symbol':
         'يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل وتشمل أحرفاً كبيرة وصغيرة ورقماً ورمزاً',
     'Password must be at least 4 characters':

@@ -6,11 +6,11 @@ import {
 } from "./password_policy.ts";
 
 Deno.test("password policy requires length, complexity, and denylist", () => {
-  assertEquals(MIN_PASSWORD_LENGTH, 12);
+  assertEquals(MIN_PASSWORD_LENGTH, 10);
   assertEquals(isDeniedPassword("Welcome12!"), true);
   assertEquals(isDeniedPassword("EduAba@2026"), true);
   assertEquals(isDeniedPassword("1234567890"), true);
-  assertEquals(passwordPolicyError("short"), "Password must be at least 12 characters.");
+  assertEquals(passwordPolicyError("short"), "Password must be at least 10 characters.");
   assertEquals(
     passwordPolicyError("NoSymbolHere1x"),
     "Password must include upper, lower, number, and symbol.",
