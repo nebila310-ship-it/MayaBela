@@ -12,6 +12,11 @@
 /support.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/Mayu_International_Academy_Access_Sheet.docx
+  Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+  Content-Disposition: attachment; filename="Mayu_International_Academy_Access_Sheet.docx"
+  Cache-Control: no-cache, must-revalidate
+
 /flutter_service_worker.js
   Cache-Control: no-cache, no-store, must-revalidate
 
