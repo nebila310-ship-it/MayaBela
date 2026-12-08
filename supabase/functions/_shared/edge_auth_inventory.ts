@@ -138,6 +138,11 @@ export const EDGE_AUTH_INVENTORY: EdgeAuthEntry[] = [
     notes: "Clipped stack; no student rows; rate-limited by IP.",
   },
   {
+    name: "product-support-ticket",
+    mode: "public-rate-limited",
+    notes: "Public support intake; rate-limited by IP; inbox dest stays server-side.",
+  },
+  {
     name: "send-push",
     mode: "push-secret",
     notes: "x-push-secret; re-reads the notification row (cannot forge content).",
