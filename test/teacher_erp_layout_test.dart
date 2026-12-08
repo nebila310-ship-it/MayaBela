@@ -81,6 +81,35 @@ void main() {
     expect(find.byIcon(Icons.chevron_right), findsOneWidget);
   });
 
+  testWidgets('parent calendar uses the ERP month-and-events layout', (
+    tester,
+  ) async {
+    AuthService.currentUser = RegisteredUser(
+      username: '0911400001',
+      password: 'x',
+      roleKey: AuthService.roleParent,
+      schoolId: 'TB-001',
+      linkedStudentIds: const ['STU-1001'],
+    );
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: Size(1280, 800)),
+          child: CalendarScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(CalendarScreen), findsOneWidget);
+    expect(find.textContaining('Events'), findsWidgets);
+  });
+
   testWidgets('classroom destinations keep Home first then section order', (
     tester,
   ) async {

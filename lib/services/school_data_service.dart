@@ -9033,22 +9033,66 @@ class SchoolDataService {
   }) {
     final events = getVisibleCalendarEvents(includeEthiopian: includeEthiopian);
     if (roleKey == AuthService.roleAdmin) return events;
+    final classNames = _calendarClassNamesForRole(roleKey);
     return events
-        .where((event) => calendarEventVisibleToRole(event, roleKey))
+        .where(
+          (event) => calendarEventVisibleToRole(
+            event,
+            roleKey,
+            classNames: classNames,
+          ),
+        )
         .toList(growable: false);
   }
 
-  bool calendarEventVisibleToRole(CalendarEvent event, String? roleKey) {
+  /// Class names used only to match calendar audiences. Does not walk
+  /// attendance — [getChildren] does, and that froze non-admin calendars.
+  Set<String> _calendarClassNamesForRole(String? roleKey) {
+    if (roleKey == AuthService.roleDriver) return const {};
+
+    if (roleKey == AuthService.roleStudent ||
+        roleKey == AuthService.roleParent) {
+      if (roleKey == AuthService.roleParent) {
+        EnrollmentService.instance.ensureSeeded();
+      }
+      ensureLinkedChildrenVisible();
+      final ids = roleKey == AuthService.roleStudent
+          ? {
+              AuthService.currentUser?.linkedStudentId?.trim().toUpperCase() ??
+                  '',
+            }.where((id) => id.isNotEmpty).toSet()
+          : AuthService.activeLinkedStudentIds()
+              .map((id) => id.trim().toUpperCase())
+              .where((id) => id.isNotEmpty)
+              .toSet();
+      if (ids.isEmpty) return const {};
+      return {
+        for (final child in _children)
+          if (ids.any((id) => studentIdsMatch(child.studentId, id)) &&
+              child.className.trim().isNotEmpty)
+            child.className.trim(),
+      };
+    }
+
+    return {
+      for (final name in AuthService.accessClassNamesForSync())
+        if (name.trim().isNotEmpty) name.trim(),
+      for (final child in _children)
+        if (child.className.trim().isNotEmpty) child.className.trim(),
+    };
+  }
+
+  bool calendarEventVisibleToRole(
+    CalendarEvent event,
+    String? roleKey, {
+    Set<String>? classNames,
+  }) {
     if (roleKey == AuthService.roleAdmin) return true;
     final audience = event.audience.trim().toLowerCase();
     if (audience.isEmpty || audience == 'all') return true;
 
-    final classNames = getChildren()
-        .map((child) => child.className.trim())
-        .where((name) => name.isNotEmpty)
-        .toSet();
-
-    bool matchesClass() => classNames.any(
+    final names = classNames ?? _calendarClassNamesForRole(roleKey);
+    bool matchesClass() => names.any(
       (className) =>
           _classNamesMatch(className, event.audience) ||
           audience.contains(className.toLowerCase()),
