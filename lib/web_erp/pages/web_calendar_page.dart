@@ -47,12 +47,14 @@ class _WebCalendarPageState extends State<WebCalendarPage> {
     );
   }
 
-  List<CalendarEvent> _eventsForDay(DateTime day) {
-    return _visibleEvents.where((e) {
-      return e.date.year == day.year &&
-          e.date.month == day.month &&
-          e.date.day == day.day;
-    }).toList();
+  List<CalendarEvent> _eventsForDay(
+    DateTime day, {
+    Map<int, List<CalendarEvent>>? byDay,
+  }) {
+    final indexed = byDay ?? CalendarEvent.groupByDay(_visibleEvents);
+    return List<CalendarEvent>.from(
+      indexed[CalendarEvent.dayStampFor(day)] ?? const <CalendarEvent>[],
+    );
   }
 
   void _changeMonth(int delta) {
@@ -236,7 +238,10 @@ class _WebCalendarPageState extends State<WebCalendarPage> {
       listenable: AppLocale.instance,
       builder: (context, _) {
         final s = AppLocale.instance.strings;
-        final dayEvents = _eventsForDay(_selectedDay);
+        final visible = _visibleEvents;
+        final eventsByDay = CalendarEvent.groupByDay(visible);
+        final days = _daysInMonthGrid();
+        final dayEvents = _eventsForDay(_selectedDay, byDay: eventsByDay);
         final monthName =
             '${s.monthName(_focusedMonth.month)} ${_focusedMonth.year}';
 
@@ -324,9 +329,9 @@ class _WebCalendarPageState extends State<WebCalendarPage> {
                                       crossAxisSpacing: 2,
                                       childAspectRatio: 1.65,
                                     ),
-                                itemCount: _daysInMonthGrid().length,
+                                itemCount: days.length,
                                 itemBuilder: (context, index) {
-                                  final day = _daysInMonthGrid()[index];
+                                  final day = days[index];
                                   final inMonth =
                                       day.month == _focusedMonth.month;
                                   final isSelected = _isSameDay(
@@ -337,8 +342,12 @@ class _WebCalendarPageState extends State<WebCalendarPage> {
                                     day,
                                     DateTime.now(),
                                   );
-                                  final hasEvents =
-                                      inMonth && _eventsForDay(day).isNotEmpty;
+                                  final hasEvents = inMonth &&
+                                      (eventsByDay[CalendarEvent.dayStampFor(
+                                            day,
+                                          )]
+                                              ?.isNotEmpty ??
+                                          false);
 
                                   return InkWell(
                                     onTap: inMonth

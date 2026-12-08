@@ -35,6 +35,22 @@ class CalendarEvent {
   bool announcementPublished;
   bool announcementReminderPublished;
 
+  /// Year-month-day key for grouping without DateTime identity issues.
+  int get dayStamp => dayStampFor(date);
+
+  static int dayStampFor(DateTime date) =>
+      date.year * 10000 + date.month * 100 + date.day;
+
+  static Map<int, List<CalendarEvent>> groupByDay(
+    Iterable<CalendarEvent> events,
+  ) {
+    final map = <int, List<CalendarEvent>>{};
+    for (final event in events) {
+      (map[event.dayStamp] ??= []).add(event);
+    }
+    return map;
+  }
+
   CalendarEvent copyWith({
     String? title,
     String? description,

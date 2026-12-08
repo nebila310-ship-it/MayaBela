@@ -71,16 +71,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return 'All';
   }
 
-  List<CalendarEvent> _eventsForDay(DateTime day) {
-    return _visibleEvents.where((event) {
-      return event.date.year == day.year &&
-          event.date.month == day.month &&
-          event.date.day == day.day;
-    }).toList();
+  List<CalendarEvent> _eventsForDay(
+    DateTime day, {
+    Map<int, List<CalendarEvent>>? byDay,
+  }) {
+    final indexed = byDay ?? CalendarEvent.groupByDay(_visibleEvents);
+    return List<CalendarEvent>.from(
+      indexed[CalendarEvent.dayStampFor(day)] ?? const <CalendarEvent>[],
+    );
   }
 
-  List<CalendarEvent> _eventsForMonth(DateTime month) {
-    return _visibleEvents.where((event) {
+  List<CalendarEvent> _eventsForMonth(
+    DateTime month, {
+    List<CalendarEvent>? source,
+  }) {
+    final events = source ?? _visibleEvents;
+    return events.where((event) {
       return event.date.year == month.year && event.date.month == month.month;
     }).toList();
   }
@@ -277,11 +283,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final monthEvents = _eventsForMonth(_focusedMonth);
-    final dayEvents = _eventsForDay(_selectedDay);
-    final upcoming = _data.getUpcomingEvents(days: 45);
-    final ethiopianUpcoming =
-        upcoming.where((e) => e.isEthiopianHoliday).toList();
+    final visible = _visibleEvents;
+    final eventsByDay = CalendarEvent.groupByDay(visible);
+    final days = _daysInMonthGrid();
+    final monthEvents = _eventsForMonth(_focusedMonth, source: visible);
+    final dayEvents = _eventsForDay(_selectedDay, byDay: eventsByDay);
+    final ethiopianUpcoming = visible
+        .where((e) => e.isEthiopianHoliday)
+        .where((e) {
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          final eventDay = DateTime(e.date.year, e.date.month, e.date.day);
+          final end = today.add(const Duration(days: 45));
+          return !eventDay.isBefore(today) && !eventDay.isAfter(end);
+        })
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
 
     return ListenableBuilder(
       listenable: AppLocale.instance,
@@ -382,6 +399,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         monthName: monthName,
                         monthEvents: monthEvents,
                         chrome: chrome,
+                        days: days,
+                        eventsByDay: eventsByDay,
                       );
                       final eventsCard = _eventsCard(
                         context,
@@ -423,6 +442,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     required String monthName,
     required List<CalendarEvent> monthEvents,
     required Color chrome,
+    required List<DateTime> days,
+    required Map<int, List<CalendarEvent>> eventsByDay,
   }) {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -480,14 +501,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
               crossAxisSpacing: 2,
               childAspectRatio: 1.55,
             ),
-            itemCount: _daysInMonthGrid().length,
+            itemCount: days.length,
             itemBuilder: (context, index) {
-              final day = _daysInMonthGrid()[index];
+              final day = days[index];
               final inMonth = day.month == _focusedMonth.month;
               final isSelected = _isSameDay(day, _selectedDay);
               final isToday = _isSameDay(day, DateTime.now());
-              final dayEvents =
-                  inMonth ? _eventsForDay(day) : const <CalendarEvent>[];
+              final dayEvents = inMonth
+                  ? (eventsByDay[CalendarEvent.dayStampFor(day)] ??
+                      const <CalendarEvent>[])
+                  : const <CalendarEvent>[];
               final hasEvents = dayEvents.isNotEmpty;
               final isHoliday = dayEvents.any((e) => e.isEthiopianHoliday);
 
