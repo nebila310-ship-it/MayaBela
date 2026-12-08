@@ -207,6 +207,12 @@ class AppStrings implements AppStringsLike {
     'Deeggarsa, rakkoo fi yaada',
     'الدعم والصعوبات والتعليقات',
   );
+  String get productSupportLoginHelpTooltip => t(
+    'Help',
+    'እርዳታ',
+    'Gargaarsa',
+    'مساعدة',
+  );
   String get productSupportLoginLink => t(
     'Having trouble? Send a support ticket',
     'ችግር አጋጥሞዎታል? የድጋፍ ትኬት ይላኩ',
