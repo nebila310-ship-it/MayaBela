@@ -2054,6 +2054,7 @@ class ArabicCatalog {
     'Supplier Name': 'اسم المورّد',
     'Supplier payables': 'مستحقات المورّدين',
     'Suppliers Management': 'إدارة المورّدين',
+    'Support & comments': 'الدعم والتعليقات',
     'Support email': 'بريد الدعم',
     'Support email copied': 'تم نسخ بريد الدعم',
     'Support for learners who need it': 'دعم للمتعلمين الذين يحتاجونه',

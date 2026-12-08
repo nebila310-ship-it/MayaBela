@@ -289,6 +289,7 @@ void main() {
         'hr',
         'announcements',
         'support',
+        'product_support',
         'maya_assistant',
         'settings',
         'profile',

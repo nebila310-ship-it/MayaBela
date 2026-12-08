@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MajoBridge Smart OS · Support & comments</title>
+  <meta name="description" content="Send a difficulty or comment about MajoBridge Smart OS to Majo Bridge Technologies. Tickets go to majobridgetech@gmail.com and WhatsApp +251 911 646 444." />
+  <link rel="icon" type="image/png" href="support-assets/logo.png" />
+  <style>
+    :root {
+      --navy: #0b3d4a;
+      --teal: #0f766e;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #d7e3e1;
+      --paper: #ffffff;
+      --page: #eef4f3;
+      --gold: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "Segoe UI", Calibri, system-ui, sans-serif;
+    }
+    .banner {
+      background: linear-gradient(135deg, #0b3d4a 0%, #115e59 100%);
+      color: #fff;
+      padding: 22px 16px 28px;
+      border-bottom: 6px solid var(--teal);
+    }
+    .banner-inner, .wrap {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .brand img {
+      width: 86px;
+      height: 86px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 16px;
+      padding: 6px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: .01em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      opacity: .9;
+      font-weight: 600;
+    }
+    .wrap { padding: 22px 16px 48px; }
+    .card {
+      background: var(--paper);
+      border-radius: 16px;
+      padding: 22px 20px;
+      margin-bottom: 16px;
+      border-top: 8px solid var(--teal);
+      box-shadow: 0 10px 28px rgba(11, 61, 74, .08);
+    }
+    h2 { margin: 0 0 8px; font-size: 1.45rem; color: var(--navy); }
+    h3 { margin: 0 0 14px; font-size: 1.05rem; color: var(--navy); }
+    .lede { color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: #ecfdf5;
+      color: var(--navy);
+      border: 1px solid #99f6e4;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+    label { display: block; font-weight: 700; font-size: .92rem; margin: 0 0 6px; }
+    .req { color: var(--danger); }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 12px;
+      font: inherit;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--teal);
+      border-color: var(--teal);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font: inherit;
+      font-weight: 800;
+      color: #fff;
+      background: var(--teal);
+      cursor: pointer;
+    }
+    button:disabled { opacity: .65; cursor: wait; }
+    .note { text-align: center; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+    .ok {
+      display: none;
+      background: #ecfdf5;
+      border: 1px solid #99f6e4;
+      color: #115e59;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .82rem;
+      padding: 8px 16px 28px;
+    }
+    @media (max-width: 640px) {
+      .row { grid-template-columns: 1fr; }
+      .brand img { width: 72px; height: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <div class="banner-inner brand">
+      <img src="support-assets/logo.png" alt="Majo Bridge Technologies logo" />
+      <div>
+        <h1>Majo Bridge Technologies</h1>
+        <p>MajoBridge Smart OS</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="ok" id="thanks">Your ticket was sent to WhatsApp +251 911 646 444 and majobridgetech@gmail.com.</div>
+    <form id="support-form" class="stack" novalidate>
+      <section class="card">
+        <h2>Support, difficulties & comments</h2>
+        <p class="lede">
+          Use this form if you cannot log in, a school desk is not saving, or you have a comment
+          for Majo Bridge Technologies. Submit sends the ticket directly to
+          <b>majobridgetech@gmail.com</b> and WhatsApp <b>+251 911 646 444</b>.
+        </p>
+        <div class="chips">
+          <span class="chip">majobridgetech@gmail.com</span>
+          <span class="chip">WhatsApp +251 911 646 444</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>1. Who is filling this form</h3>
+        <div class="row">
+          <p>
+            <label for="full_name">Full name <span class="req">*</span></label>
+            <input id="full_name" name="full_name" required autocomplete="name" placeholder="Your full name" />
+          </p>
+          <p>
+            <label for="role">Your role <span class="req">*</span></label>
+            <select id="role" name="role" required>
+              <option value="">Select…</option>
+              <option>School owner / proprietor</option>
+              <option>Director / principal</option>
+              <option>School admin</option>
+              <option>Teacher</option>
+              <option>Administration staff</option>
+              <option>Parent</option>
+              <option>Student</option>
+              <option>Driver</option>
+              <option>Other</option>
+            </select>
+          </p>
+        </div>
+        <div class="row">
+          <p>
+            <label for="phone">Phone / WhatsApp <span class="req">*</span></label>
+            <input id="phone" name="phone" required inputmode="tel" placeholder="09…" />
+          </p>
+          <p>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@school.et" />
+          </p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>2. School</h3>
+        <div class="row">
+          <p>
+            <label for="school_name">School name <span class="req">*</span></label>
+            <input id="school_name" name="school_name" required placeholder="Official school name" />
+          </p>
+          <p>
+            <label for="school_id">School ID</label>
+            <input id="school_id" name="school_id" placeholder="e.g. TB-001" />
+          </p>
+        </div>
+        <div class="row">
+          <p>
+            <label for="city">City / region <span class="req">*</span></label>
+            <input id="city" name="city" required placeholder="Addis Ababa, Hawassa, …" />
+          </p>
+          <p>
+            <label for="campus">Campus</label>
+            <input id="campus" name="campus" placeholder="Main campus, KG, …" />
+          </p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>3. What do you need</h3>
+        <div class="row">
+          <p>
+            <label for="request_type">Request type <span class="req">*</span></label>
+            <select id="request_type" name="request_type" required>
+              <option value="">Select…</option>
+              <option>Difficulty using the system</option>
+              <option>Comment / suggestion</option>
+              <option>Login / access problem</option>
+              <option>Billing / licence</option>
+              <option>Feature request</option>
+              <option>Other</option>
+            </select>
+          </p>
+          <p>
+            <label for="module">Module / area</label>
+            <select id="module" name="module">
+              <option>Login / password</option>
+              <option>Academics / classes</option>
+              <option>Grades / exams</option>
+              <option>Fees / finance</option>
+              <option>Transport / bus</option>
+              <option>Parent portal</option>
+              <option>Teacher portal</option>
+              <option>Payroll / HR</option>
+              <option>Messages</option>
+              <option>Other</option>
+            </select>
+          </p>
+        </div>
+        <p>
+          <label for="urgency">Urgency <span class="req">*</span></label>
+          <select id="urgency" name="urgency" required>
+            <option>Normal</option>
+            <option>Urgent</option>
+            <option>Blocking my work</option>
+          </select>
+        </p>
+        <p>
+          <label for="summary">Short title <span class="req">*</span></label>
+          <input id="summary" name="summary" required maxlength="160" placeholder="One line: what happened" />
+        </p>
+        <p>
+          <label for="details">Details <span class="req">*</span></label>
+          <textarea id="details" name="details" required placeholder="What you tried, which screen, and what you expected."></textarea>
+        </p>
+        <button type="submit" id="submit-btn">Submit to Majo Bridge Technologies</button>
+        <p class="note">On submit, WhatsApp and email open with this ticket already written. Nothing else is stored on this page.</p>
+      </section>
+    </form>
+  </main>
+  <footer>
+    © Majo Bridge Technologies and Events PLC · MajoBridge Smart OS<br />
+    Support inbox CSV template:
+    <a href="support-assets/MajoBridge-Smart-OS-Support-Inbox.csv">download for Google Sheets</a>
+  </footer>
+  <script>
+    const EMAIL = "majobridgetech@gmail.com";
+    const WA = "251911646444";
+    const form = document.getElementById("support-form");
+    const thanks = document.getElementById("thanks");
+    const btn = document.getElementById("submit-btn");
+
+    function val(id) { return (document.getElementById(id).value || "").trim(); }
+
+    function ticketId() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, "0");
+      return "MBOS-" + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) +
+        "-" + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds());
+    }
+
+    function message(id) {
+      return [
+        "MajoBridge Smart OS support ticket",
+        "Majo Bridge Technologies",
+        "",
+        "Ticket: " + id,
+        "",
+        "WHO FILLED THIS FORM",
+        "Name: " + val("full_name"),
+        "Role: " + val("role"),
+        "Phone: " + val("phone"),
+        "Email: " + (val("email") || "—"),
+        "",
+        "SCHOOL",
+        "School name: " + val("school_name"),
+        "School ID: " + (val("school_id") || "—"),
+        "City / region: " + val("city"),
+        "Campus: " + (val("campus") || "—"),
+        "",
+        "REQUEST",
+        "Type: " + val("request_type"),
+        "Module: " + val("module"),
+        "Urgency: " + val("urgency"),
+        "Title: " + val("summary"),
+        "",
+        "Details:",
+        val("details"),
+        "",
+        "Please reply on WhatsApp +251 911 646 444 or " + EMAIL + "."
+      ].join("\n");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const id = ticketId();
+      const body = message(id);
+      const subject = "[MajoBridge Smart OS] " + val("request_type") + " — " + val("school_name") + " — " + val("full_name");
+      btn.disabled = true;
+      window.open("https://wa.me/" + WA + "?text=" + encodeURIComponent(body), "_blank");
+      window.open("mailto:" + EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body), "_blank");
+      try {
+        await fetch("https://formsubmit.co/ajax/" + EMAIL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            _subject: subject,
+            ticket_id: id,
+            full_name: val("full_name"),
+            role: val("role"),
+            phone: val("phone"),
+            email: val("email"),
+            school_name: val("school_name"),
+            school_id: val("school_id"),
+            city: val("city"),
+            campus: val("campus"),
+            request_type: val("request_type"),
+            module: val("module"),
+            urgency: val("urgency"),
+            summary: val("summary"),
+            details: val("details"),
+            product: "MajoBridge Smart OS",
+            company: "Majo Bridge Technologies"
+          })
+        });
+      } catch (_) {}
+      thanks.style.display = "block";
+      thanks.textContent = "Ticket " + id + " was sent to WhatsApp +251 911 646 444 and " + EMAIL + ".";
+      form.reset();
+      btn.disabled = false;
+      thanks.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  </script>
+</body>
+</html>

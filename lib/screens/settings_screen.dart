@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:mayabela/constants/app_info.dart';
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/screens/change_password_screen.dart';
+import 'package:mayabela/screens/product_support_form_screen.dart';
 import 'package:mayabela/widgets/app_security_settings.dart';
 import 'package:mayabela/widgets/mfa_settings_card.dart';
 import 'package:mayabela/screens/golive_self_service_screen.dart';
@@ -564,6 +565,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: Icons.help_outline_rounded,
                     child: Column(
                       children: [
+                        SettingsActionTile(
+                          icon: Icons.support_agent_outlined,
+                          title: s.productSupportSettingsTile,
+                          subtitle: s.productSupportSettingsHint,
+                          onTap: () => ProductSupportFormScreen.open(context),
+                        ),
+                        const SizedBox(height: 8),
                         SettingsFaqList(items: _faqItems),
                         const SizedBox(height: 8),
                         ..._buildSupportTiles(),

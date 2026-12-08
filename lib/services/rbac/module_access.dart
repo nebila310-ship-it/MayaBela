@@ -64,6 +64,7 @@ abstract final class ModuleAccess {
     'logout': ModuleRule(open: true),
     'maya_assistant': ModuleRule(open: true),
     'messages': ModuleRule(open: true),
+    'product_support': ModuleRule(open: true),
 
     // Organization — school owner, Full Access, or an owner grant.
     'institution': ModuleRule(adminOnly: true, departmental: false),
@@ -314,6 +315,7 @@ abstract final class ModuleAccess {
     'logout',
     'support',
     'messages',
+    'product_support',
   };
 
   /// Default staff chrome when the school has not saved a per-role module map.

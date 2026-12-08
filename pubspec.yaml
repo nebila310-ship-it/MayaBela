@@ -98,6 +98,7 @@ flutter:
     - assets/branding/maya_brand.png
     - assets/branding/majo_login_watermark.png
     - assets/branding/app_icon.png
+    - assets/branding/majo_bridge_logo.png
     - assets/sounds/scan_success.wav
 
   # Noto Naskh Arabic — connected naskh joining forms (CanvasKit cannot

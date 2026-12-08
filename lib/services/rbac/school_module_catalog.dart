@@ -17,6 +17,7 @@ abstract final class SchoolModuleCatalog {
     'logout',
     'support',
     'messages',
+    'product_support',
   };
 
   /// Mobile dashboard tiles whose ids are not ERP nav ids.

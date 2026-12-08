@@ -44,6 +44,7 @@ import 'package:mayabela/services/transport_service.dart';
 import 'package:mayabela/widgets/parent_bus_link_card.dart';
 import 'package:mayabela/services/lms_classroom_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
+import 'package:mayabela/screens/product_support_form_screen.dart';
 import 'package:mayabela/widgets/report_issue_dialog.dart';
 import 'package:mayabela/widgets/dashboard_card.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
@@ -72,10 +73,7 @@ void _ensureClassDiscussionsForViewer() {
   }
 }
 
-DashboardEntry _mayaAssistantEntry(
-  String role, {
-  bool Function()? isVisible,
-}) {
+DashboardEntry _mayaAssistantEntry(String role, {bool Function()? isVisible}) {
   const color = Color(0xFF0F766E);
   return DashboardEntry(
     id: 'maya_assistant',
@@ -89,9 +87,27 @@ DashboardEntry _mayaAssistantEntry(
       onTap: () => _openTile('maya_assistant', () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => MayaAssistantScreen(roleKey: role),
-          ),
+          MaterialPageRoute(builder: (_) => MayaAssistantScreen(roleKey: role)),
+        );
+      }),
+    ),
+  );
+}
+
+DashboardEntry _productSupportEntry(String role) {
+  const color = Color(0xFF0B3D4A);
+  return DashboardEntry(
+    id: 'product_support',
+    icon: Icons.support_agent_outlined,
+    color: color,
+    builder: (context) => DashboardCard(
+      icon: Icons.support_agent_outlined,
+      title: _t('product_support', role),
+      color: color,
+      onTap: () => _openTile('product_support', () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ProductSupportFormScreen()),
         );
       }),
     ),
@@ -313,9 +329,7 @@ List<DashboardEntry> _teacherEntries() {
         onTap: () => _openTile('learning_materials', () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const LearningMaterialsScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const LearningMaterialsScreen()),
           );
         }),
       ),
@@ -333,9 +347,7 @@ List<DashboardEntry> _teacherEntries() {
         onTap: () => _openTile('lesson_plans', () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const TeacherLessonPlansScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const TeacherLessonPlansScreen()),
           );
         }),
       ),
@@ -353,9 +365,7 @@ List<DashboardEntry> _teacherEntries() {
         onTap: () => _openTile('exams', () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const TeacherExamsScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const TeacherExamsScreen()),
           );
         }),
       ),
@@ -392,9 +402,8 @@ List<DashboardEntry> _teacherEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const GradeReportsScreen(
-                view: GradeReportView.teacher,
-              ),
+              builder: (_) =>
+                  const GradeReportsScreen(view: GradeReportView.teacher),
             ),
           );
         }),
@@ -414,7 +423,8 @@ List<DashboardEntry> _teacherEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const QrEntryExitScreen(role: QrScreenRole.teacher),
+              builder: (_) =>
+                  const QrEntryExitScreen(role: QrScreenRole.teacher),
             ),
           );
         }),
@@ -452,9 +462,8 @@ List<DashboardEntry> _teacherEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ClassTimetableScreen(
-                mode: TimetableViewMode.teacher,
-              ),
+              builder: (_) =>
+                  const ClassTimetableScreen(mode: TimetableViewMode.teacher),
             ),
           );
         }),
@@ -465,8 +474,7 @@ List<DashboardEntry> _teacherEntries() {
       icon: Icons.how_to_reg,
       color: Colors.orange,
       isVisible: () =>
-          access.hasAnyHomeroomClass ||
-          ModuleAccess.canManage('parents'),
+          access.hasAnyHomeroomClass || ModuleAccess.canManage('parents'),
       builder: (context) => DashboardCard(
         icon: Icons.how_to_reg,
         title: _t('parent_approvals', role),
@@ -523,6 +531,7 @@ List<DashboardEntry> _teacherEntries() {
       role,
       isVisible: () => access.canAccessTeacherDashboardTile('maya_assistant'),
     ),
+    _productSupportEntry(role),
     DashboardEntry(
       id: 'settings',
       icon: Icons.settings,
@@ -574,7 +583,8 @@ List<DashboardEntry> _parentEntries() {
         title: _t('attendance', role),
         color: Colors.green,
         badgeCount: _badge('attendance'),
-        onTap: () => _openTile('attendance', () => openParentAttendance(context)),
+        onTap: () =>
+            _openTile('attendance', () => openParentAttendance(context)),
       ),
     ),
     DashboardEntry(
@@ -590,7 +600,8 @@ List<DashboardEntry> _parentEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const HomeworkScreen(mode: HomeworkViewMode.parent),
+              builder: (_) =>
+                  const HomeworkScreen(mode: HomeworkViewMode.parent),
             ),
           );
         }),
@@ -747,8 +758,7 @@ List<DashboardEntry> _parentEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) =>
-                  const FeesPaymentsScreen(view: FeesView.parent),
+              builder: (_) => const FeesPaymentsScreen(view: FeesView.parent),
             ),
           );
         }),
@@ -774,7 +784,8 @@ List<DashboardEntry> _parentEntries() {
               ? TransportService.instance.driverIdForStudent(child.studentId!)
               : TransportService.instance.driverIdForChildName(child.name);
           if (driverId == null) {
-            final resolvedStudentId = child.studentId ??
+            final resolvedStudentId =
+                child.studentId ??
                 StudentRegistryService.instance
                     .lookupByName(child.name)
                     ?.studentId;
@@ -791,7 +802,9 @@ List<DashboardEntry> _parentEntries() {
             } else if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(AppLocale.instance.strings.inviteParentNoRecord),
+                  content: Text(
+                    AppLocale.instance.strings.inviteParentNoRecord,
+                  ),
                 ),
               );
             }
@@ -822,7 +835,8 @@ List<DashboardEntry> _parentEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const GradeReportsScreen(view: GradeReportView.parent),
+              builder: (_) =>
+                  const GradeReportsScreen(view: GradeReportView.parent),
             ),
           );
         }),
@@ -858,15 +872,15 @@ List<DashboardEntry> _parentEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ClassTimetableScreen(
-                mode: TimetableViewMode.parent,
-              ),
+              builder: (_) =>
+                  const ClassTimetableScreen(mode: TimetableViewMode.parent),
             ),
           );
         }),
       ),
     ),
     _mayaAssistantEntry(role),
+    _productSupportEntry(role),
     DashboardEntry(
       id: 'settings',
       icon: Icons.settings,
@@ -917,7 +931,8 @@ List<DashboardEntry> _studentEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const GradeReportsScreen(view: GradeReportView.student),
+              builder: (_) =>
+                  const GradeReportsScreen(view: GradeReportView.student),
             ),
           );
         }),
@@ -936,7 +951,8 @@ List<DashboardEntry> _studentEntries() {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const HomeworkScreen(mode: HomeworkViewMode.student),
+              builder: (_) =>
+                  const HomeworkScreen(mode: HomeworkViewMode.student),
             ),
           );
         }),
@@ -954,9 +970,7 @@ List<DashboardEntry> _studentEntries() {
         onTap: () => _openTile('lesson_plans', () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const StudentLessonPlansScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const StudentLessonPlansScreen()),
           );
         }),
       ),
@@ -1009,7 +1023,8 @@ List<DashboardEntry> _studentEntries() {
         title: _t('attendance', role),
         color: Colors.green,
         badgeCount: _badge('attendance'),
-        onTap: () => _openTile('attendance', () => openStudentAttendance(context)),
+        onTap: () =>
+            _openTile('attendance', () => openStudentAttendance(context)),
       ),
     ),
     DashboardEntry(
@@ -1068,6 +1083,7 @@ List<DashboardEntry> _studentEntries() {
       ),
     ),
     _mayaAssistantEntry(role),
+    _productSupportEntry(role),
     DashboardEntry(
       id: 'settings',
       icon: Icons.settings,
@@ -1281,7 +1297,8 @@ List<DashboardEntry> _driverEntries() {
         title: _t('issue', role),
         color: Colors.red,
         badgeCount: _badge('issue'),
-        onTap: () => _openTile('issue', () => ReportIssueDialog.showTransport(context)),
+        onTap: () =>
+            _openTile('issue', () => ReportIssueDialog.showTransport(context)),
       ),
     ),
     DashboardEntry(
@@ -1314,6 +1331,7 @@ List<DashboardEntry> _driverEntries() {
       ),
     ),
     _mayaAssistantEntry(role),
+    _productSupportEntry(role),
     DashboardEntry(
       id: 'settings',
       icon: Icons.settings,
@@ -1353,115 +1371,147 @@ List<DashboardSectionDefinition> sectionDefinitionsFor(String roleKey) {
   return switch (roleKey) {
     AuthService.roleAdmin || AuthService.roleStaff => _erpSectionDefinitions(),
     AuthService.roleTeacher => [
-        const DashboardSectionDefinition(
-          title: 'My classroom',
-          icon: Icons.class_,
-          entryIds: [
-            'classes',
-            'attendance',
-            'at_risk',
-            'parent_approvals',
-            'student_affairs',
-            'clinic_reports',
-          ],
-        ),
-        const DashboardSectionDefinition(
-          title: 'Teaching tools',
-          icon: Icons.menu_book,
-          entryIds: ['homework', 'grades', 'timetable', 'learning_materials', 'lesson_plans', 'exams', 'gallery', 'qr'],
-        ),
-        const DashboardSectionDefinition(
-          title: 'Communication',
-          icon: Icons.forum,
-          entryIds: ['messages', 'announcements', 'calendar'],
-        ),
-        const DashboardSectionDefinition(
-          title: 'Assistant',
-          icon: Icons.auto_awesome,
-          entryIds: ['maya_assistant'],
-        ),
-        const DashboardSectionDefinition(
-          title: 'Account',
-          icon: Icons.tune,
-          entryIds: ['settings'],
-        ),
-      ],
+      const DashboardSectionDefinition(
+        title: 'My classroom',
+        icon: Icons.class_,
+        entryIds: [
+          'classes',
+          'attendance',
+          'at_risk',
+          'parent_approvals',
+          'student_affairs',
+          'clinic_reports',
+        ],
+      ),
+      const DashboardSectionDefinition(
+        title: 'Teaching tools',
+        icon: Icons.menu_book,
+        entryIds: [
+          'homework',
+          'grades',
+          'timetable',
+          'learning_materials',
+          'lesson_plans',
+          'exams',
+          'gallery',
+          'qr',
+        ],
+      ),
+      const DashboardSectionDefinition(
+        title: 'Communication',
+        icon: Icons.forum,
+        entryIds: ['messages', 'announcements', 'calendar'],
+      ),
+      const DashboardSectionDefinition(
+        title: 'Assistant',
+        icon: Icons.auto_awesome,
+        entryIds: ['maya_assistant'],
+      ),
+      const DashboardSectionDefinition(
+        title: 'Account',
+        icon: Icons.tune,
+        entryIds: ['settings'],
+      ),
+    ],
     AuthService.roleParent => const [
-        DashboardSectionDefinition(
-          title: 'My children',
-          icon: Icons.child_care,
-          entryIds: ['children', 'attendance', 'homework', 'daily_activities', 'lesson_plans', 'learning_materials', 'grades', 'timetable'],
-        ),
-        DashboardSectionDefinition(
-          title: 'School updates',
-          icon: Icons.campaign,
-          entryIds: ['messages', 'class_discussion', 'announcements', 'calendar', 'gallery'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Services',
-          icon: Icons.miscellaneous_services,
-          entryIds: ['student_affairs', 'fees', 'bus'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Assistant',
-          icon: Icons.auto_awesome,
-          entryIds: ['maya_assistant'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Account',
-          icon: Icons.tune,
-          entryIds: ['settings'],
-        ),
-      ],
+      DashboardSectionDefinition(
+        title: 'My children',
+        icon: Icons.child_care,
+        entryIds: [
+          'children',
+          'attendance',
+          'homework',
+          'daily_activities',
+          'lesson_plans',
+          'learning_materials',
+          'grades',
+          'timetable',
+        ],
+      ),
+      DashboardSectionDefinition(
+        title: 'School updates',
+        icon: Icons.campaign,
+        entryIds: [
+          'messages',
+          'class_discussion',
+          'announcements',
+          'calendar',
+          'gallery',
+        ],
+      ),
+      DashboardSectionDefinition(
+        title: 'Services',
+        icon: Icons.miscellaneous_services,
+        entryIds: ['student_affairs', 'fees', 'bus'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Assistant',
+        icon: Icons.auto_awesome,
+        entryIds: ['maya_assistant'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Account',
+        icon: Icons.tune,
+        entryIds: ['settings'],
+      ),
+    ],
     AuthService.roleDriver => const [
-        DashboardSectionDefinition(
-          title: 'On the road',
-          icon: Icons.route,
-          entryIds: ['route', 'map', 'passengers'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Student check-in',
-          icon: Icons.qr_code_scanner,
-          entryIds: ['scan', 'pickup', 'qr'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Communication',
-          icon: Icons.forum,
-          entryIds: ['messages', 'announcements', 'issue', 'calendar'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Assistant',
-          icon: Icons.auto_awesome,
-          entryIds: ['maya_assistant'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Account',
-          icon: Icons.tune,
-          entryIds: ['settings'],
-        ),
-      ],
+      DashboardSectionDefinition(
+        title: 'On the road',
+        icon: Icons.route,
+        entryIds: ['route', 'map', 'passengers'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Student check-in',
+        icon: Icons.qr_code_scanner,
+        entryIds: ['scan', 'pickup', 'qr'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Communication',
+        icon: Icons.forum,
+        entryIds: ['messages', 'announcements', 'issue', 'calendar'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Assistant',
+        icon: Icons.auto_awesome,
+        entryIds: ['maya_assistant'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Account',
+        icon: Icons.tune,
+        entryIds: ['settings'],
+      ),
+    ],
     AuthService.roleStudent => const [
-        DashboardSectionDefinition(
-          title: 'My school',
-          icon: Icons.school_outlined,
-          entryIds: ['profile', 'grades', 'homework', 'lesson_plans', 'learning_materials', 'attendance', 'timetable'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Updates',
-          icon: Icons.campaign,
-          entryIds: ['announcements', 'calendar', 'gallery'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Assistant',
-          icon: Icons.auto_awesome,
-          entryIds: ['maya_assistant'],
-        ),
-        DashboardSectionDefinition(
-          title: 'Account',
-          icon: Icons.tune,
-          entryIds: ['settings'],
-        ),
-      ],
+      DashboardSectionDefinition(
+        title: 'My school',
+        icon: Icons.school_outlined,
+        entryIds: [
+          'profile',
+          'grades',
+          'homework',
+          'lesson_plans',
+          'learning_materials',
+          'attendance',
+          'timetable',
+        ],
+      ),
+      DashboardSectionDefinition(
+        title: 'Updates',
+        icon: Icons.campaign,
+        entryIds: ['announcements', 'calendar', 'gallery'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Assistant',
+        icon: Icons.auto_awesome,
+        entryIds: ['maya_assistant'],
+      ),
+      DashboardSectionDefinition(
+        title: 'Account',
+        icon: Icons.tune,
+        entryIds: ['settings'],
+      ),
+    ],
     _ => const [],
   };
 }
@@ -1506,9 +1556,9 @@ List<BuiltDashboardSection> buildGroupedDashboardSections(
 Future<void> openParentAttendance(BuildContext context) async {
   final children = SchoolDataService.instance.getChildren();
   if (children.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No linked children found')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('No linked children found')));
     return;
   }
 
@@ -1540,8 +1590,14 @@ Future<void> openParentAttendance(BuildContext context) async {
               ),
               const SizedBox(height: 16),
               Text(
-                AppLocale.instance.strings.dashboardTitle('attendance', roleKey: 'parent'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                AppLocale.instance.strings.dashboardTitle(
+                  'attendance',
+                  roleKey: 'parent',
+                ),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               const Text(
@@ -1586,9 +1642,9 @@ Future<void> openParentAttendance(BuildContext context) async {
 Future<void> openParentDailyActivity(BuildContext context) async {
   final children = SchoolDataService.instance.getChildren();
   if (children.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No linked children found')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('No linked children found')));
     return;
   }
 
