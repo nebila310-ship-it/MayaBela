@@ -591,19 +591,72 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildTopBar(LoginRoleTheme theme) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowTint.withValues(alpha: 0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: theme.shadowTint.withValues(alpha: 0.35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: _buildAnimatedLanguageSelector(theme),
+          ),
+          const SizedBox(width: 8),
+          _buildHelpIcon(theme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHelpIcon(LoginRoleTheme theme) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.94),
+      shape: const CircleBorder(),
+      elevation: 3,
+      shadowColor: theme.shadowTint.withValues(alpha: 0.35),
+      child: MenuAnchor(
+        alignmentOffset: const Offset(-220, 8),
+        builder: (context, controller, child) {
+          return IconButton(
+            key: const Key('login-help-icon'),
+            tooltip: s.productSupportLoginHelpTooltip,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            padding: EdgeInsets.zero,
+            icon: Icon(
+              Icons.help_outline_rounded,
+              color: Colors.grey.shade800,
+              size: 22,
+            ),
+            onPressed: () {
+              if (controller.isOpen) {
+                controller.close();
+              } else {
+                controller.open();
+              }
+            },
+          );
+        },
+        menuChildren: [
+          MenuItemButton(
+            key: const Key('login-help-label'),
+            onPressed: _openSupportForm,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(s.productSupportLoginLink),
+            ),
           ),
         ],
       ),
-      child: _buildAnimatedLanguageSelector(theme),
     );
   }
 
@@ -1436,13 +1489,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: const TextStyle(color: Colors.white70),
                           ),
                         ),
-                        TextButton(
-                          onPressed: _openSupportForm,
-                          child: Text(
-                            s.productSupportLoginLink,
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -1738,16 +1784,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         s.forgotPassword,
                         style: TextStyle(
                           color: theme.onPrimary.withValues(alpha: 0.88),
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _openSupportForm,
-                      child: Text(
-                        s.productSupportLoginLink,
-                        style: TextStyle(
-                          color: theme.onPrimary.withValues(alpha: 0.88),
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
