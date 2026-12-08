@@ -16,7 +16,6 @@ import {
   profileFromAccount,
   upsertSecret,
   verifySecret,
-  isDeniedPassword,
   passwordPolicyError,
   normalizeStaffRoles,
   acceptedStudentFirstLoginPasswords,
@@ -131,7 +130,7 @@ serve(async (req) => {
       const allowTemplate = roster
         ? roster.data.firstLoginCompleted !== true
         : studentMayUsePortalTempPassword(found.data, hasStoredSecret);
-      if (allowTemplate && !isDeniedPassword(String(password))) {
+      if (allowTemplate) {
         ok = true;
         if (!passwordPolicyError(String(password), username)) {
           await upsertSecret(sb, username, password, profileSchoolId);
