@@ -1,33 +1,38 @@
-import 'package:url_launcher/url_launcher.dart';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:mayabela/database/supabase/supabase_bootstrap.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/product_support_ticket.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 
-typedef ProductSupportUriLauncher = Future<bool> Function(Uri uri);
+typedef ProductSupportSubmitHook =
+    Future<ProductSupportSubmitResult> Function(ProductSupportTicket ticket);
 
 class ProductSupportSubmitResult {
   const ProductSupportSubmitResult({
     required this.ticket,
-    required this.whatsAppOpened,
-    required this.emailOpened,
+    required this.emailDelivered,
+    required this.whatsAppDelivered,
   });
 
   final ProductSupportTicket ticket;
-  final bool whatsAppOpened;
-  final bool emailOpened;
+  final bool emailDelivered;
+  final bool whatsAppDelivered;
 
-  bool get delivered => whatsAppOpened || emailOpened;
+  bool get delivered => emailDelivered && whatsAppDelivered;
 }
 
-/// Builds a ticket from the signed-in session and opens WhatsApp + email.
+/// Builds a ticket from the signed-in session and submits it silently.
 class ProductSupportService {
   ProductSupportService._();
 
   static final instance = ProductSupportService._();
 
-  /// Tests replace this to avoid launching WhatsApp / mail.
-  static ProductSupportUriLauncher? debugLauncher;
+  /// Tests replace this to avoid calling the live support inbox.
+  static ProductSupportSubmitHook? debugSubmit;
 
   ProductSupportPrefill prefill({String? schoolIdHint}) {
     final user = AuthService.currentUser;
@@ -94,22 +99,64 @@ class ProductSupportService {
   }
 
   Future<ProductSupportSubmitResult> submit(ProductSupportTicket ticket) async {
-    final launcher = debugLauncher ?? _launch;
-    final whatsAppOpened = await launcher(ticket.whatsAppUri);
-    final emailOpened = await launcher(ticket.mailtoUri);
+    final hook = debugSubmit;
+    if (hook != null) return hook(ticket);
+    try {
+      if (!SupabaseBootstrap.isInitialized) {
+        await SupabaseBootstrap.tryInitialize();
+      }
+      if (!SupabaseBootstrap.isInitialized) {
+        return ProductSupportSubmitResult(
+          ticket: ticket,
+          emailDelivered: false,
+          whatsAppDelivered: false,
+        );
+      }
+      final res = await SupabaseBootstrap.client.functions.invoke(
+        'product-support-ticket',
+        body: ticket.toFormFields(),
+      );
+      return _resultFrom(ticket, res.data);
+    } on FunctionException catch (e) {
+      if (kDebugMode) {
+        debugPrint('product support submit failed: ${e.status} ${e.details}');
+      }
+      return _resultFrom(ticket, e.details);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('product support submit failed: $e');
+      }
+      return ProductSupportSubmitResult(
+        ticket: ticket,
+        emailDelivered: false,
+        whatsAppDelivered: false,
+      );
+    }
+  }
+
+  static ProductSupportSubmitResult _resultFrom(
+    ProductSupportTicket ticket,
+    Object? data,
+  ) {
+    final map = _asMap(data);
     return ProductSupportSubmitResult(
       ticket: ticket,
-      whatsAppOpened: whatsAppOpened,
-      emailOpened: emailOpened,
+      emailDelivered: map?['email'] == true,
+      whatsAppDelivered: map?['whatsapp'] == true,
     );
   }
 
-  static Future<bool> _launch(Uri uri) async {
-    try {
-      return await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      return false;
+  static Map<String, dynamic>? _asMap(Object? data) {
+    if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is String) {
+      final text = data.trim();
+      if (!text.startsWith('{')) return null;
+      try {
+        final decoded = jsonDecode(text);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {}
     }
+    return null;
   }
 }
 

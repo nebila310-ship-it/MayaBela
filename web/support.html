@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MajoBridge Smart OS · Support & comments</title>
-  <meta name="description" content="Send a difficulty or comment about MajoBridge Smart OS to Majo Bridge Technologies. Tickets go to majobridgetech@gmail.com and WhatsApp +251 911 646 444." />
+  <meta name="description" content="Send a difficulty or comment about MajoBridge Smart OS to Majo Bridge Technologies." />
   <link rel="icon" type="image/png" href="support-assets/logo.png" />
   <style>
     :root {
@@ -70,16 +70,6 @@
     h2 { margin: 0 0 8px; font-size: 1.45rem; color: var(--navy); }
     h3 { margin: 0 0 14px; font-size: 1.05rem; color: var(--navy); }
     .lede { color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      background: #ecfdf5;
-      color: var(--navy);
-      border: 1px solid #99f6e4;
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: .9rem;
-      font-weight: 700;
-    }
     label { display: block; font-weight: 700; font-size: .92rem; margin: 0 0 6px; }
     .req { color: var(--danger); }
     input, select, textarea {
@@ -120,7 +110,32 @@
       border: 1px solid #99f6e4;
       color: #115e59;
       border-radius: 14px;
-      padding: 16px;
+      padding: 22px 16px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .ok h2 { margin: 10px 0 8px; }
+    .ok p { margin: 0 0 14px; font-weight: 500; color: #0f766e; overflow-wrap: anywhere; }
+    .ok button {
+      width: auto;
+      min-width: 180px;
+      margin: 0 auto;
+      display: inline-block;
+    }
+    .ok-icon {
+      width: 64px; height: 64px; margin: 0 auto 8px;
+      border-radius: 50%; background: #fff; border: 1px solid #99f6e4;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; color: #0f766e;
+    }
+    .err {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: 14px;
+      padding: 14px 16px;
       margin-bottom: 16px;
       font-weight: 600;
     }
@@ -148,19 +163,21 @@
   </header>
 
   <main class="wrap">
-    <div class="ok" id="thanks">Your ticket was sent to WhatsApp +251 911 646 444 and majobridgetech@gmail.com.</div>
+    <div class="ok" id="thanks">
+      <div class="ok-icon">✓</div>
+      <h2>Form submitted successfully</h2>
+      <p id="thanks-detail">Majo Bridge Technologies has received your request.</p>
+      <button type="button" id="another-btn">Send another</button>
+    </div>
+    <div class="err" id="error">We could not submit your form. Please try again.</div>
     <form id="support-form" class="stack" novalidate>
       <section class="card">
         <h2>Support, difficulties & comments</h2>
         <p class="lede">
           Use this form if you cannot log in, a school desk is not saving, or you have a comment
-          for Majo Bridge Technologies. Submit sends the ticket directly to
-          <b>majobridgetech@gmail.com</b> and WhatsApp <b>+251 911 646 444</b>.
+          for Majo Bridge Technologies. Fill the form and tap Submit. You will see a confirmation
+          when it has been received.
         </p>
-        <div class="chips">
-          <span class="chip">majobridgetech@gmail.com</span>
-          <span class="chip">WhatsApp +251 911 646 444</span>
-        </div>
       </section>
 
       <section class="card">
@@ -269,80 +286,47 @@
           <label for="details">Details <span class="req">*</span></label>
           <textarea id="details" name="details" required placeholder="What you tried, which screen, and what you expected."></textarea>
         </p>
+        <p style="position:absolute;left:-9999px;height:0;overflow:hidden">
+          <label for="company_website">Company website</label>
+          <input id="company_website" name="company_website" tabindex="-1" autocomplete="off" />
+        </p>
         <button type="submit" id="submit-btn">Submit to Majo Bridge Technologies</button>
-        <p class="note">On submit, WhatsApp and email open with this ticket already written. Nothing else is stored on this page.</p>
+        <p class="note">Tap Submit. You will see a confirmation when the form has been received.</p>
       </section>
     </form>
   </main>
   <footer>
-    © Majo Bridge Technologies and Events PLC · MajoBridge Smart OS<br />
-    Support inbox CSV template:
-    <a href="support-assets/MajoBridge-Smart-OS-Support-Inbox.csv">download for Google Sheets</a>
+    © Majo Bridge Technologies and Events PLC · MajoBridge Smart OS
   </footer>
   <script>
-    const EMAIL = "majobridgetech@gmail.com";
-    const WA = "251911646444";
+    const LIVE = "https://hwkiihonthueadbhcvfi.supabase.co/functions/v1/product-support-ticket";
+    const ENDPOINT = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+      ? "/api/product-support"
+      : LIVE;
+    const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3a2lpaG9udGh1ZWFkYmhjdmZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNjI4MzcsImV4cCI6MjEwMDczODgzN30.eD6RjusSvYm-3vm4QDiiRtEAihmFvznf5ZkeumJDGdY";
     const form = document.getElementById("support-form");
     const thanks = document.getElementById("thanks");
+    const thanksDetail = document.getElementById("thanks-detail");
+    const errorBox = document.getElementById("error");
     const btn = document.getElementById("submit-btn");
 
     function val(id) { return (document.getElementById(id).value || "").trim(); }
 
-    function ticketId() {
-      const d = new Date();
-      const p = (n) => String(n).padStart(2, "0");
-      return "MBOS-" + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) +
-        "-" + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds());
-    }
-
-    function message(id) {
-      return [
-        "MajoBridge Smart OS support ticket",
-        "Majo Bridge Technologies",
-        "",
-        "Ticket: " + id,
-        "",
-        "WHO FILLED THIS FORM",
-        "Name: " + val("full_name"),
-        "Role: " + val("role"),
-        "Phone: " + val("phone"),
-        "Email: " + (val("email") || "—"),
-        "",
-        "SCHOOL",
-        "School name: " + val("school_name"),
-        "School ID: " + (val("school_id") || "—"),
-        "City / region: " + val("city"),
-        "Campus: " + (val("campus") || "—"),
-        "",
-        "REQUEST",
-        "Type: " + val("request_type"),
-        "Module: " + val("module"),
-        "Urgency: " + val("urgency"),
-        "Title: " + val("summary"),
-        "",
-        "Details:",
-        val("details"),
-        "",
-        "Please reply on WhatsApp +251 911 646 444 or " + EMAIL + "."
-      ].join("\n");
-    }
-
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
-      const id = ticketId();
-      const body = message(id);
-      const subject = "[MajoBridge Smart OS] " + val("request_type") + " — " + val("school_name") + " — " + val("full_name");
+      errorBox.style.display = "none";
+      thanks.style.display = "none";
       btn.disabled = true;
-      window.open("https://wa.me/" + WA + "?text=" + encodeURIComponent(body), "_blank");
-      window.open("mailto:" + EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body), "_blank");
       try {
-        await fetch("https://formsubmit.co/ajax/" + EMAIL, {
+        const res = await fetch(ENDPOINT, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": ANON,
+            "Authorization": "Bearer " + ANON
+          },
           body: JSON.stringify({
-            _subject: subject,
-            ticket_id: id,
             full_name: val("full_name"),
             role: val("role"),
             phone: val("phone"),
@@ -356,16 +340,34 @@
             urgency: val("urgency"),
             summary: val("summary"),
             details: val("details"),
-            product: "MajoBridge Smart OS",
-            company: "Majo Bridge Technologies"
+            company_website: val("company_website")
           })
         });
-      } catch (_) {}
-      thanks.style.display = "block";
-      thanks.textContent = "Ticket " + id + " was sent to WhatsApp +251 911 646 444 and " + EMAIL + ".";
-      form.reset();
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok === true && data.email === true && data.whatsapp === true) {
+          const id = data.ticket_id || "";
+          thanksDetail.textContent = "Majo Bridge Technologies has received your request. Keep this ticket number: " + id + ".";
+          form.reset();
+          form.style.display = "none";
+          thanks.style.display = "block";
+          thanks.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          errorBox.style.display = "block";
+          errorBox.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (_) {
+        errorBox.style.display = "block";
+        errorBox.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       btn.disabled = false;
-      thanks.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("another-btn").addEventListener("click", () => {
+      thanks.style.display = "none";
+      errorBox.style.display = "none";
+      form.style.display = "";
+      form.reset();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
   </script>
 </body>

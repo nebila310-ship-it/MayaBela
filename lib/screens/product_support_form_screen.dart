@@ -43,6 +43,8 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
   late String _module;
   late String _urgency;
   bool _busy = false;
+  bool _submitted = false;
+  String? _ticketId;
 
   AppStrings get s => AppLocale.instance.strings;
 
@@ -103,22 +105,35 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
     );
     final result = await ProductSupportService.instance.submit(ticket);
     if (!mounted) return;
+    if (result.delivered) {
+      setState(() {
+        _busy = false;
+        _submitted = true;
+        _ticketId = ticket.ticketId;
+      });
+      return;
+    }
     setState(() => _busy = false);
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
     messenger.showSnackBar(
       SnackBar(
-        backgroundColor: result.delivered
-            ? const Color(0xFF2E7D32)
-            : Colors.red.shade700,
-        content: Text(
-          result.delivered
-              ? s.productSupportSent(ticket.ticketId)
-              : s.productSupportSendFailed,
-        ),
+        backgroundColor: Colors.red.shade700,
+        content: Text(s.productSupportSendFailed),
       ),
     );
-    if (result.delivered && mounted) Navigator.of(context).maybePop();
+  }
+
+  void _resetForAnother() {
+    _summary.clear();
+    _details.clear();
+    setState(() {
+      _submitted = false;
+      _ticketId = null;
+      _requestType = ProductSupportTicket.requestTypes.first;
+      _module = ProductSupportTicket.modules.first;
+      _urgency = ProductSupportTicket.urgencies.first;
+    });
   }
 
   @override
@@ -185,178 +200,172 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
-                child: Form(
-                  key: _formKey,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
-                    children: [
-                      _card(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                child: _submitted
+                    ? _successView()
+                    : Form(
+                        key: _formKey,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
                           children: [
-                            Text(
-                              s.productSupportTitle,
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: _navy,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              s.productSupportIntro,
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 1.45,
-                                color: Colors.grey.shade800,
+                            _card(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    s.productSupportTitle,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: _navy,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    s.productSupportIntro,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.45,
+                                      color: Colors.grey.shade800,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 14),
-                            _contactChip(
-                              Icons.mail_outline,
-                              ProductSupportBrand.supportEmail,
+                            _section(
+                              title: s.productSupportWhoSection,
+                              children: [
+                                _field(
+                                  controller: _fullName,
+                                  label: s.productSupportFullName,
+                                  icon: Icons.person_outline,
+                                  requiredField: true,
+                                ),
+                                _dropdown(
+                                  label: s.productSupportRole,
+                                  value: _role,
+                                  items: ProductSupportTicket.roles,
+                                  onChanged: (v) => setState(() => _role = v),
+                                ),
+                                _field(
+                                  controller: _phone,
+                                  label: s.productSupportPhone,
+                                  icon: Icons.phone_outlined,
+                                  requiredField: true,
+                                  keyboard: TextInputType.phone,
+                                ),
+                                _field(
+                                  controller: _email,
+                                  label: s.productSupportEmail,
+                                  icon: Icons.alternate_email,
+                                  keyboard: TextInputType.emailAddress,
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 8),
-                            _contactChip(
-                              Icons.chat_outlined,
-                              'WhatsApp ${ProductSupportBrand.whatsAppDisplay}',
+                            const SizedBox(height: 14),
+                            _section(
+                              title: s.productSupportSchoolSection,
+                              children: [
+                                _field(
+                                  controller: _schoolName,
+                                  label: s.productSupportSchoolName,
+                                  icon: Icons.school_outlined,
+                                  requiredField: true,
+                                ),
+                                _field(
+                                  controller: _schoolId,
+                                  label: s.schoolId,
+                                  icon: Icons.badge_outlined,
+                                ),
+                                _field(
+                                  controller: _city,
+                                  label: s.productSupportCity,
+                                  icon: Icons.location_city_outlined,
+                                  requiredField: true,
+                                ),
+                                _field(
+                                  controller: _campus,
+                                  label: s.productSupportCampus,
+                                  icon: Icons.apartment_outlined,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _section(
+                              title: s.productSupportRequestSection,
+                              children: [
+                                _dropdown(
+                                  label: s.productSupportRequestType,
+                                  value: _requestType,
+                                  items: ProductSupportTicket.requestTypes,
+                                  onChanged: (v) =>
+                                      setState(() => _requestType = v),
+                                ),
+                                _dropdown(
+                                  label: s.productSupportModule,
+                                  value: _module,
+                                  items: ProductSupportTicket.modules,
+                                  onChanged: (v) => setState(() => _module = v),
+                                ),
+                                _dropdown(
+                                  label: s.productSupportUrgency,
+                                  value: _urgency,
+                                  items: ProductSupportTicket.urgencies,
+                                  onChanged: (v) =>
+                                      setState(() => _urgency = v),
+                                ),
+                                _field(
+                                  controller: _summary,
+                                  label: s.productSupportSummary,
+                                  icon: Icons.short_text,
+                                  requiredField: true,
+                                ),
+                                _field(
+                                  controller: _details,
+                                  label: s.productSupportDetails,
+                                  icon: Icons.edit_note_outlined,
+                                  requiredField: true,
+                                  maxLines: 6,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            FilledButton.icon(
+                              onPressed: _busy ? null : _submit,
+                              icon: _busy
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.send_rounded),
+                              label: Text(s.productSupportSubmit),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _teal,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(52),
+                                textStyle: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              s.productSupportSubmitNote,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.4,
+                                color: Colors.grey.shade700,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      _section(
-                        title: s.productSupportWhoSection,
-                        children: [
-                          _field(
-                            controller: _fullName,
-                            label: s.productSupportFullName,
-                            icon: Icons.person_outline,
-                            requiredField: true,
-                          ),
-                          _dropdown(
-                            label: s.productSupportRole,
-                            value: _role,
-                            items: ProductSupportTicket.roles,
-                            onChanged: (v) => setState(() => _role = v),
-                          ),
-                          _field(
-                            controller: _phone,
-                            label: s.productSupportPhone,
-                            icon: Icons.phone_outlined,
-                            requiredField: true,
-                            keyboard: TextInputType.phone,
-                          ),
-                          _field(
-                            controller: _email,
-                            label: s.productSupportEmail,
-                            icon: Icons.alternate_email,
-                            keyboard: TextInputType.emailAddress,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      _section(
-                        title: s.productSupportSchoolSection,
-                        children: [
-                          _field(
-                            controller: _schoolName,
-                            label: s.productSupportSchoolName,
-                            icon: Icons.school_outlined,
-                            requiredField: true,
-                          ),
-                          _field(
-                            controller: _schoolId,
-                            label: s.schoolId,
-                            icon: Icons.badge_outlined,
-                          ),
-                          _field(
-                            controller: _city,
-                            label: s.productSupportCity,
-                            icon: Icons.location_city_outlined,
-                            requiredField: true,
-                          ),
-                          _field(
-                            controller: _campus,
-                            label: s.productSupportCampus,
-                            icon: Icons.apartment_outlined,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      _section(
-                        title: s.productSupportRequestSection,
-                        children: [
-                          _dropdown(
-                            label: s.productSupportRequestType,
-                            value: _requestType,
-                            items: ProductSupportTicket.requestTypes,
-                            onChanged: (v) => setState(() => _requestType = v),
-                          ),
-                          _dropdown(
-                            label: s.productSupportModule,
-                            value: _module,
-                            items: ProductSupportTicket.modules,
-                            onChanged: (v) => setState(() => _module = v),
-                          ),
-                          _dropdown(
-                            label: s.productSupportUrgency,
-                            value: _urgency,
-                            items: ProductSupportTicket.urgencies,
-                            onChanged: (v) => setState(() => _urgency = v),
-                          ),
-                          _field(
-                            controller: _summary,
-                            label: s.productSupportSummary,
-                            icon: Icons.short_text,
-                            requiredField: true,
-                          ),
-                          _field(
-                            controller: _details,
-                            label: s.productSupportDetails,
-                            icon: Icons.edit_note_outlined,
-                            requiredField: true,
-                            maxLines: 6,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      FilledButton.icon(
-                        onPressed: _busy ? null : _submit,
-                        icon: _busy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.send_rounded),
-                        label: Text(s.productSupportSubmit),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _teal,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.fromHeight(52),
-                          textStyle: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        s.productSupportSubmitNote,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ),
           ),
@@ -365,30 +374,72 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
     );
   }
 
-  Widget _contactChip(IconData icon, String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: _teal.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _teal.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: _teal),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: _navy,
-                fontSize: 13,
+  Widget _successView() {
+    final ticketId = _ticketId ?? '';
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+      children: [
+        _card(
+          child: Column(
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF99F6E4)),
+                ),
+                child: const Icon(Icons.check_rounded, color: _teal, size: 40),
               ),
-            ),
+              const SizedBox(height: 18),
+              Text(
+                s.productSupportSuccessTitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: _navy,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                s.productSupportSuccessBody(ticketId),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.45,
+                  color: Colors.grey.shade800,
+                ),
+              ),
+              const SizedBox(height: 22),
+              FilledButton(
+                onPressed: _resetForAnother,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _teal,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                child: Text(s.productSupportSendAnother),
+              ),
+              if (Navigator.of(context).canPop()) ...[
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _navy,
+                    minimumSize: const Size.fromHeight(48),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  child: Text(s.done),
+                ),
+              ],
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

@@ -13,14 +13,19 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AppLocale.instance.setLanguage('en');
-    ProductSupportService.debugLauncher = (uri) async => true;
+    ProductSupportService.debugSubmit = (ticket) async =>
+        ProductSupportSubmitResult(
+          ticket: ticket,
+          emailDelivered: true,
+          whatsAppDelivered: true,
+        );
   });
 
   tearDown(() {
-    ProductSupportService.debugLauncher = null;
+    ProductSupportService.debugSubmit = null;
   });
 
-  testWidgets('form shows company, product, and required school fields', (
+  testWidgets('form shows company and product without inbox contacts', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 2000);
@@ -34,11 +39,13 @@ void main() {
 
     expect(find.text(ProductSupportBrand.companyName), findsWidgets);
     expect(find.text(ProductSupportBrand.productName), findsWidgets);
-    expect(find.text(ProductSupportBrand.supportEmail), findsOneWidget);
+    expect(find.text(ProductSupportBrand.supportEmail), findsNothing);
     expect(
       find.textContaining(ProductSupportBrand.whatsAppDisplay),
-      findsWidgets,
+      findsNothing,
     );
+    expect(find.textContaining('majobridgetech'), findsNothing);
+    expect(find.textContaining('911 646 444'), findsNothing);
     expect(find.text('Support, difficulties & comments'), findsOneWidget);
     expect(find.text('1. Who is filling this form'), findsOneWidget);
     expect(find.text('2. School'), findsOneWidget);
@@ -46,17 +53,21 @@ void main() {
     expect(find.text('Submit to Majo Bridge Technologies'), findsOneWidget);
   });
 
-  testWidgets('submit opens WhatsApp and email with who and school', (
+  testWidgets('submit shows success only after both channels accept', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 2800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
 
-    final opened = <Uri>[];
-    ProductSupportService.debugLauncher = (uri) async {
-      opened.add(uri);
-      return true;
+    final submitted = <ProductSupportTicket>[];
+    ProductSupportService.debugSubmit = (ticket) async {
+      submitted.add(ticket);
+      return ProductSupportSubmitResult(
+        ticket: ticket,
+        emailDelivered: true,
+        whatsAppDelivered: true,
+      );
     };
 
     await tester.pumpWidget(
@@ -81,18 +92,57 @@ void main() {
     await fill('Details *', 'Logged out and the section vanished.');
     await tester.ensureVisible(find.text('Submit to Majo Bridge Technologies'));
     await tester.tap(find.text('Submit to Majo Bridge Technologies'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(opened, hasLength(2));
-    expect(opened.first.host, 'wa.me');
-    expect(opened.first.path, '/251911646444');
-    expect(opened.first.queryParameters['text'], contains('Amina Bekele'));
-    expect(
-      opened.first.queryParameters['text'],
-      contains('Fenote Raey Academy'),
+    expect(submitted, hasLength(1));
+    expect(submitted.first.fullName, 'Amina Bekele');
+    expect(submitted.first.schoolName, 'Fenote Raey Academy');
+    expect(submitted.first.schoolId, 'TB-001');
+    expect(find.text('Form submitted successfully'), findsOneWidget);
+    expect(find.textContaining('Keep this ticket number'), findsOneWidget);
+    expect(find.text(ProductSupportBrand.supportEmail), findsNothing);
+    expect(find.textContaining('WhatsApp'), findsNothing);
+    expect(find.text('Submit to Majo Bridge Technologies'), findsNothing);
+  });
+
+  testWidgets('failed submit stays on the form', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    ProductSupportService.debugSubmit = (ticket) async =>
+        ProductSupportSubmitResult(
+          ticket: ticket,
+          emailDelivered: true,
+          whatsAppDelivered: false,
+        );
+
+    await tester.pumpWidget(
+      const MaterialApp(home: ProductSupportFormScreen()),
     );
-    expect(opened.first.queryParameters['text'], contains('TB-001'));
-    expect(opened.last.scheme, 'mailto');
-    expect(opened.last.path, 'majobridgetech@gmail.com');
+    await tester.pumpAndSettle();
+
+    Future<void> fill(String label, String value) async {
+      final field = find.widgetWithText(TextFormField, label);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, value);
+    }
+
+    await fill('Full name *', 'Amina Bekele');
+    await fill('Phone / WhatsApp *', '0911646444');
+    await fill('School name *', 'Fenote Raey Academy');
+    await fill('City / region *', 'Addis Ababa');
+    await fill('Short title *', 'Cannot see LKG');
+    await fill('Details *', 'Logged out and the section vanished.');
+    await tester.ensureVisible(find.text('Submit to Majo Bridge Technologies'));
+    await tester.tap(find.text('Submit to Majo Bridge Technologies'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Form submitted successfully'), findsNothing);
+    expect(find.text('Submit to Majo Bridge Technologies'), findsOneWidget);
+    expect(
+      find.text('We could not submit your form. Please try again.'),
+      findsOneWidget,
+    );
   });
 }
