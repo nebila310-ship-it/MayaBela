@@ -76,6 +76,17 @@ void main() {
       expect(find.text('Staff 1'), findsOneWidget);
       expect(find.textContaining('registered'), findsOneWidget);
       expect(find.byKey(const ValueKey('teachers-pagination')), findsOneWidget);
+      final pager = tester.widget<Padding>(
+        find.byKey(const ValueKey('teachers-pagination')),
+      );
+      expect(
+        (pager.padding as EdgeInsets).right,
+        MayaFloatingChat.pageEndClearance,
+      );
+      expect(
+        (pager.padding as EdgeInsets).bottom,
+        MayaFloatingChat.pageEndClearance,
+      );
     },
   );
 
