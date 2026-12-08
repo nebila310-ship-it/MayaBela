@@ -88,6 +88,7 @@ void main() {
     expect(ModuleAccess.canView('logout'), isTrue);
     expect(ModuleAccess.canView('support'), isTrue);
     expect(ModuleAccess.canView('messages'), isTrue);
+    expect(ModuleAccess.canView('product_support'), isTrue);
     expect(ModuleAccess.canView('finance'), isFalse);
     expect(ModuleAccess.canView('maya_assistant'), isFalse);
   });

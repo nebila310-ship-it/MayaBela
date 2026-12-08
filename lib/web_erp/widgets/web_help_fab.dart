@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
+import 'package:mayabela/screens/product_support_form_screen.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 
 class WebHelpFab extends StatelessWidget {
@@ -46,6 +47,13 @@ class WebHelpFab extends StatelessWidget {
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ProductSupportFormScreen.open(context);
+            },
+            child: Text(tr('Support & comments')),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(tr('Close')),

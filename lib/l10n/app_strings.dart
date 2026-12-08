@@ -201,6 +201,110 @@ class AppStrings implements AppStringsLike {
   String get reportSent => t('Report sent!', 'ሪፖርት ተልኳል!');
   String get callFailed => t('Could not open dialer', 'ጥሪ መክፈት አልተቻለም');
   String get emailFailed => t('Could not open email', 'ኢሜይል መክፈት አልተቻለም');
+  String get productSupportTitle => t(
+    'Support, difficulties & comments',
+    'ድጋፍ፣ ችግሮች እና አስተያየት',
+    'Deeggarsa, rakkoo fi yaada',
+    'الدعم والصعوبات والتعليقات',
+  );
+  String get productSupportLoginLink => t(
+    'Having trouble? Send a support ticket',
+    'ችግር አጋጥሞዎታል? የድጋፍ ትኬት ይላኩ',
+    'Rakkoo qabdaa? Tikkeetii deeggarsaa ergaa',
+    'تواجه صعوبة؟ أرسل تذكرة دعم',
+  );
+  String get productSupportIntro => t(
+    'Tell Majo Bridge Technologies what is not working, or send a comment about MajoBridge Smart OS. Submit opens WhatsApp +251 911 646 444 and email majobridgetech@gmail.com with your ticket already written.',
+    'ለ Majo Bridge Technologies ምን እንደማይሰራ ይንገሩ ወይም ስለ MajoBridge Smart OS አስተያየት ይላኩ። ሲላክ WhatsApp +251 911 646 444 እና ኢሜይል majobridgetech@gmail.com በትኬትዎ ይከፈታሉ።',
+    'Majo Bridge Technologies tti maal akka hin hojjenne himaa, ykn yaada MajoBridge Smart OS irratti ergaa. Erguu WhatsApp +251 911 646 444 fi email majobridgetech@gmail.com tikkeetii keessan wajjin bana.',
+    'أخبر Majo Bridge Technologies بما لا يعمل، أو أرسل تعليقاً عن MajoBridge Smart OS. عند الإرسال يفتح واتساب +251 911 646 444 والبريد majobridgetech@gmail.com ومعهما التذكرة.',
+  );
+  String get productSupportWhoSection => t(
+    '1. Who is filling this form',
+    '1. ቅጹን የሚሞላው',
+    '1. Eenyu unka kana guute',
+    '1. من يملأ هذا النموذج',
+  );
+  String get productSupportSchoolSection =>
+      t('2. School', '2. ትምህርት ቤት', '2. Mana barumsaa', '2. المدرسة');
+  String get productSupportRequestSection => t(
+    '3. What do you need',
+    '3. ምን ይፈልጋሉ',
+    '3. Maal barbadda',
+    '3. ماذا تحتاج',
+  );
+  String get productSupportFullName =>
+      t('Full name', 'ሙሉ ስም', 'Maqaa guutuu', 'الاسم الكامل');
+  String get productSupportRole => t('Your role', 'ሚናዎ', 'Gahee kee', 'دورك');
+  String get productSupportPhone => t(
+    'Phone / WhatsApp',
+    'ስልክ / WhatsApp',
+    'Bilbila / WhatsApp',
+    'الهاتف / واتساب',
+  );
+  String get productSupportEmail =>
+      t('Email', 'ኢሜይል', 'Imeelii', 'البريد الإلكتروني');
+  String get productSupportSchoolName =>
+      t('School name', 'የትምህርት ቤት ስም', 'Maqaa mana barumsaa', 'اسم المدرسة');
+  String get productSupportCity => t(
+    'City / region',
+    'ከተማ / ክልል',
+    'Magaalaa / naannoo',
+    'المدينة / المنطقة',
+  );
+  String get productSupportCampus => t('Campus', 'ካምፓስ', 'Kaampasii', 'الحرم');
+  String get productSupportRequestType =>
+      t('Request type', 'የጥያቄ አይነት', 'Gosa gaaffii', 'نوع الطلب');
+  String get productSupportModule =>
+      t('Module / area', 'ሞጁል / ክፍል', 'Mojuulii / kutaa', 'الوحدة / المجال');
+  String get productSupportUrgency =>
+      t('Urgency', 'አስቸኳይነት', 'Ariifannaa', 'الأولوية');
+  String get productSupportSummary =>
+      t('Short title', 'አጭር ርዕስ', 'Mata duree gabaabaa', 'عنوان قصير');
+  String get productSupportDetails =>
+      t('Details', 'ዝርዝር', 'Bal’ina', 'التفاصيل');
+  String get productSupportRequired => t(
+    'This field is required',
+    'ይህ መስክ ያስፈልጋል',
+    'Dirreen kun barbaachisaa dha',
+    'هذا الحقل مطلوب',
+  );
+  String get productSupportSubmit => t(
+    'Submit to Majo Bridge Technologies',
+    'ለ Majo Bridge Technologies ላክ',
+    'Majo Bridge Technologies tti ergi',
+    'إرسال إلى Majo Bridge Technologies',
+  );
+  String get productSupportSubmitNote => t(
+    'Submit opens WhatsApp +251 911 646 444 and email majobridgetech@gmail.com with this ticket.',
+    'መላክ WhatsApp +251 911 646 444 እና ኢሜይል majobridgetech@gmail.com በትኬቱ ይከፍታል።',
+    'Erguu WhatsApp +251 911 646 444 fi email majobridgetech@gmail.com tikkeetii kanaan bana.',
+    'الإرسال يفتح واتساب +251 911 646 444 والبريد majobridgetech@gmail.com مع هذه التذكرة.',
+  );
+  String productSupportSent(String ticketId) => t(
+    'Ticket $ticketId sent to WhatsApp and majobridgetech@gmail.com.',
+    'ትኬት $ticketId ወደ WhatsApp እና majobridgetech@gmail.com ተልኳል።',
+    'Tikkeetiin $ticketId gara WhatsApp fi majobridgetech@gmail.com ergameera.',
+    'تم إرسال التذكرة $ticketId إلى واتساب و majobridgetech@gmail.com.',
+  );
+  String get productSupportSendFailed => t(
+    'Could not open WhatsApp or email. Check they are installed, then try again.',
+    'WhatsApp ወይም ኢሜይል መክፈት አልተቻለም። ተጭነው እንደሆነ ያረጋግጡና እንደገና ይሞክሩ።',
+    'WhatsApp ykn email banuu hin dandeenye. Jiraachuu isaa mirkaneessaa, irra deebi’aa yaalaa.',
+    'تعذر فتح واتساب أو البريد. تأكد من تثبيتهما ثم أعد المحاولة.',
+  );
+  String get productSupportSettingsTile => t(
+    'MajoBridge Smart OS support form',
+    'የ MajoBridge Smart OS የድጋፍ ቅጽ',
+    'Unka deeggarsa MajoBridge Smart OS',
+    'نموذج دعم MajoBridge Smart OS',
+  );
+  String get productSupportSettingsHint => t(
+    'Difficulties and comments go to majobridgetech@gmail.com and WhatsApp +251 911 646 444',
+    'ችግሮች እና አስተያየት ወደ majobridgetech@gmail.com እና WhatsApp +251 911 646 444 ይሄዳሉ',
+    'Rakkoo fi yaadni gara majobridgetech@gmail.com fi WhatsApp +251 911 646 444 deemu',
+    'الصعوبات والتعليقات تُرسل إلى majobridgetech@gmail.com وواتساب +251 911 646 444',
+  );
 
   String roleLabel(String roleKey) {
     switch (roleKey) {
@@ -622,6 +726,7 @@ class AppStrings implements AppStringsLike {
         'privacy_rights' => 'ግላዊነት',
         'training_manuals' => 'ስልጠና',
         'maya_assistant' => 'ማያ ረዳት',
+        'product_support' => 'ድጋፍ እና አስተያየት',
         _ => id,
       };
     }
@@ -695,6 +800,7 @@ class AppStrings implements AppStringsLike {
         'privacy_rights' => 'Dhuunfaa',
         'training_manuals' => 'Leenjii',
         'maya_assistant' => 'Gargaaraa Maya',
+        'product_support' => 'Deeggarsa fi yaada',
         _ => id,
       };
     }
@@ -776,6 +882,7 @@ class AppStrings implements AppStringsLike {
       'student_portal_settings' => 'Student Portal',
       'student_password_resets' => 'Password Requests',
       'maya_assistant' => 'Maya Assistant',
+      'product_support' => 'Support & comments',
       _ => id,
     };
     if (isArabic) return tr(english);

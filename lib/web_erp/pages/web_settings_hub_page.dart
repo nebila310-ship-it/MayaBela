@@ -32,12 +32,15 @@ class WebSettingsHubPage extends StatelessWidget {
           children: [
             Text(tr('Settings'), style: WebErpTheme.sectionTitle(context)),
             const SizedBox(height: 4),
-            Text(tr('Language, password, authenticator, and the leadership checks '
-              'for mail, storage, and go-live. School and campus names stay '
-              'on their own desks.'),
+            Text(
+              tr(
+                'Language, password, authenticator, and the leadership checks '
+                'for mail, storage, and go-live. School and campus names stay '
+                'on their own desks.',
+              ),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             if (cap.currentUserMustEnroll) ...[
               const SizedBox(height: 12),
@@ -47,13 +50,15 @@ class WebSettingsHubPage extends StatelessWidget {
                 child: ListTile(
                   leading: Icon(Icons.phonelink_lock_outlined),
                   title: Text(tr('Authenticator required')),
-                  subtitle: Text(tr('School Admin must enroll a second factor on this hub.'),
+                  subtitle: Text(
+                    tr('School Admin must enroll a second factor on this hub.'),
                   ),
                 ),
               ),
             ],
             const SizedBox(height: 16),
-            Text(tr('Leadership preflight'),
+            Text(
+              tr('Leadership preflight'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -61,11 +66,7 @@ class WebSettingsHubPage extends StatelessWidget {
               spacing: 12,
               runSpacing: 12,
               children: [
-                _statusChip(
-                  context,
-                  'Cloud',
-                  SupabaseBootstrap.isInitialized,
-                ),
+                _statusChip(context, 'Cloud', SupabaseBootstrap.isInitialized),
                 _statusChip(
                   context,
                   'Storage',
@@ -78,11 +79,7 @@ class WebSettingsHubPage extends StatelessWidget {
                   cap.mfaRequired ? 'MFA required' : 'MFA optional',
                   !cap.currentUserMustEnroll,
                 ),
-                _statusChip(
-                  context,
-                  'Live dry-run',
-                  cap.dryRunComplete,
-                ),
+                _statusChip(context, 'Live dry-run', cap.dryRunComplete),
                 _statusChip(
                   context,
                   'Supabase backup',
@@ -118,7 +115,8 @@ class WebSettingsHubPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text(tr('Related desks'),
+            Text(
+              tr('Related desks'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -137,13 +135,10 @@ class WebSettingsHubPage extends StatelessWidget {
                 if (ModuleAccess.canView('grade_workflow_settings'))
                   _jump(context, 'grade_workflow_settings', 'Grade workflow'),
                 if (ModuleAccess.canView('student_portal_settings'))
-                  _jump(
-                    context,
-                    'student_portal_settings',
-                    'Student portal',
-                  ),
+                  _jump(context, 'student_portal_settings', 'Student portal'),
                 if (ModuleAccess.canView('quality_assurance'))
                   _jump(context, 'quality_assurance', 'QA desk'),
+                _jump(context, 'product_support', 'Support & comments'),
                 _jump(context, 'profile', 'Full account settings'),
               ],
             ),

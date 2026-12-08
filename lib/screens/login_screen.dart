@@ -24,6 +24,7 @@ import 'package:mayabela/theme/login_role_theme.dart';
 import 'package:mayabela/utils/auth_navigation.dart';
 import 'package:mayabela/utils/startup_profiler.dart';
 import 'package:mayabela/utils/email_utils.dart';
+import 'package:mayabela/screens/product_support_form_screen.dart';
 import 'package:mayabela/screens/public_admission_apply_screen.dart';
 import 'package:mayabela/screens/enrollment_screens.dart';
 import 'package:mayabela/services/parent_invite_link.dart';
@@ -74,6 +75,10 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Login identifier: email, Ethiopian phone, or username / student id.
   String _loginIdentifierValue() {
     return AuthService.normalizeLoginIdentifier(username.text);
+  }
+
+  void _openSupportForm() {
+    ProductSupportFormScreen.open(context, schoolId: schoolId.text);
   }
 
   Widget _forgotPasswordScreen() {
@@ -1431,6 +1436,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: const TextStyle(color: Colors.white70),
                           ),
                         ),
+                        TextButton(
+                          onPressed: _openSupportForm,
+                          child: Text(
+                            s.productSupportLoginLink,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1726,6 +1738,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         s.forgotPassword,
                         style: TextStyle(
                           color: theme.onPrimary.withValues(alpha: 0.88),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _openSupportForm,
+                      child: Text(
+                        s.productSupportLoginLink,
+                        style: TextStyle(
+                          color: theme.onPrimary.withValues(alpha: 0.88),
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),

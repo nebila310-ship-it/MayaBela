@@ -401,6 +401,12 @@ const List<WebErpNavItem> webErpAllNavItems = [
     section: 'System',
   ),
   WebErpNavItem(
+    id: 'product_support',
+    label: 'Support & comments',
+    icon: Icons.support_agent_outlined,
+    section: 'System',
+  ),
+  WebErpNavItem(
     id: 'settings',
     label: 'Settings',
     icon: Icons.settings_outlined,

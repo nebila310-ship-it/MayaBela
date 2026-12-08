@@ -14,6 +14,7 @@ import 'package:mayabela/screens/teacher_clinic_reports_screen.dart';
 import 'package:mayabela/screens/grade_approval_queue_screen.dart';
 import 'package:mayabela/screens/maya_assistant_screen.dart';
 import 'package:mayabela/screens/messages_screen.dart';
+import 'package:mayabela/screens/product_support_form_screen.dart';
 import 'package:mayabela/screens/settings_screen.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/web_erp/pages/inventory/web_inventory_shell_page.dart';
@@ -227,6 +228,8 @@ class WebErpRouter {
       case 'backups':
       case 'training_manuals':
         return const WebGoLivePage();
+      case 'product_support':
+        return const ProductSupportFormScreen();
       case 'settings':
         return WebSettingsHubPage(onNavigate: onNavigate);
       case 'profile':

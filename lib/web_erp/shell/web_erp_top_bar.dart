@@ -178,6 +178,11 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                   child: _iconBtn(Icons.translate, null),
                 ),
               _iconBtn(
+                Icons.support_agent_outlined,
+                null,
+                () => widget.onNavigate('product_support'),
+              ),
+              _iconBtn(
                 Icons.notifications_outlined,
                 notifications > 0 ? notifications : null,
                 () => Navigator.push(
