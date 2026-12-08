@@ -102,7 +102,9 @@ void main() {
   test('school desks can read mail ready-state without an owner PIN', () {
     final fn = read('supabase/functions/platform-mail-config/index.ts');
     expect(fn, contains("action === \"public-status\""));
-    final handler = fn.substring(fn.indexOf('Deno.serve'));
+    final handlerStart = fn.indexOf('serve(async');
+    expect(handlerStart, greaterThanOrEqualTo(0));
+    final handler = fn.substring(handlerStart);
     expect(
       handler.indexOf('public-status'),
       lessThan(handler.indexOf('authorizePlatformOwner')),
