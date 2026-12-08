@@ -624,7 +624,7 @@ class _LoginScreenState extends State<LoginScreen> {
       elevation: 3,
       shadowColor: theme.shadowTint.withValues(alpha: 0.35),
       child: MenuAnchor(
-        alignmentOffset: const Offset(0, 6),
+        alignmentOffset: const Offset(-220, 8),
         builder: (context, controller, child) {
           return IconButton(
             key: const Key('login-help-icon'),
