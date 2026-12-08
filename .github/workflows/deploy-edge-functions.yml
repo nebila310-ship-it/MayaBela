@@ -2,6 +2,10 @@
 # One GitHub secret is required:
 #   SUPABASE_ACCESS_TOKEN — https://supabase.com/dashboard/account/tokens
 #
+# If deploy fails with HTTP 401 Invalid access token, the secret is expired.
+# Generate a new token and update the GitHub Actions secret, then re-run
+# this workflow. Do not paste the token into chat or a pull request.
+#
 # Without that secret the live Reset Password page keeps returning
 # "email reset is not configured".
 
@@ -62,10 +66,19 @@ jobs:
             echo "::error::Add GitHub Actions secret SUPABASE_ACCESS_TOKEN (Supabase dashboard → Account → Access Tokens). Until then the live Reset Password page cannot send mail."
             exit 1
           fi
+          TOKEN_HTTP=$(curl -sS -o /tmp/sb-token-check.json -w "%{http_code}" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            https://api.supabase.com/v1/projects)
+          if [ "$TOKEN_HTTP" != "200" ]; then
+            echo "::error::GitHub secret SUPABASE_ACCESS_TOKEN was rejected by Supabase (HTTP $TOKEN_HTTP). Create a new token at https://supabase.com/dashboard/account/tokens then update repo Settings → Secrets and variables → Actions → SUPABASE_ACCESS_TOKEN. Re-run this workflow. Do not paste the token into chat or a pull request."
+            exit 1
+          fi
           REF=hwkiihonthueadbhcvfi
           deploy() {
             supabase functions deploy "$1" --project-ref "$REF" --no-verify-jwt --yes
           }
+          # Login first so Fenote/Mayu sign-in recovers even if a later function fails.
+          deploy school-login
           deploy school-request-password-reset
           deploy school-submit-application
           deploy school-invite-parent
@@ -80,7 +93,6 @@ jobs:
           deploy platform-upload-logo
           deploy school-public-brand
           deploy school-verify-student
-          deploy school-login
           deploy product-support-ticket
           set_secret() {
             local name="$1"
