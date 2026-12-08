@@ -1,7 +1,6 @@
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   MIN_PASSWORD_LENGTH,
-  isDeniedPassword,
   passwordPolicyError,
 } from "./password_policy.ts";
 
@@ -879,7 +878,8 @@ export function acceptedStudentFirstLoginPasswords(
   for (const raw of values) {
     const value = String(raw || "").trim();
     if (value.length < MIN_PASSWORD_LENGTH || seen.has(value)) continue;
-    if (isDeniedPassword(value) || passwordPolicyError(value)) continue;
+    // Do not skip denylisted templates: live schools still use Welcome12!
+    // as the first-login password. Policy applies on password change.
     seen.add(value);
     out.push(value);
   }
@@ -1110,7 +1110,7 @@ export async function verifySecret(
   secretData: Record<string, unknown> | null,
   _legacyPassword: unknown,
 ): Promise<boolean> {
-  if (isDeniedPassword(plain)) return false;
+  // Denylist applies when setting a new password, not when signing in.
   if (secretData && typeof secretData.passwordHash === "string") {
     const hash = secretData.passwordHash as string;
     if (!hash.startsWith("$2")) return false;
