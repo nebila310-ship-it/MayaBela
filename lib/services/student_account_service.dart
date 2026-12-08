@@ -104,9 +104,7 @@ class StudentAccountService {
   /// School-set first-login password. Students share one template until they
   /// change it — never a unique generated suffix.
   String resolvedTempPassword(String? schoolId) {
-    final resolved = settingsForSchool(schoolId).resolvedTempPassword();
-    if (resolved.length >= AuthService.minPasswordLength) return resolved;
-    return AuthService.generateTempPassword();
+    return settingsForSchool(schoolId).resolvedTempPassword();
   }
 
   bool matchesSchoolTempPassword({

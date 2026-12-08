@@ -982,11 +982,9 @@ class _AdminAddTeacherScreenState extends State<AdminAddTeacherScreen> {
           ),
       ],
       footnote: _isStaff
-          ? 'Login as Administration Staff with this phone and temporary password '
-              '(${AuthService.tempPassword}). Change it after first sign-in. '
+          ? 'Login as Administration Staff with this phone and the unique temporary password issued for the account. Change it after first sign-in. '
               'They only see modules for their assigned role.'
-          : 'Login as Teacher with this phone and temporary password '
-              '(${AuthService.tempPassword}). Change it after first sign-in. '
+          : 'Login as Teacher with this phone and the unique temporary password issued for the account. Change it after first sign-in. '
               'Section Director assigns classes and subjects later.',
       actions: [
         AdminDialogAction(

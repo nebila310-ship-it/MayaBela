@@ -466,7 +466,7 @@ class SchoolRegistryService {
         status: SchoolLifecycleStatus.active,
         ratePerStudentMonthEtb: 8,
         minimumMonthlyEtb: 500,
-        adminInitialPassword: AuthService.tempPassword,
+        adminInitialPassword: AuthService.generateTempPassword(),
         adminContactPhone: '0911000003',
         adminFullName: 'School Admin',
       ),

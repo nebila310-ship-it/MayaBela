@@ -14,6 +14,7 @@ import 'package:mayabela/platform/web_attachment_cache.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/profile_photo_codec.dart';
 import 'package:mayabela/utils/attachment_size_limit.dart';
+import 'package:mayabela/utils/upload_allowlist.dart';
 import 'package:mayabela/utils/web_file_utils.dart';
 
 class AnnouncementAttachmentService {
@@ -25,13 +26,17 @@ class AnnouncementAttachmentService {
 
   Future<List<AnnouncementAttachment>> pickAndSaveFiles({
     String subdir = 'announcement_attachments',
-    FileType type = FileType.any,
+    FileType type = FileType.custom,
     List<String>? allowedExtensions,
   }) async {
+    final extensions =
+        allowedExtensions ?? UploadAllowlist.extensions.toList()..sort();
+    final pickType = type == FileType.any ? FileType.custom : type;
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
-      type: type,
-      allowedExtensions: type == FileType.custom ? allowedExtensions : null,
+      type: pickType,
+      allowedExtensions:
+          pickType == FileType.custom ? extensions : null,
       // Web needs bytes in-memory; native can read from path for large files.
       withData: kIsWeb,
     );
@@ -41,6 +46,11 @@ class AnnouncementAttachmentService {
     lastRejectedMaxMb = null;
     final saved = <AnnouncementAttachment>[];
     for (final file in result.files) {
+      if (!UploadAllowlist.isAllowed(file.name)) {
+        lastPickError =
+            'That file type is not allowed. Use a document, image, or media file.';
+        continue;
+      }
       final size = file.size > 0 ? file.size : (file.bytes?.length ?? 0);
       if (AttachmentSizeLimit.exceeds(file.name, size)) {
         lastRejectedMaxMb = AttachmentSizeLimit.maxMbForFileName(file.name);
@@ -62,6 +72,11 @@ class AnnouncementAttachmentService {
     PlatformFile file, {
     required String subdir,
   }) async {
+    if (!UploadAllowlist.isAllowed(file.name)) {
+      lastPickError =
+          'That file type is not allowed. Use a document, image, or media file.';
+      return null;
+    }
     List<int>? bytes = file.bytes;
     AnnouncementAttachment? local;
     if (bytes != null) {
@@ -225,7 +240,7 @@ class AnnouncementAttachmentService {
     if (lower.endsWith('.bmp')) return 'image/bmp';
     if (lower.endsWith('.heic') || lower.endsWith('.heif')) return 'image/heic';
     if (lower.endsWith('.tif') || lower.endsWith('.tiff')) return 'image/tiff';
-    if (lower.endsWith('.svg')) return 'image/svg+xml';
+    if (lower.endsWith('.svg')) return 'application/octet-stream';
     if (lower.endsWith('.txt') ||
         lower.endsWith('.csv') ||
         lower.endsWith('.log')) {

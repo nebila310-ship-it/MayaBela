@@ -78,19 +78,24 @@ class ParentInviteLink {
     DateTime? dateOfBirth,
     String? origin,
   }) {
-    final params = <String, String>{
+    final query = <String, String>{
       'role': 'parent',
       'school': schoolId.trim().toUpperCase(),
-      'student': studentId.trim().toUpperCase(),
     };
+    final fragmentParts = <String>[];
+    final student = studentId.trim().toUpperCase();
+    if (student.isNotEmpty) {
+      fragmentParts.add('student=$student');
+    }
     if (dateOfBirth != null) {
-      params['dob'] = formatDob(dateOfBirth);
+      fragmentParts.add('dob=${formatDob(dateOfBirth)}');
     }
     final base = Uri.parse(origin ?? originForShare());
     return base
         .replace(
           path: base.path.isEmpty ? '/' : base.path,
-          queryParameters: params,
+          queryParameters: query,
+          fragment: fragmentParts.isEmpty ? null : fragmentParts.join('&'),
         )
         .toString();
   }

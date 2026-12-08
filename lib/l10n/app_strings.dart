@@ -130,16 +130,16 @@ class AppStrings implements AppStringsLike {
   String get password => t('Password', 'የይለፍ ቃል');
   String get rememberMe => t('Remember me', 'አስታውሰኝ');
   String get studentDemoHint => t(
-    'Demo: School TB-001 · demo.student · Welcome12!',
-    'ሙከራ: School TB-001 · demo.student · Welcome12!',
-    'Demo: School TB-001 · demo.student · Welcome12!',
+    'Debug sandbox: School TB-001 · demo.student',
+    'ሙከራ: School TB-001 · demo.student',
+    'Debug sandbox: School TB-001 · demo.student',
   );
   String get useStudentDemo =>
       t('Use student demo', 'የተማሪ ሙከራ ተጠቀም', 'Demo barataa fayyadami');
   String get transportDemoHint => t(
-    'Demo: School TB-001 · 0911667788 · Welcome12!',
-    'ሙከራ: School TB-001 · 0911667788 · Welcome12!',
-    'Demo: School TB-001 · 0911667788 · Welcome12!',
+    'Debug sandbox: School TB-001 · 0911667788',
+    'ሙከራ: School TB-001 · 0911667788',
+    'Debug sandbox: School TB-001 · 0911667788',
   );
   String get useTransportDemo =>
       t('Use transport demo', 'የትራንስፖርት ሙከራ ተጠቀም', 'Demo geejjibaa fayyadami');
@@ -411,8 +411,10 @@ class AppStrings implements AppStringsLike {
   String get enterSchoolId => t('Please enter School ID', 'የትምህርት ቤት መለያ ያስገቡ');
   String get enterEmailOrPhoneSignup =>
       t('Enter email or phone number', 'ኢሜይል ወይም ስልክ ያስገቡ');
-  String get passwordTooShort =>
-      t('Password must be at least 10 characters', 'የይለፍ ቃል ቢያንስ 10 ፊደላት');
+  String get passwordTooShort => t(
+    'Password must be at least 12 characters and include upper, lower, number, and symbol',
+    'የይለፍ ቃል ቢያንስ 12 ቁምፊ መሆን አለበት እና አቢይ፣ ንዑስ፣ ቁጥር እና ምልክት ማካተት አለበት',
+  );
   String get passwordsNoMatch => t('Passwords do not match', 'የይለፍ ቃሎች አይዛመዱም');
   String get addAtLeastOneChild =>
       t('Add at least one student with valid ID', 'ቢያንስ አንድ ተማሪ መለያ ጨምሩ');
@@ -2138,9 +2140,9 @@ class AppStrings implements AppStringsLike {
   String get changePasswordInvalidOtp =>
       t('Invalid OTP', 'OTP ትክክል አይደለም', 'OTP sirrii miti');
   String get changePasswordTooShort => t(
-    'Password must be at least 10 characters',
-    'የይለፍ ቃል ቢያንስ 10 ቁምፊ',
-    'Jecha iccitii yoo xiqqaate qubee 10',
+    'Password must be at least 12 characters and include upper, lower, number, and symbol',
+    'የይለፍ ቃል ቢያንስ 12 ቁምፊ መሆን አለበት እና አቢይ፣ ንዑስ፣ ቁጥር እና ምልክት ማካተት አለበት',
+    'Jecha iccitii yoo xiqqaate qubee 12, ol\'aanaa, gadi aanaa, lakkoofsa, fi mallattoo of keessaa qabaachuu qaba',
   );
   String get changePasswordMismatch => t(
     'Passwords do not match',

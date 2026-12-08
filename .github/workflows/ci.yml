@@ -87,7 +87,9 @@ jobs:
           deno test --allow-read \
             supabase/functions/_shared/platform_pin_test.ts \
             supabase/functions/_shared/registry_write_policy_test.ts \
-            supabase/functions/_shared/edge_auth_inventory_test.ts
+            supabase/functions/_shared/edge_auth_inventory_test.ts \
+            supabase/functions/_shared/cors_test.ts \
+            supabase/functions/_shared/password_policy_test.ts
 
   # Replays every migration into a throwaway Postgres container and checks
   # what each school role may read and write. No Supabase project is touched.

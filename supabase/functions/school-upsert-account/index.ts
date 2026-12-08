@@ -1,8 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
   ALL_PERMISSIONS,
-  MIN_PASSWORD_LENGTH,
+  passwordPolicyError,
   OWNER_ONLY_ROLES,
   ROLES,
   accountDocId,
@@ -19,9 +19,9 @@ import {
   upsertSecret,
 } from "../_shared/school_auth.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const body = await req.json();
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
       },
     );
 
-    const { data: userData, error: userErr } = jwt
+    const { data: userData } = jwt
       ? await authClient.auth.getUser(jwt)
       : await authClient.auth.getUser();
     const caller = userData.user;
@@ -85,26 +85,20 @@ Deno.serve(async (req) => {
 
     const sb = adminClient();
     if (!canManageStaff && !canWriteStudentLogin) {
-      const jwtHint = !caller
-        ? (String(userErr?.message || "").toLowerCase().includes("sub")
-          ? "cloud JWT invalid/expired (missing sub). Sign out, sign in as Admin, wait for Ready, then try again."
-          : `Admin sign-in required (no cloud session${userErr ? `: ${userErr.message}` : ""}). Sign out, sign in as Admin, wait for Ready, then try again.`)
-        : `Admin authentication required (role=${callerRole || "none"}, school=${callerSchool || "none"}, target=${schoolId}).`;
       // Initial school/admin creation must use the PIN-authorized
       // platform-create-school endpoint. This endpoint never grants bootstrap
       // admin access based only on an unclaimed school ID.
-      return errorResponse(jwtHint, 403, "denied");
+      return errorResponse("Admin authentication required.", 403, "denied");
     }
 
     const docId = accountDocId(schoolId, username);
 
     if (password) {
-      if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-        return errorResponse(
-          `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
-          400,
-          "password_too_short",
-        );
+      const policy = typeof password === "string"
+        ? passwordPolicyError(password, username)
+        : "Password is required.";
+      if (policy) {
+        return errorResponse(policy, 400, "password_too_short");
       }
       await upsertSecret(sb, username, password, schoolId);
     }

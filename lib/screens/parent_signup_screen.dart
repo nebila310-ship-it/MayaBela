@@ -168,7 +168,11 @@ class _ParentSignUpScreenState extends State<ParentSignUpScreen> {
       _setMessage(s.invalidPhone, isSuccess: false);
       return;
     }
-    if (_password.text.length < AuthService.minPasswordLength) {
+    if (AuthService.passwordPolicyError(
+          _password.text,
+          username: _phone.text,
+        ) !=
+        null) {
       _setMessage(s.passwordTooShort, isSuccess: false);
       return;
     }

@@ -97,11 +97,11 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const Key('change-password-new')),
-      'BrandNewPass99',
+      'BrandNewPass99!',
     );
     await tester.enterText(
       find.byKey(const Key('change-password-confirm')),
-      'BrandNewPass99',
+      'BrandNewPass99!',
     );
     await tester.tap(find.text('Save password'));
     await tester.pump();

@@ -1,9 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   try {
     const authHeader = req.headers.get("Authorization") || "";
@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
     if (!userData.user) return errorResponse("Sign in required.", 401);
 
     const body = await req.json();
-    const roleKey = String(body?.roleKey || userData.user.app_metadata?.role || "admin");
+    const roleKey = String(userData.user.app_metadata?.role || "teacher");
     const message = String(body?.message || "").trim();
     if (!message) return errorResponse("message required.", 400);
 

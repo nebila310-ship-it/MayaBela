@@ -1,4 +1,4 @@
-import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
   sendPlainEmail,
   isMailReady,
@@ -440,9 +440,9 @@ async function sendWhatsApp(
   return results.some((r) => r.status === "fulfilled" && r.value === true);
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders() });
   }
   if (req.method !== "POST") {
     return errorResponse("Method not allowed.", 405, "method");

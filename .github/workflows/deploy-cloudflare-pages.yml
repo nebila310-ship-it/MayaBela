@@ -60,6 +60,7 @@ jobs:
           fi
           flutter build web --release --pwa-strategy=none "${DEFINES[@]}"
           python3 web/fenote-raey-academy/build_download.py --out build/web/fenote-raey-academy
+          python3 tools/inject_sri.py build/web
           cp -f web/_redirects build/web/_redirects
           cp -f web/_headers build/web/_headers
 

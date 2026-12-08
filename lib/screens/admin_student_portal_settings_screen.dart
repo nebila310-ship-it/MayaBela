@@ -23,7 +23,7 @@ class _AdminStudentPortalSettingsScreenState
   bool _allowStudentMessaging = false;
   bool _allowClassRank = false;
   bool _saving = false;
-  final _tempPassword = TextEditingController(text: 'EduAba@2026');
+  final _tempPassword = TextEditingController();
 
   @override
   void initState() {
@@ -138,7 +138,7 @@ class _AdminStudentPortalSettingsScreenState
             decoration: const InputDecoration(
               labelText: 'Temporary password template',
               helperText:
-                  'This is the student login password until they change it. Use {year} for the current year, e.g. EduAba@{year}',
+                  'This is the student login password until they change it. Use a unique 12+ character school template with upper, lower, number, and symbol. {year} becomes the current year.',
             ),
           ),
           const Divider(height: 32),
