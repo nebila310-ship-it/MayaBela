@@ -17,6 +17,14 @@ else
   echo "PASS: no service-role secret in lib/"
 fi
 
+note "== portal must not ship Access-Control-Allow-Origin: *"
+if grep -n 'Access-Control-Allow-Origin: \*' web/_headers web/_worker.js; then
+  echo "FAIL: wildcard CORS on the portal"
+  fail=1
+else
+  echo "PASS: portal CORS is origin-locked"
+fi
+
 note "== Edge auth inventory"
 deno test --allow-read=supabase/functions \
   supabase/functions/_shared/edge_auth_inventory_test.ts \

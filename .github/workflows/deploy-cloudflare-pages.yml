@@ -63,6 +63,7 @@ jobs:
           python3 tools/inject_sri.py build/web
           cp -f web/_redirects build/web/_redirects
           cp -f web/_headers build/web/_headers
+          cp -f web/_worker.js build/web/_worker.js
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
