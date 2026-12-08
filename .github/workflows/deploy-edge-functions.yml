@@ -28,9 +28,20 @@ on:
       - "supabase/functions/school-verify-student/**"
       - "supabase/functions/school-login/**"
       - "supabase/functions/product-support-ticket/**"
+      - "supabase/functions/maya-assistant-chat/**"
+      - "supabase/functions/platform-create-school/**"
+      - "supabase/functions/platform-update-school/**"
+      - "supabase/functions/platform-owner-pin/**"
+      - "supabase/functions/platform-list-schools/**"
+      - "supabase/functions/platform-upload-mark/**"
+      - "supabase/functions/school-refresh-claims/**"
+      - "supabase/functions/school-delete-account/**"
+      - "supabase/functions/send-push/**"
+      - "supabase/functions/client-crash-report/**"
       - "supabase/functions/_shared/mailer.ts"
       - "supabase/functions/_shared/school_auth.ts"
       - "supabase/functions/_shared/cors.ts"
+      - "supabase/functions/_shared/password_policy.ts"
       - ".github/workflows/deploy-edge-functions.yml"
 
 jobs:
@@ -79,6 +90,16 @@ jobs:
           supabase functions deploy school-verify-student --project-ref "$REF" --no-verify-jwt --yes
           supabase functions deploy school-login --project-ref "$REF" --no-verify-jwt --yes
           supabase functions deploy product-support-ticket --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy maya-assistant-chat --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy platform-create-school --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy platform-update-school --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy platform-owner-pin --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy platform-list-schools --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy platform-upload-mark --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy school-refresh-claims --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy school-delete-account --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy send-push --project-ref "$REF" --no-verify-jwt --yes
+          supabase functions deploy client-crash-report --project-ref "$REF" --no-verify-jwt --yes
           set_secret() {
             local name="$1"
             local value="$2"
