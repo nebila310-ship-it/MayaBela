@@ -38,7 +38,7 @@ class PasswordStrengthMeter extends StatelessWidget {
       PasswordStrength.strong => 1.0,
     };
     final label = switch (level) {
-      PasswordStrength.empty => s.passwordStrengthHint,
+      PasswordStrength.empty => '',
       PasswordStrength.weak => s.passwordStrengthWeak,
       PasswordStrength.medium => s.passwordStrengthMedium,
       PasswordStrength.strong => s.passwordStrengthStrong,
@@ -67,27 +67,26 @@ class PasswordStrengthMeter extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
+          SizedBox(
+            height: 18,
+            child: label.isEmpty
+                ? null
+                : Text(
+                    label,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+          ),
           Text(
-            label,
+            s.passwordStrengthHint,
             style: TextStyle(
-              color: level == PasswordStrength.empty
-                  ? Colors.grey.shade700
-                  : color,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
+              color: Colors.grey.shade600,
+              fontSize: 12,
             ),
           ),
-          if (level != PasswordStrength.empty &&
-              level != PasswordStrength.strong) ...[
-            const SizedBox(height: 2),
-            Text(
-              s.passwordStrengthHint,
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 12,
-              ),
-            ),
-          ],
         ],
       ),
     );
