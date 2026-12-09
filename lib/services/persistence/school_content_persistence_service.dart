@@ -51,7 +51,10 @@ class SchoolContentPersistenceService {
     );
     await LocalJsonStore.writeList(
       _attendanceKey,
-      data.attendanceSnapshot().map(AppDataMaps.attendanceSessionToMap).toList(),
+      data
+          .attendancePersistSnapshot()
+          .map(AppDataMaps.attendanceSessionToMap)
+          .toList(),
     );
     await LocalJsonStore.writeInt(
       _announcementNextIdKey,
@@ -88,7 +91,10 @@ class SchoolContentPersistenceService {
     final data = SchoolDataService.instance;
     await LocalJsonStore.writeList(
       _attendanceKey,
-      data.attendanceSnapshot().map(AppDataMaps.attendanceSessionToMap).toList(),
+      data
+          .attendancePersistSnapshot()
+          .map(AppDataMaps.attendanceSessionToMap)
+          .toList(),
     );
     if (!pushCloud) return;
     if (session != null) {
@@ -125,7 +131,9 @@ class SchoolContentPersistenceService {
     final rows = await LocalJsonStore.readList(_calendarKey);
     final nextId = await LocalJsonStore.readInt(_calendarNextIdKey) ?? 0;
     if (rows.isEmpty && nextId <= 0) return;
-    final parsed = rows.map((m) => AppDataMaps.calendarEventFromMap(m)).toList();
+    final parsed = rows
+        .map((m) => AppDataMaps.calendarEventFromMap(m))
+        .toList();
     SchoolDataService.instance.applyPersistedCalendar(
       parsed,
       nextId: nextId > 0 ? nextId : null,
@@ -150,8 +158,7 @@ class SchoolContentPersistenceService {
     final rows = await LocalJsonStore.readList(_announcementsKey);
     final nextId = await LocalJsonStore.readInt(_announcementNextIdKey) ?? 0;
     if (rows.isEmpty && nextId <= 0) return;
-    final parsed =
-        rows.map((m) => AppDataMaps.announcementFromMap(m)).toList();
+    final parsed = rows.map((m) => AppDataMaps.announcementFromMap(m)).toList();
     SchoolDataService.instance.applyPersistedAnnouncements(
       parsed,
       nextId: nextId > 0 ? nextId : null,
@@ -161,8 +168,9 @@ class SchoolContentPersistenceService {
   Future<void> _loadAttendance() async {
     final rows = await LocalJsonStore.readList(_attendanceKey);
     if (rows.isEmpty) return;
-    final parsed =
-        rows.map((m) => AppDataMaps.attendanceSessionFromMap(m)).toList();
+    final parsed = rows
+        .map((m) => AppDataMaps.attendanceSessionFromMap(m))
+        .toList();
     SchoolDataService.instance.applyPersistedAttendance(parsed);
   }
 }

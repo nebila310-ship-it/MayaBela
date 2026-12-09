@@ -8,8 +8,10 @@ import 'package:mayabela/models/attendance_intelligence_models.dart';
 import 'package:mayabela/models/student_conduct.dart';
 import 'package:mayabela/models/teacher_features.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/demo_content.dart';
 import 'package:mayabela/services/discipline_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
+import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 
 /// Rule-based attendance intelligence on top of live sessions + Phase B grades.
@@ -22,6 +24,7 @@ class AttendanceIntelligenceService extends ChangeNotifier {
   AtRiskPolicy _policy = AtRiskPolicy.defaults;
   final Map<String, AtRiskAssessment> _assessments = {};
   bool _hydrated = false;
+  String _loadedSchoolId = '';
 
   AtRiskPolicy get policy => _policy;
 
@@ -49,11 +52,16 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     instance._policy = AtRiskPolicy.defaults;
     instance._assessments.clear();
     instance._hydrated = true;
+    instance._loadedSchoolId = instance._schoolId;
   }
 
   Future<void> ensureLoaded() async {
-    if (_hydrated) return;
+    final sid = _schoolId;
+    if (_hydrated && _loadedSchoolId == sid) return;
     _hydrated = true;
+    _loadedSchoolId = sid;
+    _policy = AtRiskPolicy.defaults;
+    _assessments.clear();
     try {
       final prefs = await SharedPreferences.getInstance();
       final policyRaw = prefs.getString(_policyKey());
@@ -73,9 +81,10 @@ class AttendanceIntelligenceService extends ChangeNotifier {
               Map<String, dynamic>.from(item),
             );
             _assessments[_assessmentId(
-              assessment.className,
-              assessment.studentName,
-            )] = assessment;
+                  assessment.className,
+                  assessment.studentName,
+                )] =
+                assessment;
           }
         }
       }
@@ -111,6 +120,7 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     required String className,
     required String studentName,
   }) {
+    if (_loadedSchoolId != _schoolId) return null;
     return _assessments[_assessmentId(className, studentName)];
   }
 
@@ -145,27 +155,68 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     return requested;
   }
 
+  bool _studentOnActiveSchool({
+    required String className,
+    required String studentName,
+    String? studentId,
+  }) {
+    final sid = _schoolId;
+    if (sid.isEmpty) return false;
+    if (!DemoContent.isRealSchool(sid)) return true;
+    final id = studentId?.trim() ?? '';
+    if (id.isNotEmpty) {
+      final byId = StudentRegistryService.instance.lookupById(
+        id,
+        schoolId: sid,
+      );
+      if (byId != null) return true;
+    }
+    final want = studentName.trim().toLowerCase();
+    if (want.isEmpty) return false;
+    for (final student in StudentRegistryService.instance.studentsForClass(
+      className,
+      schoolId: sid,
+    )) {
+      if (student.fullName.trim().toLowerCase() == want) return true;
+    }
+    return false;
+  }
+
   List<StudentRiskProfile> profiles({
     String? className,
     Iterable<String>? classNames,
   }) {
     if (_isPublicReader) return const [];
-    final allowed = _roleScope(_scopeClasses(
-      className: className,
-      classNames: classNames,
-    ));
+    if (_schoolId.isEmpty) return const [];
+    final allowed = _roleScope(
+      _scopeClasses(className: className, classNames: classNames),
+    );
     if (allowed != null && allowed.isEmpty) return const [];
 
     final roster = <String, _StudentKey>{};
     for (final session in _data.attendanceSnapshot()) {
       if (allowed != null && !allowed.contains(session.className)) continue;
       for (final entry in session.entries) {
+        if (!_studentOnActiveSchool(
+          className: session.className,
+          studentName: entry.studentName,
+          studentId: entry.studentId,
+        )) {
+          continue;
+        }
         final key = '${session.className}\u0000${entry.studentName}';
         roster[key] = _StudentKey(session.className, entry.studentName);
       }
     }
     for (final report in _data.getAllGradeReports()) {
       if (allowed != null && !allowed.contains(report.className)) continue;
+      if (!_studentOnActiveSchool(
+        className: report.className,
+        studentName: report.studentName,
+        studentId: report.studentId,
+      )) {
+        continue;
+      }
       final key = '${report.className}\u0000${report.studentName}';
       roster.putIfAbsent(
         key,
@@ -189,9 +240,10 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     String? className,
     Iterable<String>? classNames,
   }) {
-    return profiles(className: className, classNames: classNames)
-        .where((p) => p.isAtRisk)
-        .toList();
+    return profiles(
+      className: className,
+      classNames: classNames,
+    ).where((p) => p.isAtRisk).toList();
   }
 
   int atRiskCount({String? className, Iterable<String>? classNames}) =>
@@ -201,9 +253,10 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     String? className,
     Iterable<String>? classNames,
   }) {
-    return profiles(className: className, classNames: classNames)
-        .where((p) => p.patterns.isNotEmpty)
-        .toList();
+    return profiles(
+      className: className,
+      classNames: classNames,
+    ).where((p) => p.patterns.isNotEmpty).toList();
   }
 
   List<TeacherClassInsight> teacherInsights({
@@ -217,9 +270,7 @@ class AttendanceIntelligenceService extends ChangeNotifier {
       byClass.putIfAbsent(p.className, () => []).add(p);
     }
     final names = byClass.keys.toList()..sort();
-    return [
-      for (final name in names) _insightForClass(name, byClass[name]!),
-    ];
+    return [for (final name in names) _insightForClass(name, byClass[name]!)];
   }
 
   StudentRiskProfile _profileFor(String className, String studentName) {
@@ -242,7 +293,8 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     gradeReport ??= _data.getGradeReportForStudent(studentName);
     final hasGrades = gradeReport != null && gradeReport.subjects.isNotEmpty;
     final gradeAvg = hasGrades ? gradeReport.average : null;
-    final studentId = gradeReport?.studentId ??
+    final studentId =
+        gradeReport?.studentId ??
         _data
             .findStudentInClass(className: className, studentName: studentName)
             ?.id;
@@ -371,8 +423,11 @@ class AttendanceIntelligenceService extends ChangeNotifier {
         final enough =
             sessions >= AttendanceIntelligenceThresholds.minSessionsForRate;
         final rateFail =
-            enough && attendancePercent != null && attendancePercent < factor.threshold;
-        final streakFail = consecutiveAbsences >=
+            enough &&
+            attendancePercent != null &&
+            attendancePercent < factor.threshold;
+        final streakFail =
+            consecutiveAbsences >=
             AttendanceIntelligenceThresholds.consecutiveAbsenceThreshold;
         return AtRiskFactorScore(
           id: factor.id,
@@ -383,9 +438,11 @@ class AttendanceIntelligenceService extends ChangeNotifier {
           detail: attendancePercent == null
               ? 'No attendance sessions yet'
               : streakFail
-                  ? '$consecutiveAbsences consecutive absences'
-                  : 'Present ${attendancePercent.toStringAsFixed(0)}% vs ${factor.threshold.toStringAsFixed(0)}%',
-          failOverride: (rateFail || streakFail) ? true : (attendancePercent == null ? false : null),
+              ? '$consecutiveAbsences consecutive absences'
+              : 'Present ${attendancePercent.toStringAsFixed(0)}% vs ${factor.threshold.toStringAsFixed(0)}%',
+          failOverride: (rateFail || streakFail)
+              ? true
+              : (attendancePercent == null ? false : null),
         );
       case AtRiskFactorIds.participation:
         final participation = _participationScore(gradeReport);
@@ -456,14 +513,15 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     required String studentName,
     required String? studentId,
   }) {
-    final id = (studentId ??
-            _data
-                .findStudentInClass(
-                  className: className,
-                  studentName: studentName,
-                )
-                ?.id)
-        ?.trim();
+    final id =
+        (studentId ??
+                _data
+                    .findStudentInClass(
+                      className: className,
+                      studentName: studentName,
+                    )
+                    ?.id)
+            ?.trim();
     StudentConductRating? conduct;
     if (id != null && id.isNotEmpty) {
       conduct = _data.getStudentConduct(className: className, studentId: id);
@@ -519,20 +577,22 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     final gradeAverage = graded.isEmpty
         ? null
         : graded.map((s) => s.gradeAverage!).reduce((a, b) => a + b) /
-            graded.length;
+              graded.length;
     final highAbsence = students.where((s) => s.highAbsence).toList();
-    final others = students.where((s) => s.hasGrades && !s.highAbsence).toList();
+    final others = students
+        .where((s) => s.hasGrades && !s.highAbsence)
+        .toList();
     final highAbsenceGraded = highAbsence.where((s) => s.hasGrades).toList();
     final highAbsenceGradeAverage = highAbsenceGraded.isEmpty
         ? null
         : highAbsenceGraded
-                .map((s) => s.gradeAverage!)
-                .reduce((a, b) => a + b) /
-            highAbsenceGraded.length;
+                  .map((s) => s.gradeAverage!)
+                  .reduce((a, b) => a + b) /
+              highAbsenceGraded.length;
     final othersGradeAverage = others.isEmpty
         ? null
         : others.map((s) => s.gradeAverage!).reduce((a, b) => a + b) /
-            others.length;
+              others.length;
 
     String note;
     if (students.isEmpty) {
@@ -550,7 +610,8 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     } else {
       final atRisk = students.where((s) => s.isAtRisk).length;
       if (withSessions.isEmpty) {
-        note = 'Grades are on file; take attendance so absence can be compared.';
+        note =
+            'Grades are on file; take attendance so absence can be compared.';
       } else if (atRisk > 0) {
         note =
             'Weighted snapshot from grades, attendance, participation, and behaviour. '
@@ -635,7 +696,8 @@ class AttendanceIntelligenceService extends ChangeNotifier {
     };
     return AbsencePattern(
       kind: AbsencePatternKind.weekdayCluster,
-      label: '${names[bestDay] ?? 'One weekday'} account for $best of $total absences',
+      label:
+          '${names[bestDay] ?? 'One weekday'} account for $best of $total absences',
     );
   }
 }
