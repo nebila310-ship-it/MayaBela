@@ -53,7 +53,7 @@ void main() {
     expect(find.text('Submit to Majo Bridge Technologies'), findsOneWidget);
   });
 
-  testWidgets('submit shows success only after both channels accept', (
+  testWidgets('submit shows success after Gmail accepts', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 2800);
@@ -66,7 +66,7 @@ void main() {
       return ProductSupportSubmitResult(
         ticket: ticket,
         emailDelivered: true,
-        whatsAppDelivered: true,
+        whatsAppDelivered: false,
       );
     };
 
@@ -113,7 +113,7 @@ void main() {
     ProductSupportService.debugSubmit = (ticket) async =>
         ProductSupportSubmitResult(
           ticket: ticket,
-          emailDelivered: true,
+          emailDelivered: false,
           whatsAppDelivered: false,
         );
 

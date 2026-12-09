@@ -97,33 +97,32 @@ void main() {
     expect(prefill.phone, '0911000001');
   });
 
-  test('submit succeeds only when both channels are confirmed', () async {
+  test('submit succeeds when Gmail is delivered', () async {
     ProductSupportTicket? sent;
     ProductSupportService.debugSubmit = (ticket) async {
       sent = ticket;
       return ProductSupportSubmitResult(
         ticket: ticket,
         emailDelivered: true,
-        whatsAppDelivered: true,
+        whatsAppDelivered: false,
       );
     };
     final result = await ProductSupportService.instance.submit(sample());
     expect(result.delivered, isTrue);
     expect(result.emailDelivered, isTrue);
-    expect(result.whatsAppDelivered, isTrue);
+    expect(result.whatsAppDelivered, isFalse);
     expect(sent?.fullName, 'Amina Bekele');
   });
 
-  test('submit fails if WhatsApp did not accept', () async {
+  test('submit fails if Gmail did not accept', () async {
     ProductSupportService.debugSubmit = (ticket) async =>
         ProductSupportSubmitResult(
           ticket: ticket,
-          emailDelivered: true,
+          emailDelivered: false,
           whatsAppDelivered: false,
         );
     final result = await ProductSupportService.instance.submit(sample());
     expect(result.delivered, isFalse);
-    expect(result.emailDelivered, isTrue);
-    expect(result.whatsAppDelivered, isFalse);
+    expect(result.emailDelivered, isFalse);
   });
 }

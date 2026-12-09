@@ -300,6 +300,7 @@
   </footer>
   <script>
     const LIVE = "https://hwkiihonthueadbhcvfi.supabase.co/functions/v1/product-support-ticket";
+    const INBOX = "https://script.google.com/macros/s/AKfycbwjAvAtsCzteBTnXoYLe3GlFXSFAL_9z1EuZ-eQM0TvaIm1T77PKFxPmE3-Diicpds/exec";
     const ENDPOINT = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
       ? "/api/product-support"
       : LIVE;
@@ -319,34 +320,56 @@
       thanks.style.display = "none";
       btn.disabled = true;
       try {
-        const res = await fetch(ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": ANON,
-            "Authorization": "Bearer " + ANON
-          },
-          body: JSON.stringify({
-            full_name: val("full_name"),
-            role: val("role"),
-            phone: val("phone"),
-            email: val("email"),
-            school_name: val("school_name"),
-            school_id: val("school_id"),
-            city: val("city"),
-            campus: val("campus"),
-            request_type: val("request_type"),
-            module: val("module"),
-            urgency: val("urgency"),
-            summary: val("summary"),
-            details: val("details"),
-            company_website: val("company_website")
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.ok === true && data.email === true && data.whatsapp === true) {
+        const fields = {
+          full_name: val("full_name"),
+          role: val("role"),
+          phone: val("phone"),
+          email: val("email"),
+          school_name: val("school_name"),
+          school_id: val("school_id"),
+          city: val("city"),
+          campus: val("campus"),
+          request_type: val("request_type"),
+          module: val("module"),
+          urgency: val("urgency"),
+          summary: val("summary"),
+          details: val("details"),
+          company_website: val("company_website")
+        };
+        let data = {};
+        try {
+          const res = await fetch(ENDPOINT, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": ANON,
+              "Authorization": "Bearer " + ANON
+            },
+            body: JSON.stringify(fields)
+          });
+          data = await res.json().catch(() => ({}));
+        } catch (_) {
+          data = {};
+        }
+        if (!(data.ok === true && data.email === true)) {
+          const inboxRes = await fetch(INBOX, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(fields)
+          });
+          const inboxData = await inboxRes.json().catch(() => ({}));
+          data = {
+            ok: inboxData.ok === true || inboxData.email === true,
+            email: inboxData.email === true,
+            whatsapp: inboxData.whatsapp === true,
+            ticket_id: data.ticket_id || inboxData.ticketId || inboxData.ticket_id || ""
+          };
+        }
+        if (data.ok === true && data.email === true) {
           const id = data.ticket_id || "";
-          thanksDetail.textContent = "Majo Bridge Technologies has received your request. Keep this ticket number: " + id + ".";
+          thanksDetail.textContent = id
+            ? "Majo Bridge Technologies has received your request. Keep this ticket number: " + id + "."
+            : "Majo Bridge Technologies has received your request.";
           form.reset();
           form.style.display = "none";
           thanks.style.display = "block";

@@ -5,6 +5,18 @@ import {
   loadMailSecrets,
 } from "../_shared/mailer.ts";
 import {
+  COMPANY,
+  DEFAULT_INBOX_WEBAPP_URL,
+  PRODUCT,
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP,
+  fetchWithTimeout,
+  formSubmitDelivered,
+  isInboxWebAppUrl,
+  parseInboxWebAppResult,
+  type InboxChannelResult,
+} from "../_shared/product_support_delivery.ts";
+import {
   adminClient,
   assertNotRateLimited,
   clientIp,
@@ -12,11 +24,6 @@ import {
   upsertDoc,
   PLATFORM_SCHOOL_ID,
 } from "../_shared/school_auth.ts";
-
-const SUPPORT_EMAIL = "majobridgetech@gmail.com";
-const SUPPORT_WHATSAPP = "251911646444";
-const PRODUCT = "MajoBridge Smart OS";
-const COMPANY = "Majo Bridge Technologies";
 
 const REQUEST_TYPES = new Set([
   "Difficulty using the system",
@@ -35,6 +42,7 @@ type SupportSecrets = {
   greenApiToken: string;
   textmebotApiKey: string;
   whatsappWebhookUrl: string;
+  inboxWebAppUrl: string;
 };
 
 type Ticket = {
@@ -72,6 +80,7 @@ function emptySecrets(): SupportSecrets {
     greenApiToken: "",
     textmebotApiKey: "",
     whatsappWebhookUrl: "",
+    inboxWebAppUrl: "",
   };
 }
 
@@ -98,6 +107,12 @@ function secretsFromEnv(): SupportSecrets {
         Deno.env.get("PRODUCT_SUPPORT_WHATSAPP_WEBHOOK"),
       400,
     ),
+    inboxWebAppUrl: clip(
+      Deno.env.get("SUPPORT_INBOX_WEBAPP_URL") ||
+        Deno.env.get("PRODUCT_SUPPORT_SHEET_URL") ||
+        DEFAULT_INBOX_WEBAPP_URL,
+      400,
+    ),
   };
 }
 
@@ -120,6 +135,10 @@ function secretsFromDoc(doc: Record<string, unknown> | null): SupportSecrets {
       doc.whatsappWebhookUrl || doc.whatsappWebhook,
       400,
     ),
+    inboxWebAppUrl: clip(
+      doc.inboxWebAppUrl || doc.sheetWebAppUrl || doc.supportInboxUrl,
+      400,
+    ),
   };
 }
 
@@ -138,6 +157,7 @@ function mergeSecrets(
       primary.whatsappWebhookUrl,
       fallback.whatsappWebhookUrl,
     ),
+    inboxWebAppUrl: pick(primary.inboxWebAppUrl, fallback.inboxWebAppUrl),
   };
 }
 
@@ -258,47 +278,119 @@ function looksSuccessful(status: number, body: string): boolean {
   return true;
 }
 
-async function sendViaFormSubmit(ticket: Ticket, text: string): Promise<boolean> {
-  const res = await fetch(`https://formsubmit.co/ajax/${SUPPORT_EMAIL}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "User-Agent": "MajoBridge-Smart-OS-Support/1.0",
-    },
-    body: JSON.stringify({
-      _subject: ticketSubject(ticket),
-      _template: "box",
-      _captcha: "false",
-      _replyto: ticket.email || SUPPORT_EMAIL,
-      ticket_id: ticket.ticketId,
-      full_name: ticket.fullName,
-      role: ticket.role,
-      phone: ticket.phone,
-      email: ticket.email,
-      school_name: ticket.schoolName,
-      school_id: ticket.schoolId,
-      city: ticket.city,
-      campus: ticket.campus,
-      request_type: ticket.requestType,
-      module: ticket.module,
-      urgency: ticket.urgency,
-      summary: ticket.summary,
-      details: ticket.details,
-      product: PRODUCT,
-      company: COMPANY,
-      message: text,
-    }),
-  });
-  const body = await res.text();
-  if (!looksSuccessful(res.status, body)) {
-    console.error("formsubmit failed", res.status, body.slice(0, 400));
-    return false;
-  }
-  return true;
+function inboxPayload(ticket: Ticket, text: string): Record<string, string> {
+  return {
+    ticketId: ticket.ticketId,
+    ticket_id: ticket.ticketId,
+    submittedAt: ticket.submittedAt,
+    submitted_at: ticket.submittedAt,
+    fullName: ticket.fullName,
+    full_name: ticket.fullName,
+    role: ticket.role,
+    phone: ticket.phone,
+    email: ticket.email,
+    schoolName: ticket.schoolName,
+    school_name: ticket.schoolName,
+    schoolId: ticket.schoolId,
+    school_id: ticket.schoolId,
+    city: ticket.city,
+    campus: ticket.campus,
+    requestType: ticket.requestType,
+    request_type: ticket.requestType,
+    module: ticket.module,
+    urgency: ticket.urgency,
+    summary: ticket.summary,
+    details: ticket.details,
+    product: PRODUCT,
+    company: COMPANY,
+    message: text,
+  };
 }
 
-async function sendEmail(ticket: Ticket, text: string): Promise<boolean> {
+async function sendViaInboxWebApp(
+  url: string,
+  ticket: Ticket,
+  text: string,
+): Promise<InboxChannelResult> {
+  const empty = { email: false, whatsapp: false, sheet: false };
+  if (!isInboxWebAppUrl(url)) return empty;
+  try {
+    const res = await fetchWithTimeout(
+      url,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(inboxPayload(ticket, text)),
+        redirect: "follow",
+      },
+      15000,
+    );
+    const body = await res.text();
+    const parsed = parseInboxWebAppResult(res.status, body);
+    if (!parsed.email && !parsed.sheet) {
+      console.error("inbox webapp failed", res.status, body.slice(0, 400));
+    }
+    return parsed;
+  } catch (e) {
+    console.error("inbox webapp error", e);
+    return empty;
+  }
+}
+
+async function sendViaFormSubmit(ticket: Ticket, text: string): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(
+      `https://formsubmit.co/ajax/${SUPPORT_EMAIL}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "User-Agent": "MajoBridge-Smart-OS-Support/1.0",
+        },
+        body: JSON.stringify({
+          _subject: ticketSubject(ticket),
+          _template: "box",
+          _captcha: "false",
+          _replyto: ticket.email || SUPPORT_EMAIL,
+          ticket_id: ticket.ticketId,
+          full_name: ticket.fullName,
+          role: ticket.role,
+          phone: ticket.phone,
+          email: ticket.email,
+          school_name: ticket.schoolName,
+          school_id: ticket.schoolId,
+          city: ticket.city,
+          campus: ticket.campus,
+          request_type: ticket.requestType,
+          module: ticket.module,
+          urgency: ticket.urgency,
+          summary: ticket.summary,
+          details: ticket.details,
+          product: PRODUCT,
+          company: COMPANY,
+          message: text,
+        }),
+      },
+      8000,
+    );
+    const body = await res.text();
+    const type = res.headers.get("content-type") || "";
+    if (!formSubmitDelivered(res.status, type, body)) {
+      console.error("formsubmit failed", res.status, body.slice(0, 400));
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.error("formsubmit error", e);
+    return false;
+  }
+}
+
+async function sendEmailFallback(ticket: Ticket, text: string): Promise<boolean> {
   const results = await Promise.allSettled([
     sendViaFormSubmit(ticket, text),
     (async () => {
@@ -478,10 +570,17 @@ serve(async (req) => {
     );
     const secrets = mergeSecrets(envSecrets, secretsFromDoc(doc));
 
-    const [email, whatsapp] = await Promise.all([
-      sendEmail(ticket, text),
-      sendWhatsApp(ticket, text, secrets),
+    const inbox = await sendViaInboxWebApp(
+      secrets.inboxWebAppUrl,
+      ticket,
+      text,
+    );
+    const [emailFallback, whatsappFallback] = await Promise.all([
+      inbox.email ? Promise.resolve(true) : sendEmailFallback(ticket, text),
+      inbox.whatsapp ? Promise.resolve(true) : sendWhatsApp(ticket, text, secrets),
     ]);
+    const email = inbox.email || emailFallback;
+    const whatsapp = inbox.whatsapp || whatsappFallback;
 
     try {
       await upsertDoc(
@@ -492,6 +591,7 @@ serve(async (req) => {
           ...ticket,
           emailDelivered: email,
           whatsappDelivered: whatsapp,
+          sheetDelivered: inbox.sheet,
           product: PRODUCT,
           company: COMPANY,
         },
@@ -501,12 +601,13 @@ serve(async (req) => {
       console.error("support ticket persist failed", persistErr);
     }
 
-    if (email && whatsapp) {
+    if (email) {
       return jsonResponse({
         ok: true,
         ticket_id: ticket.ticketId,
         email: true,
-        whatsapp: true,
+        whatsapp,
+        sheet: inbox.sheet,
       });
     }
     return jsonResponse(
@@ -515,6 +616,7 @@ serve(async (req) => {
         ticket_id: ticket.ticketId,
         email,
         whatsapp,
+        sheet: inbox.sheet,
       },
       502,
     );
