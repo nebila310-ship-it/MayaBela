@@ -51,6 +51,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          SUPPORT_INBOX_WEBAPP_URL: ${{ secrets.SUPPORT_INBOX_WEBAPP_URL }}
           WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
           WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
           GREEN_API_INSTANCE: ${{ secrets.GREEN_API_INSTANCE }}
@@ -90,6 +91,7 @@ jobs:
             fi
           }
           set_secret CALLMEBOT_APIKEY "$CALLMEBOT_APIKEY"
+          set_secret SUPPORT_INBOX_WEBAPP_URL "$SUPPORT_INBOX_WEBAPP_URL"
           set_secret WHATSAPP_TOKEN "$WHATSAPP_TOKEN"
           set_secret WHATSAPP_PHONE_ID "$WHATSAPP_PHONE_ID"
           set_secret GREEN_API_INSTANCE "$GREEN_API_INSTANCE"
