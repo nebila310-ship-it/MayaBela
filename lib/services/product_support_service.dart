@@ -22,7 +22,7 @@ class ProductSupportSubmitResult {
   final bool emailDelivered;
   final bool whatsAppDelivered;
 
-  bool get delivered => emailDelivered && whatsAppDelivered;
+  bool get delivered => emailDelivered;
 }
 
 /// Builds a ticket from the signed-in session and submits it silently.

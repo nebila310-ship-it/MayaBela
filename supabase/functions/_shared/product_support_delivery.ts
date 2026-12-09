@@ -4,6 +4,8 @@ export const SUPPORT_EMAIL = "majobridgetech@gmail.com";
 export const SUPPORT_WHATSAPP = "251911646444";
 export const PRODUCT = "MajoBridge Smart OS";
 export const COMPANY = "Majo Bridge Technologies";
+export const DEFAULT_INBOX_WEBAPP_URL =
+  "https://script.google.com/macros/s/AKfycbwjAvAtsCzteBTnXoYLe3GlFXSFAL_9z1EuZ-eQM0TvaIm1T77PKFxPmE3-Diicpds/exec";
 
 export type InboxChannelResult = {
   email: boolean;

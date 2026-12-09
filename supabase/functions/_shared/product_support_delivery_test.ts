@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  DEFAULT_INBOX_WEBAPP_URL,
   formSubmitDelivered,
   isHtmlOrChallengeBody,
   isInboxWebAppUrl,
@@ -51,6 +52,7 @@ Deno.test("Apps Script inbox URL must be a Google macros exec endpoint", () => {
     ),
     true,
   );
+  assertEquals(isInboxWebAppUrl(DEFAULT_INBOX_WEBAPP_URL), true);
   assertEquals(isInboxWebAppUrl("https://formsubmit.co/ajax/x@y.z"), false);
   assertEquals(isInboxWebAppUrl("http://script.google.com/macros/s/x/exec"), false);
   assertEquals(isInboxWebAppUrl(""), false);

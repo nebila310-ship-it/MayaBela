@@ -6,6 +6,7 @@ import {
 } from "../_shared/mailer.ts";
 import {
   COMPANY,
+  DEFAULT_INBOX_WEBAPP_URL,
   PRODUCT,
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP,
@@ -108,7 +109,8 @@ function secretsFromEnv(): SupportSecrets {
     ),
     inboxWebAppUrl: clip(
       Deno.env.get("SUPPORT_INBOX_WEBAPP_URL") ||
-        Deno.env.get("PRODUCT_SUPPORT_SHEET_URL"),
+        Deno.env.get("PRODUCT_SUPPORT_SHEET_URL") ||
+        DEFAULT_INBOX_WEBAPP_URL,
       400,
     ),
   };
@@ -318,7 +320,7 @@ async function sendViaInboxWebApp(
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "text/plain;charset=utf-8",
           Accept: "application/json",
         },
         body: JSON.stringify(inboxPayload(ticket, text)),
@@ -599,12 +601,13 @@ serve(async (req) => {
       console.error("support ticket persist failed", persistErr);
     }
 
-    if (email && whatsapp) {
+    if (email) {
       return jsonResponse({
         ok: true,
         ticket_id: ticket.ticketId,
         email: true,
-        whatsapp: true,
+        whatsapp,
+        sheet: inbox.sheet,
       });
     }
     return jsonResponse(
@@ -613,6 +616,7 @@ serve(async (req) => {
         ticket_id: ticket.ticketId,
         email,
         whatsapp,
+        sheet: inbox.sheet,
       },
       502,
     );
