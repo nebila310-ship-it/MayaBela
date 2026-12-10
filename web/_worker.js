@@ -39,6 +39,7 @@ function jsonHeaders(request, extra) {
   const headers = {
     "Content-Type": "application/json",
     "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "private, no-store",
     Vary: "Origin",
     ...(extra || {}),
   };
