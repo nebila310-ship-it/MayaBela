@@ -64,6 +64,7 @@ jobs:
           cp -f web/_redirects build/web/_redirects
           cp -f web/_headers build/web/_headers
           cp -f web/_worker.js build/web/_worker.js
+          cp -f web/_routes.json build/web/_routes.json
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
