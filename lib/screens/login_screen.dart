@@ -9,6 +9,7 @@ import 'package:mayabela/services/app_lock_service.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/login_prefs_service.dart';
 import 'package:mayabela/platform/login_chrome_brand.dart';
+import 'package:mayabela/platform/skwasm_preview.dart';
 import 'package:mayabela/platform/school_splash_brand.dart';
 import 'package:mayabela/services/school_logo_service.dart';
 import 'package:mayabela/services/school_public_brand_service.dart';
@@ -586,6 +587,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const SkwasmPreviewChip(),
           Container(
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.94),
