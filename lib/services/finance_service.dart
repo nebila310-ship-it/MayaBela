@@ -161,6 +161,41 @@ class FinanceService extends ChangeNotifier {
     );
   }
 
+  Never _notFound() => throw StateError('not_found');
+
+  T _requireVisible<T>(Iterable<T> rows, bool Function(T) match) {
+    for (final row in rows) {
+      if (match(row)) return row;
+    }
+    _notFound();
+  }
+
+  FinanceInvoice _requireInvoice(String id) => _requireVisible(
+        _invoices,
+        (r) => r.id == id && _rowInSchool(r.schoolId),
+      );
+
+  FinancePayable _requirePayable(String id) => _requireVisible(
+        _payables,
+        (r) => r.id == id && _rowInSchool(r.schoolId),
+      );
+
+  FinanceExpense _requireExpense(String id) => _requireVisible(
+        _expenses,
+        (r) => r.id == id && _rowInSchool(r.schoolId),
+      );
+
+  FinanceCashbox _requireCashbox(String id, [String? schoolId]) =>
+      _requireVisible(
+        _cashboxes,
+        (r) => r.id == id && _rowInSchool(r.schoolId, schoolId),
+      );
+
+  FinanceBudget _requireBudget(String id, [String? schoolId]) => _requireVisible(
+        _budgets,
+        (r) => r.id == id && _rowInSchool(r.schoolId, schoolId),
+      );
+
   List<FinanceFeeStructure> structuresForSchool([String? schoolId]) {
     final sid = (schoolId ?? _schoolId).trim().toUpperCase();
     return _structures.where((s) => _rowInSchool(s.schoolId, sid)).toList();
@@ -421,7 +456,7 @@ class FinanceService extends ChangeNotifier {
     String? voucherNo,
     String? note,
   }) {
-    final budget = _budgets.firstWhere((b) => b.id == budgetId);
+    final budget = _requireBudget(budgetId);
     if (amount <= 0) throw StateError('Disbursement must be greater than zero.');
     final usage = usageForBudget(budget, budget.schoolId);
     if (amount > usage.remainingToDisburse + 0.004) {
@@ -435,7 +470,7 @@ class FinanceService extends ChangeNotifier {
         'Disburse from the treasury / collections cashbox into the budget cashbox.',
       );
     }
-    _requireFunds(fromCashboxId, amount);
+    _requireFunds(fromCashboxId, amount, budget.schoolId);
     final destId = _ensureBudgetCashbox(budget);
     final row = FinanceBudgetDisbursement(
       id: _id('DISB'),
@@ -501,15 +536,12 @@ class FinanceService extends ChangeNotifier {
     return box.id;
   }
 
-  void _requireFunds(String cashboxId, double amount) {
+  void _requireFunds(String cashboxId, double amount, [String? schoolId]) {
+    final box = _requireCashbox(cashboxId, schoolId);
     final available = expectedCash(cashboxId);
     if (available + 0.004 < amount) {
-      final box = _cashboxes.cast<FinanceCashbox?>().firstWhere(
-            (c) => c!.id == cashboxId,
-            orElse: () => null,
-          );
       throw StateError(
-        'Not enough money in ${box?.name ?? 'the cashbox'} '
+        'Not enough money in ${box.name} '
         '(${_etb(available)} on hand).',
       );
     }
@@ -522,6 +554,9 @@ class FinanceService extends ChangeNotifier {
           orElse: () => null,
         );
     if (budget == null) return;
+    if (!_rowInSchool(budget.schoolId, schoolId)) {
+      _notFound();
+    }
     final usage = usageForBudget(budget, schoolId);
     if (usage.actual + amount > budget.amount + 0.004) {
       throw StateError(
@@ -538,7 +573,7 @@ class FinanceService extends ChangeNotifier {
     required String note,
     required String reference,
   }) {
-    _requireFunds(cashboxId, amount);
+    _requireFunds(cashboxId, amount, schoolId);
     _cashMoves.add(
       FinanceCashMovement(
         id: _id('CSHM'),
@@ -555,7 +590,13 @@ class FinanceService extends ChangeNotifier {
   }
 
   String? _fallbackCashbox(String schoolId, {String? preferred}) {
-    if (preferred != null && preferred.isNotEmpty) return preferred;
+    if (preferred != null && preferred.isNotEmpty) {
+      final match = _cashboxes.cast<FinanceCashbox?>().firstWhere(
+            (c) => c!.id == preferred && _rowInSchool(c.schoolId, schoolId),
+            orElse: () => null,
+          );
+      if (match != null) return match.id;
+    }
     final boxes = cashboxesForSchool(schoolId);
     if (boxes.isEmpty) return null;
     final general = boxes.where(
@@ -602,7 +643,7 @@ class FinanceService extends ChangeNotifier {
     String? reference,
     String? cashboxId,
   }) {
-    final row = _payables.firstWhere((p) => p.id == id);
+    final row = _requirePayable(id);
     if (!row.approved) {
       throw StateError('Approve the supplier bill before recording payment.');
     }
@@ -636,7 +677,7 @@ class FinanceService extends ChangeNotifier {
   }
 
   FinancePayable approvePayable(String id) {
-    final row = _payables.firstWhere((p) => p.id == id);
+    final row = _requirePayable(id);
     row.approved = true;
     row.approvedBy = _actor;
     _auditAdd(row.schoolId, 'payable_approve', '${row.supplier} ${row.id}');
@@ -697,8 +738,10 @@ class FinanceService extends ChangeNotifier {
     String? notes,
     bool active = true,
   }) {
-    final index = _structures.indexWhere((s) => s.id == id);
-    if (index < 0) throw StateError('Fee plan not found.');
+    final index = _structures.indexWhere(
+      (s) => s.id == id && _rowInSchool(s.schoolId),
+    );
+    if (index < 0) throw StateError('not_found');
     final previous = _structures[index];
     final row = FinanceFeeStructure(
       id: previous.id,
@@ -830,7 +873,7 @@ class FinanceService extends ChangeNotifier {
     String? cashboxId,
     DateTime? paidAt,
   }) {
-    final invoice = _invoices.firstWhere((i) => i.id == invoiceId);
+    final invoice = _requireInvoice(invoiceId);
     if (amount <= 0) {
       throw StateError('Payment must be greater than zero.');
     }
@@ -854,7 +897,9 @@ class FinanceService extends ChangeNotifier {
     final plan = invoice.structureId == null
         ? null
         : _structures.cast<FinanceFeeStructure?>().firstWhere(
-              (s) => s!.id == invoice.structureId,
+              (s) =>
+                  s!.id == invoice.structureId &&
+                  _rowInSchool(s.schoolId, invoice.schoolId),
               orElse: () => null,
             );
     final box = cashboxId ??
@@ -892,7 +937,8 @@ class FinanceService extends ChangeNotifier {
     final day = DateTime.now();
     final stamp =
         '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';
-    final count = _payments.where((p) => p.schoolId == schoolId).length + 1;
+    final count =
+        _payments.where((p) => _rowInSchool(p.schoolId, schoolId)).length + 1;
     return 'REC-$stamp-${count.toString().padLeft(3, '0')}';
   }
 
@@ -933,7 +979,7 @@ class FinanceService extends ChangeNotifier {
     String? note,
     String? reference,
   }) {
-    final box = _cashboxes.firstWhere((c) => c.id == cashboxId);
+    final box = _requireCashbox(cashboxId);
     if (amount <= 0) throw StateError('Amount must be greater than zero.');
     final move = FinanceCashMovement(
       id: _id('CSHM'),
@@ -962,9 +1008,12 @@ class FinanceService extends ChangeNotifier {
       throw StateError('Choose two different cashboxes.');
     }
     if (amount <= 0) throw StateError('Amount must be greater than zero.');
-    _requireFunds(fromCashboxId, amount);
-    final from = _cashboxes.firstWhere((c) => c.id == fromCashboxId);
-    final to = _cashboxes.firstWhere((c) => c.id == toCashboxId);
+    final from = _requireCashbox(fromCashboxId);
+    final to = _requireCashbox(toCashboxId);
+    if (!_rowInSchool(to.schoolId, from.schoolId)) {
+      _notFound();
+    }
+    _requireFunds(fromCashboxId, amount, from.schoolId);
     final ref = _id('XFER');
     _cashMoves.add(
       FinanceCashMovement(
@@ -1006,7 +1055,7 @@ class FinanceService extends ChangeNotifier {
 
   double expectedCash(String cashboxId) {
     final box = _cashboxes.cast<FinanceCashbox?>().firstWhere(
-          (c) => c!.id == cashboxId,
+          (c) => c!.id == cashboxId && _rowInSchool(c.schoolId),
           orElse: () => null,
         );
     if (box == null) return 0;
@@ -1025,7 +1074,7 @@ class FinanceService extends ChangeNotifier {
     required double counted,
     DateTime? day,
   }) {
-    final box = _cashboxes.firstWhere((c) => c.id == cashboxId);
+    final box = _requireCashbox(cashboxId);
     final close = FinanceCashClose(
       id: _id('CLS'),
       schoolId: box.schoolId,
@@ -1085,7 +1134,7 @@ class FinanceService extends ChangeNotifier {
   }
 
   FinanceExpense approveExpense(String id, {String? note}) {
-    final row = _expenses.firstWhere((e) => e.id == id);
+    final row = _requireExpense(id);
     final isOwner = AuthService.currentUser?.roleKey == AuthService.roleAdmin;
     if (!isOwner && row.requestedBy == _actor) {
       throw StateError('You cannot approve your own expense request.');
@@ -1104,7 +1153,7 @@ class FinanceService extends ChangeNotifier {
     String? reference,
     String? cashboxId,
   }) {
-    final row = _expenses.firstWhere((e) => e.id == id);
+    final row = _requireExpense(id);
     if (row.status == FinanceExpenseStatus.requested) {
       throw StateError('Approve the expense before recording payment.');
     }
@@ -1118,7 +1167,7 @@ class FinanceService extends ChangeNotifier {
             : null);
     if (box != null) {
       final dest = _cashboxes.cast<FinanceCashbox?>().firstWhere(
-            (c) => c!.id == box,
+            (c) => c!.id == box && _rowInSchool(c.schoolId, row.schoolId),
             orElse: () => null,
           );
       if (dest?.budgetId != null) {
@@ -1147,7 +1196,7 @@ class FinanceService extends ChangeNotifier {
   }
 
   FinanceExpense rejectExpense(String id) {
-    final row = _expenses.firstWhere((e) => e.id == id);
+    final row = _requireExpense(id);
     row.status = FinanceExpenseStatus.rejected;
     row.approvedBy = _actor;
     _auditAdd(row.schoolId, 'expense_reject', row.id);

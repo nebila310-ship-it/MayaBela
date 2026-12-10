@@ -8367,7 +8367,9 @@ class SchoolDataService {
   /// Fees for the signed-in school. Sample invoices stay on TB-001.
   List<FeeRecord> feesForSchool(String? schoolId) {
     final sid = (schoolId ?? '').trim().toUpperCase();
-    if (sid.isEmpty) return List.unmodifiable(_fees);
+    if (sid.isEmpty) {
+      return _fees.where(isBuiltInDemoFee).toList(growable: false);
+    }
     final students = StudentRegistryService.instance.studentsForSchool(sid);
     final ids = <String>{
       for (final student in students)
@@ -8388,9 +8390,22 @@ class SchoolDataService {
         .toList(growable: false);
   }
 
+  /// Cloud push must send this school only, never the whole device snapshot.
+  List<FeeRecord> feesForCloudPush() {
+    final sid = AuthService.activeSchoolId;
+    return feesForSchool(sid)
+        .where((fee) {
+          if (!DemoContent.isRealSchool(sid)) return true;
+          return !isBuiltInDemoFee(fee);
+        })
+        .toList(growable: false);
+  }
+
   List<FeeRecord> getAllFees() {
     final sid = AuthService.activeSchoolId?.trim();
-    if (sid == null || sid.isEmpty) return List.unmodifiable(_fees);
+    if (sid == null || sid.isEmpty) {
+      return _fees.where(isBuiltInDemoFee).toList(growable: false);
+    }
     return List.unmodifiable(feesForSchool(sid));
   }
 
@@ -8402,7 +8417,7 @@ class SchoolDataService {
         .where((id) => id.isNotEmpty)
         .toSet();
     final childNames = children.map((c) => c.name.trim()).toSet();
-    return _fees.where((f) {
+    return getAllFees().where((f) {
       final sid = f.studentId?.trim().toUpperCase();
       if (sid != null && sid.isNotEmpty) {
         return childIds.contains(sid);
@@ -8429,8 +8444,14 @@ class SchoolDataService {
 
   bool payFee(String feeId, String method) {
     try {
-      final fee = _fees.firstWhere((f) => f.id == feeId);
-      if (fee.isPaid) return false;
+      final visible = AuthService.currentUser?.roleKey == AuthService.roleParent
+          ? getFeesForParent()
+          : getAllFees();
+      final fee = visible.cast<FeeRecord?>().firstWhere(
+            (f) => f!.id == feeId,
+            orElse: () => null,
+          );
+      if (fee == null || fee.isPaid) return false;
 
       fee.status = FeeStatus.paid;
       fee.paidVia = method;

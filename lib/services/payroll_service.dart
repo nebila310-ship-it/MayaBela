@@ -7,6 +7,7 @@ import 'package:mayabela/services/employee_registry_service.dart';
 import 'package:mayabela/services/ethiopia_payroll_tax.dart';
 import 'package:mayabela/services/persistence/payroll_persistence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/school_scope.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 
 class PayrollService extends ChangeNotifier {
@@ -25,6 +26,13 @@ class PayrollService extends ChangeNotifier {
           .toUpperCase();
 
   String get _username => AuthService.currentUser?.username ?? '';
+
+  bool _rowInSchool(String recordSchoolId, [String? schoolId]) {
+    return schoolRecordMatchesViewer(
+      recordSchoolId,
+      viewerSchoolId: schoolId ?? _schoolId,
+    );
+  }
 
   Future<void> ensureLoaded() async {
     if (_loaded) return;
@@ -54,10 +62,19 @@ class PayrollService extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Map<String, dynamic>> profileMaps() =>
-      _profiles.map((e) => e.toMap()).toList();
+  List<Map<String, dynamic>> profileMaps({bool activeSchoolOnly = false}) {
+    final rows = activeSchoolOnly
+        ? _profiles.where((p) => _rowInSchool(p.schoolId))
+        : _profiles;
+    return rows.map((e) => e.toMap()).toList();
+  }
 
-  List<Map<String, dynamic>> runMaps() => _runs.map((e) => e.toMap()).toList();
+  List<Map<String, dynamic>> runMaps({bool activeSchoolOnly = false}) {
+    final rows = activeSchoolOnly
+        ? _runs.where((r) => _rowInSchool(r.schoolId))
+        : _runs;
+    return rows.map((e) => e.toMap()).toList();
+  }
 
   List<PayrollPerson> peopleForSchool([String? schoolId]) {
     final sid = (schoolId ?? _schoolId).toUpperCase();
@@ -110,7 +127,10 @@ class PayrollService extends ChangeNotifier {
 
   PayrollProfile? profileFor(PayrollPerson person) {
     for (final row in _profiles) {
-      if (row.id == person.profileId) return row;
+      if (row.id == person.profileId &&
+          _rowInSchool(row.schoolId, person.schoolId)) {
+        return row;
+      }
     }
     return null;
   }
@@ -164,7 +184,9 @@ class PayrollService extends ChangeNotifier {
       notes: notes.trim(),
       updatedAt: now,
     );
-    _profiles.removeWhere((p) => p.id == row.id);
+    _profiles.removeWhere(
+      (p) => p.id == row.id && _rowInSchool(p.schoolId, row.schoolId),
+    );
     _profiles.add(row);
     await PayrollPersistenceService.instance.saveFromService();
     notifyListeners();
@@ -173,7 +195,7 @@ class PayrollService extends ChangeNotifier {
 
   List<PayrollRun> runsForSchool([String? schoolId]) {
     final sid = (schoolId ?? _schoolId).toUpperCase();
-    return _runs.where((r) => r.schoolId == sid).toList()
+    return _runs.where((r) => _rowInSchool(r.schoolId, sid)).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 

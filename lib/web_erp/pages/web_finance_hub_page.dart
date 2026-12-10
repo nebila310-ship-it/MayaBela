@@ -271,7 +271,8 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
           ...rows.map((s) {
             final box = s.collectionCashboxId == null
                 ? null
-                : FinanceService.instance.cashboxes
+                : FinanceService.instance
+                    .cashboxesForSchool()
                     .cast<FinanceCashbox?>()
                     .firstWhere(
                       (c) => c!.id == s.collectionCashboxId,
@@ -484,7 +485,8 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
           ...rows.map((e) {
             final box = e.cashboxId == null
                 ? null
-                : FinanceService.instance.cashboxes
+                : FinanceService.instance
+                    .cashboxesForSchool()
                     .cast<FinanceCashbox?>()
                     .firstWhere(
                       (c) => c!.id == e.cashboxId,
@@ -564,7 +566,8 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
                 : const Color(0xFF0891B2);
             final box = usage.budget.cashboxId == null
                 ? null
-                : FinanceService.instance.cashboxes
+                : FinanceService.instance
+                    .cashboxesForSchool()
                     .cast<FinanceCashbox?>()
                     .firstWhere(
                       (c) => c!.id == usage.budget.cashboxId,
@@ -626,7 +629,8 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
           ...rows.map((bill) {
             final box = bill.cashboxId == null
                 ? null
-                : FinanceService.instance.cashboxes
+                : FinanceService.instance
+                    .cashboxesForSchool()
                     .cast<FinanceCashbox?>()
                     .firstWhere(
                       (c) => c!.id == bill.cashboxId,
@@ -1910,7 +1914,8 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
   String? _defaultCollectionsCashbox(FinanceInvoice invoice) {
     final plan = invoice.structureId == null
         ? null
-        : FinanceService.instance.structures
+        : FinanceService.instance
+            .structuresForSchool()
             .cast<FinanceFeeStructure?>()
             .firstWhere(
               (s) => s!.id == invoice.structureId,
@@ -1927,7 +1932,8 @@ class _WebFinanceHubPageState extends State<WebFinanceHubPage> {
 
   String? _budgetCashboxId(String? budgetId) {
     if (budgetId == null) return null;
-    return FinanceService.instance.budgets
+    return FinanceService.instance
+        .budgetsForSchool()
         .cast<FinanceBudget?>()
         .firstWhere((b) => b!.id == budgetId, orElse: () => null)
         ?.cashboxId;
