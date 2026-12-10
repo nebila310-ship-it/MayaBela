@@ -18,6 +18,7 @@ import {
   profileFromAccount,
   upsertSecret,
 } from "../_shared/school_auth.ts";
+import { preserveTeacherClassAssignments } from "../_shared/registry_write_policy.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -276,11 +277,21 @@ serve(async (req) => {
         teacher.teacherId = teacherId;
         teacher.schoolId = schoolId;
         teacher.updatedAt = new Date().toISOString();
+        const priorTeacher = await getDoc(
+          sb,
+          "teacher_registry",
+          teacherId,
+          schoolId,
+        );
+        const mergedTeacher = preserveTeacherClassAssignments(
+          teacher,
+          priorTeacher,
+        );
         const { error: teacherErr } = await sb.from("app_documents").upsert({
           collection: "teacher_registry",
           doc_id: teacherId,
           school_id: schoolId,
-          data: teacher,
+          data: mergedTeacher,
           updated_at: new Date().toISOString(),
         }, { onConflict: "collection,school_id,doc_id" });
         if (teacherErr) {

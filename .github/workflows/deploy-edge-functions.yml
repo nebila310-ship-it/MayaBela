@@ -30,6 +30,7 @@ on:
       - "supabase/functions/product-support-ticket/**"
       - "supabase/functions/_shared/mailer.ts"
       - "supabase/functions/_shared/school_auth.ts"
+      - "supabase/functions/_shared/registry_write_policy.ts"
       - "supabase/functions/_shared/cors.ts"
       - ".github/workflows/deploy-edge-functions.yml"
 
