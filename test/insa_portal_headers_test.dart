@@ -26,6 +26,22 @@ void main() {
     expect(text, isNot(contains('Access-Control-Allow-Origin: *')));
     expect(text, isNot(contains("= '*'")));
     expect(text, isNot(contains('= "*"')));
+    expect(text, contains('apexToWwwRedirect'));
+    expect(text, contains('www.majobridge.com'));
+    expect(text, contains("!== \"majobridge.com\""));
+    expect(text, isNot(contains('abort(), 4000')));
+    expect(text, contains('abort(), 10000'));
+  });
+
+  test('apex majobridge.com redirects to www and leaves school hosts alone', () {
+    final redirects = File('web/_redirects').readAsStringSync();
+    expect(
+      redirects,
+      contains(
+        'https://majobridge.com/*    https://www.majobridge.com/:splat    301',
+      ),
+    );
+    expect(redirects, isNot(contains('fnote-raey.majobridge.com/*')));
   });
 
   test('web bootstrap keeps the school JWT out of localStorage', () {
@@ -33,5 +49,7 @@ void main() {
         File('lib/database/supabase/supabase_bootstrap.dart').readAsStringSync();
     expect(text, contains('HttpOnlyCookieLocalStorage'));
     expect(text, isNot(contains('EmptyLocalStorage')));
+    expect(text, contains('unawaited(restoreWebCookieSession())'));
+    expect(text, contains('Duration(seconds: kIsWeb ? 8 : 20)'));
   });
 }

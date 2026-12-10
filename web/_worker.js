@@ -103,9 +103,26 @@ function stripWildcardCors(response) {
   });
 }
 
+function apexToWwwRedirect(request) {
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return null;
+  }
+  // Host-only `__Host-` cookies do not follow www ↔ apex. Keep school
+  // subdomains (fnote-raey.majobridge.com) and Pages previews untouched.
+  if (url.hostname.toLowerCase() !== "majobridge.com") return null;
+  url.hostname = "www.majobridge.com";
+  const status =
+    request.method === "GET" || request.method === "HEAD" ? 301 : 308;
+  return Response.redirect(url.toString(), status);
+}
+
 async function refreshSupabaseSession(refreshToken) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
+  // East Africa → us-east-2 Auth often exceeds 4s. Stay under Pages' 30s.
+  const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch(
       `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
@@ -192,6 +209,8 @@ async function handleSession(request) {
 export default {
   async fetch(request, env) {
     try {
+      const canonical = apexToWwwRedirect(request);
+      if (canonical) return canonical;
       const url = new URL(request.url);
       if (url.pathname === "/api/session") {
         return await handleSession(request);
