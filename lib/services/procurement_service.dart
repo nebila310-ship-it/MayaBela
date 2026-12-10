@@ -8,6 +8,7 @@ import 'package:mayabela/services/persistence/procurement_persistence_service.da
 import 'package:mayabela/services/platform_audit_log_service.dart';
 import 'package:mayabela/services/school_audit_log_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
+import 'package:mayabela/services/school_scope.dart';
 
 /// Procurement & store workflow engine.
 ///
@@ -29,7 +30,18 @@ class ProcurementService extends ChangeNotifier {
   final List<PurchaseRequest> _purchases = [];
   final List<IssueRequest> _issues = [];
 
-  String? get _schoolId => AuthService.activeSchoolId;
+  String? get _schoolId {
+    final raw = AuthService.activeSchoolId?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    return raw.toUpperCase();
+  }
+
+  bool _visibleOnActiveSchool(String? recordSchoolId) =>
+      schoolRecordMatchesViewer(
+        recordSchoolId,
+        viewerSchoolId: _schoolId,
+      );
+
   String get _username =>
       (AuthService.currentUser?.username ?? '').toLowerCase();
   String get _displayName {
@@ -43,17 +55,11 @@ class ProcurementService extends ChangeNotifier {
   List<IssueRequest> issuesSnapshot() => List.unmodifiable(_issues);
 
   List<PurchaseRequest> purchasesForSchool() {
-    final sid = _schoolId;
-    return _purchases
-        .where((r) => sid == null || r.schoolId == null || r.schoolId == sid)
-        .toList();
+    return _purchases.where((r) => _visibleOnActiveSchool(r.schoolId)).toList();
   }
 
   List<IssueRequest> issuesForSchool() {
-    final sid = _schoolId;
-    return _issues
-        .where((r) => sid == null || r.schoolId == null || r.schoolId == sid)
-        .toList();
+    return _issues.where((r) => _visibleOnActiveSchool(r.schoolId)).toList();
   }
 
   int get pendingPurchaseCount => purchasesForSchool()
@@ -74,6 +80,32 @@ class ProcurementService extends ChangeNotifier {
       ..clear()
       ..addAll(issues);
     notifyListeners();
+  }
+
+  /// Cloud rows for the signed-in school replace that school's local copies.
+  /// Other schools on this device stay put so a Mayu pull cannot wipe MAL838.
+  void mergeCloudForActiveSchool({
+    required List<PurchaseRequest> purchases,
+    required List<IssueRequest> issues,
+  }) {
+    final incomingPurchaseIds = {for (final row in purchases) row.id};
+    final incomingIssueIds = {for (final row in issues) row.id};
+    final keptPurchases = [
+      for (final row in _purchases)
+        if (!incomingPurchaseIds.contains(row.id) &&
+            !_visibleOnActiveSchool(row.schoolId))
+          row,
+    ];
+    final keptIssues = [
+      for (final row in _issues)
+        if (!incomingIssueIds.contains(row.id) &&
+            !_visibleOnActiveSchool(row.schoolId))
+          row,
+    ];
+    applyPersistedData(
+      purchases: [...keptPurchases, ...purchases],
+      issues: [...keptIssues, ...issues],
+    );
   }
 
   /// Unique across devices (multiple staff create requests concurrently).
@@ -374,7 +406,9 @@ class ProcurementService extends ChangeNotifier {
 
   PurchaseRequest? _findPurchase(String id) {
     try {
-      return _purchases.firstWhere((r) => r.id == id);
+      return _purchases.firstWhere(
+        (r) => r.id == id && _visibleOnActiveSchool(r.schoolId),
+      );
     } catch (_) {
       return null;
     }
@@ -382,7 +416,9 @@ class ProcurementService extends ChangeNotifier {
 
   IssueRequest? _findIssue(String id) {
     try {
-      return _issues.firstWhere((r) => r.id == id);
+      return _issues.firstWhere(
+        (r) => r.id == id && _visibleOnActiveSchool(r.schoolId),
+      );
     } catch (_) {
       return null;
     }

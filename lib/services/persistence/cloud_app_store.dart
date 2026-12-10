@@ -2187,14 +2187,14 @@ class CloudAppStore {
     await _pushSafe(
       () => _crud.writeBatch(
         collection: AppCollections.purchaseRequests,
-        items: svc.purchasesSnapshot().map((e) => e.toMap()).toList(),
+        items: svc.purchasesForSchool().map((e) => e.toMap()).toList(),
         docIdFor: (item) => item['id'] as String,
       ),
     );
     await _pushSafe(
       () => _crud.writeBatch(
         collection: AppCollections.issueRequests,
-        items: svc.issuesSnapshot().map((e) => e.toMap()).toList(),
+        items: svc.issuesForSchool().map((e) => e.toMap()).toList(),
         docIdFor: (item) => item['id'] as String,
       ),
     );
@@ -3673,7 +3673,7 @@ class CloudAppStore {
         issues.add(IssueRequest.fromMap(map));
       } catch (_) {}
     }
-    ProcurementService.instance.applyPersistedData(
+    ProcurementService.instance.mergeCloudForActiveSchool(
       purchases: purchases,
       issues: issues,
     );
