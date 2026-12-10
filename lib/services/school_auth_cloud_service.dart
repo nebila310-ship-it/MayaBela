@@ -28,6 +28,7 @@ class SchoolAuthCloudResult {
   final RegisteredUser? profile;
   final bool teacherSynced;
   final String? applicationId;
+
   /// `mail` = Resend/SMTP 6-digit code. `auth` = Supabase Auth mailer.
   final String? via;
 }
@@ -91,7 +92,7 @@ class SchoolAuthCloudService {
     try {
       final token =
           SupabaseBootstrap.client.auth.currentSession?.accessToken.trim() ??
-              '';
+          '';
       if (token.isEmpty) return null;
       return schoolIdFromJwtPayload(_jwtPayload(token));
     } catch (_) {}
@@ -107,7 +108,7 @@ class SchoolAuthCloudService {
     try {
       final token =
           SupabaseBootstrap.client.auth.currentSession?.accessToken.trim() ??
-              '';
+          '';
       if (token.isEmpty) return const [];
       return classNamesFromJwtPayload(_jwtPayload(token));
     } catch (_) {}
@@ -160,7 +161,7 @@ class SchoolAuthCloudService {
     try {
       final token =
           SupabaseBootstrap.client.auth.currentSession?.accessToken.trim() ??
-              '';
+          '';
       if (token.isEmpty) return false;
       return schoolClaimsArePresent(_claimsFromAccessToken(token));
     } catch (_) {}
@@ -173,7 +174,7 @@ class SchoolAuthCloudService {
     try {
       final token =
           SupabaseBootstrap.client.auth.currentSession?.accessToken.trim() ??
-              '';
+          '';
       if (token.isEmpty) return null;
       return jwtKindFromPayload(_jwtPayload(token));
     } catch (_) {}
@@ -187,7 +188,7 @@ class SchoolAuthCloudService {
     try {
       final token =
           SupabaseBootstrap.client.auth.currentSession?.accessToken.trim() ??
-              '';
+          '';
       if (token.isEmpty) return false;
       return jwtMayWriteAppDocuments(_jwtPayload(token));
     } catch (_) {}
@@ -228,6 +229,74 @@ class SchoolAuthCloudService {
     if (expiresAtUnixSeconds == null) return true;
     final nowSec = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
     return expiresAtUnixSeconds - nowSec >= minTtl.inSeconds;
+  }
+
+  /// Drop a previous cookie/JWT only when one is already in memory. A local
+  /// signOut with no session is a 0–2s no-op that still sat on the Login tap.
+  @visibleForTesting
+  static bool shouldClearLocalAuthBeforeSchoolLogin(bool hasExistingSession) {
+    return hasExistingSession;
+  }
+
+  /// GoTrue session JSON from school-login tokens so [GoTrueClient.recoverSession]
+  /// can attach them without Auth `/user` (getUser).
+  ///
+  /// Null when the access token is missing, stale, not an authenticated user,
+  /// or has no school claims — callers then fall back to [GoTrueClient.setSession].
+  @visibleForTesting
+  static String? sessionJsonFromLoginTokens({
+    required String accessToken,
+    required String refreshToken,
+    DateTime? now,
+  }) {
+    if (accessToken.trim().isEmpty || refreshToken.trim().isEmpty) {
+      return null;
+    }
+    final payload = _jwtPayload(accessToken);
+    if (payload.isEmpty) return null;
+    if (jwtKindFromPayload(payload) != 'authenticated') return null;
+    final sub = '${payload['sub'] ?? ''}'.trim();
+    if (sub.isEmpty) return null;
+    final exp = payload['exp'];
+    if (exp is! int) return null;
+    if (!accessTokenIsFresh(exp, now: now)) return null;
+    final app = payload['app_metadata'];
+    final appMeta = app is Map ? Map<String, dynamic>.from(app) : null;
+    if (!schoolClaimsArePresent(appMeta)) return null;
+
+    final userMetaRaw = payload['user_metadata'];
+    final userMeta = userMetaRaw is Map
+        ? Map<String, dynamic>.from(userMetaRaw)
+        : <String, dynamic>{};
+    final iat = payload['iat'];
+    final nowSec = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
+    final issuedAt = iat is int ? iat : nowSec;
+    final email = '${payload['email'] ?? userMeta['email'] ?? ''}'.trim();
+    final phone = '${payload['phone'] ?? userMeta['phone'] ?? ''}'.trim();
+    final aud = '${payload['aud'] ?? 'authenticated'}'.trim();
+    if (aud.isEmpty) return null;
+
+    return jsonEncode({
+      'access_token': accessToken,
+      'refresh_token': refreshToken,
+      'token_type': 'bearer',
+      'expires_in': exp - issuedAt,
+      'expires_at': exp,
+      'user': {
+        'id': sub,
+        'aud': aud,
+        'role': 'authenticated',
+        'email': email.isEmpty ? null : email,
+        'phone': phone.isEmpty ? null : phone,
+        'app_metadata': appMeta,
+        'user_metadata': userMeta,
+        'created_at': DateTime.fromMillisecondsSinceEpoch(
+          issuedAt * 1000,
+          isUtc: true,
+        ).toIso8601String(),
+        'is_anonymous': false,
+      },
+    });
   }
 
   static Map<String, dynamic> schoolClaimsFromAccessToken(String accessToken) =>
@@ -306,19 +375,17 @@ class SchoolAuthCloudService {
       if (!live()) return false;
 
       final session = SupabaseBootstrap.client.auth.currentSession;
-      final tokenExpiring = session != null &&
-          !accessTokenIsFresh(session.expiresAt);
+      final tokenExpiring =
+          session != null && !accessTokenIsFresh(session.expiresAt);
       if (session != null && tokenExpiring) {
         if (!live()) return false;
         try {
-          await SupabaseBootstrap.client.auth
-              .refreshSession()
-              .timeout(const Duration(seconds: 8));
+          await SupabaseBootstrap.client.auth.refreshSession().timeout(
+            const Duration(seconds: 8),
+          );
         } catch (e) {
           if (kDebugMode) {
-            debugPrint(
-              'SchoolAuthCloudService.refreshSession skipped: $e',
-            );
+            debugPrint('SchoolAuthCloudService.refreshSession skipped: $e');
           }
           // Keep the existing token if it still carries school claims.
           if (!live()) return false;
@@ -428,10 +495,12 @@ class SchoolAuthCloudService {
         try {
           // ignore: avoid_dynamic_calls
           final decoded = t; // parsed below via regex fallbacks
-          final codeMatch =
-              RegExp(r'"code"\s*:\s*"([^"]+)"').firstMatch(decoded);
-          final errMatch =
-              RegExp(r'"error"\s*:\s*"([^"]+)"').firstMatch(decoded);
+          final codeMatch = RegExp(
+            r'"code"\s*:\s*"([^"]+)"',
+          ).firstMatch(decoded);
+          final errMatch = RegExp(
+            r'"error"\s*:\s*"([^"]+)"',
+          ).firstMatch(decoded);
           if (codeMatch != null || errMatch != null) {
             return {
               if (codeMatch != null) 'code': codeMatch.group(1),
@@ -452,7 +521,8 @@ class SchoolAuthCloudService {
     }
     final details = '${e.details}'.toLowerCase();
     if (details.contains('rate')) return 'rate_limited';
-    if (details.contains('mail_not_configured') || details.contains('mail_send')) {
+    if (details.contains('mail_not_configured') ||
+        details.contains('mail_send')) {
       return 'mail_not_configured';
     }
     if (details.contains('school_blocked')) return 'school_inactive';
@@ -477,6 +547,34 @@ class SchoolAuthCloudService {
     return null;
   }
 
+  Future<void> _attachSchoolLoginSession({
+    required String refreshToken,
+    String? accessToken,
+  }) async {
+    final recovered = (accessToken != null && accessToken.isNotEmpty)
+        ? sessionJsonFromLoginTokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+          )
+        : null;
+    if (recovered != null) {
+      try {
+        await SupabaseBootstrap.client.auth.recoverSession(recovered);
+        return;
+      } catch (_) {}
+    }
+    try {
+      await SupabaseBootstrap.client.auth.setSession(
+        refreshToken,
+        accessToken: accessToken,
+      );
+    } catch (_) {
+      try {
+        await SupabaseBootstrap.client.auth.setSession(refreshToken);
+      } catch (_) {}
+    }
+  }
+
   Future<SchoolAuthCloudResult> login({
     required String roleKey,
     required String username,
@@ -484,18 +582,24 @@ class SchoolAuthCloudService {
     String? schoolId,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
 
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
       // Drop a previous cookie session so school-login uses the anon key,
       // not a stale JWT from another account on this browser.
-      try {
-        await SupabaseBootstrap.client.auth
-            .signOut(scope: SignOutScope.local)
-            .timeout(const Duration(seconds: 2));
-      } catch (_) {}
+      final existingSession = SupabaseBootstrap.client.auth.currentSession;
+      if (shouldClearLocalAuthBeforeSchoolLogin(existingSession != null)) {
+        try {
+          await SupabaseBootstrap.client.auth
+              .signOut(scope: SignOutScope.local)
+              .timeout(const Duration(seconds: 2));
+        } catch (_) {}
+      }
 
       final data = await _invoke('school-login', {
         'username': username.trim(),
@@ -524,20 +628,14 @@ class SchoolAuthCloudService {
         );
       }
 
-      // setSession(accessToken:) calls Auth getUser(). That extra round-trip
-      // often fails after school-login already succeeded. Do not turn a 200
-      // school-login into "Invalid credentials" — attach the session
-      // best-effort and continue with the returned profile.
-      try {
-        await SupabaseBootstrap.client.auth.setSession(
-          refreshToken,
-          accessToken: accessToken,
-        );
-      } catch (_) {
-        try {
-          await SupabaseBootstrap.client.auth.setSession(refreshToken);
-        } catch (_) {}
-      }
+      // Prefer recoverSession from the school-login JWT so login does not wait
+      // on Auth getUser(). Fall back to setSession if the token cannot be
+      // attached locally. Do not turn a 200 school-login into "Invalid
+      // credentials" — continue with the returned profile either way.
+      await _attachSchoolLoginSession(
+        refreshToken: refreshToken,
+        accessToken: accessToken,
+      );
 
       var claimsOk = await hasSchoolClaims();
       if (!claimsOk && (accessToken ?? '').isNotEmpty) {
@@ -624,7 +722,10 @@ class SchoolAuthCloudService {
     String? username,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     try {
       final data = await _invoke('school-change-password', {
@@ -640,10 +741,7 @@ class SchoolAuthCloudService {
       }
       return const SchoolAuthCloudResult(ok: true);
     } on FunctionException catch (e) {
-      return SchoolAuthCloudResult(
-        ok: false,
-        errorCode: _mapFunctionsError(e),
-      );
+      return SchoolAuthCloudResult(ok: false, errorCode: _mapFunctionsError(e));
     } catch (_) {
       return const SchoolAuthCloudResult(ok: false, errorCode: 'invalid');
     }
@@ -658,7 +756,10 @@ class SchoolAuthCloudService {
     String? username,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
@@ -705,7 +806,10 @@ class SchoolAuthCloudService {
     String? html,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
@@ -714,7 +818,8 @@ class SchoolAuthCloudService {
         'email': email.trim(),
         'studentId': studentId.trim().toUpperCase(),
         'studentName': studentName.trim(),
-        if ((schoolName ?? '').trim().isNotEmpty) 'schoolName': schoolName!.trim(),
+        if ((schoolName ?? '').trim().isNotEmpty)
+          'schoolName': schoolName!.trim(),
         'dateOfBirth':
             '${dateOfBirth.year.toString().padLeft(4, '0')}-'
             '${dateOfBirth.month.toString().padLeft(2, '0')}-'
@@ -747,7 +852,10 @@ class SchoolAuthCloudService {
     String? roleKey,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
@@ -763,10 +871,7 @@ class SchoolAuthCloudService {
           errorMessage: data?['error']?.toString(),
         );
       }
-      return SchoolAuthCloudResult(
-        ok: true,
-        via: data['via']?.toString(),
-      );
+      return SchoolAuthCloudResult(ok: true, via: data['via']?.toString());
     } on FunctionException catch (e) {
       return SchoolAuthCloudResult(
         ok: false,
@@ -786,7 +891,10 @@ class SchoolAuthCloudService {
     String? roleKey,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
@@ -822,7 +930,10 @@ class SchoolAuthCloudService {
     List<ParentChildRegistration> children = const [],
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     try {
       final data = await _invoke('school-register-parent', {
@@ -858,10 +969,7 @@ class SchoolAuthCloudService {
       }
       return const SchoolAuthCloudResult(ok: true);
     } on FunctionException catch (e) {
-      return SchoolAuthCloudResult(
-        ok: false,
-        errorCode: _mapFunctionsError(e),
-      );
+      return SchoolAuthCloudResult(ok: false, errorCode: _mapFunctionsError(e));
     } catch (_) {
       return const SchoolAuthCloudResult(ok: false, errorCode: 'invalid');
     }
@@ -969,7 +1077,10 @@ class SchoolAuthCloudService {
     required String schoolId,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
@@ -1035,17 +1146,21 @@ class SchoolAuthCloudService {
     String? docId,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     if (records.isEmpty) {
       return const SchoolAuthCloudResult(ok: true);
     }
-    final sid = (schoolId ??
-            records.first['schoolId']?.toString() ??
-            AuthService.activeSchoolId ??
-            '')
-        .trim()
-        .toUpperCase();
+    final sid =
+        (schoolId ??
+                records.first['schoolId']?.toString() ??
+                AuthService.activeSchoolId ??
+                '')
+            .trim()
+            .toUpperCase();
     if (sid.isEmpty) {
       return const SchoolAuthCloudResult(
         ok: false,
@@ -1111,7 +1226,10 @@ class SchoolAuthCloudService {
     Map<String, dynamic>? teacherRecord,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     return _upsertAccountOnce(
       user: user,
@@ -1145,8 +1263,8 @@ class SchoolAuthCloudService {
       final teacherPayload = teacherRecord == null
           ? null
           : (Map<String, dynamic>.from(teacherRecord)
-            ..remove('initialPassword')
-            ..remove('_docId'));
+              ..remove('initialPassword')
+              ..remove('_docId'));
       // Only send staffRoles when the caller explicitly passes them. Profile
       // syncs must not wipe administration roles with an empty list.
       final body = {
@@ -1346,11 +1464,15 @@ class SchoolAuthCloudService {
     bool force = false,
   }) async {
     if (!isAvailable) {
-      return const SchoolAuthCloudResult(ok: false, errorCode: 'cloud_required');
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
     }
     final target = username?.trim().toLowerCase() ?? '';
     final self = AuthService.currentUser?.username.trim().toLowerCase() ?? '';
-    final refreshingSelf = target.isEmpty || (self.isNotEmpty && target == self);
+    final refreshingSelf =
+        target.isEmpty || (self.isNotEmpty && target == self);
     if (shouldSkipClaimRefresh(
       force: force,
       refreshingSelf: refreshingSelf,
@@ -1374,8 +1496,8 @@ class SchoolAuthCloudService {
       final refresh = data['refresh_token'] as String?;
       final access = data['access_token'] as String?;
       if (refresh != null && refresh.isNotEmpty) {
-        await SupabaseBootstrap.client.auth.setSession(
-          refresh,
+        await _attachSchoolLoginSession(
+          refreshToken: refresh,
           accessToken: access,
         );
       } else {
@@ -1403,10 +1525,7 @@ class SchoolAuthCloudService {
         profile: profileMap.isEmpty ? null : _userFromProfile(profileMap),
       );
     } on FunctionException catch (e) {
-      return SchoolAuthCloudResult(
-        ok: false,
-        errorCode: _mapFunctionsError(e),
-      );
+      return SchoolAuthCloudResult(ok: false, errorCode: _mapFunctionsError(e));
     } catch (e) {
       if (kDebugMode) {
         debugPrint('SchoolAuthCloudService.refreshAccessClaims: $e');
@@ -1429,7 +1548,8 @@ class SchoolAuthCloudService {
       Map<String, dynamic>? map;
       if (raw is Map) {
         map = Map<String, dynamic>.from(raw);
-      } else if (fallbackSchoolId != null && fallbackSchoolId.trim().isNotEmpty) {
+      } else if (fallbackSchoolId != null &&
+          fallbackSchoolId.trim().isNotEmpty) {
         map = {
           'id': fallbackSchoolId.trim().toUpperCase(),
           'name': fallbackSchoolId.trim().toUpperCase(),
@@ -1437,7 +1557,8 @@ class SchoolAuthCloudService {
         };
       }
       if (map == null) return;
-      final id = (map['id'] as String?)?.trim().toUpperCase() ??
+      final id =
+          (map['id'] as String?)?.trim().toUpperCase() ??
           fallbackSchoolId?.trim().toUpperCase();
       if (id == null || id.isEmpty) return;
       map['id'] = id;
@@ -1445,7 +1566,9 @@ class SchoolAuthCloudService {
       SchoolRegistryService.instance.upsertSchool(school);
       // Persist so the next open of this browser still knows the school.
       // ignore: discarded_futures
-      SchoolRegistryPersistenceService.instance.saveFromService(pushCloud: false);
+      SchoolRegistryPersistenceService.instance.saveFromService(
+        pushCloud: false,
+      );
     } catch (e) {
       if (kDebugMode) {
         debugPrint('SchoolAuthCloudService._hydrateSchoolFromLogin: $e');
@@ -1470,7 +1593,8 @@ class SchoolAuthCloudService {
       phone: map['phone'] as String?,
       schoolId: map['schoolId'] as String?,
       fullName: map['fullName'] as String?,
-      linkedStudentIds: (map['linkedStudentIds'] as List<dynamic>?)
+      linkedStudentIds:
+          (map['linkedStudentIds'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
@@ -1479,11 +1603,13 @@ class SchoolAuthCloudService {
       linkedDriverId: map['linkedDriverId'] as String?,
       linkedStudentId: map['linkedStudentId'] as String?,
       mustChangePassword: map['mustChangePassword'] as bool? ?? false,
-      staffRoles: (map['staffRoles'] as List<dynamic>?)
+      staffRoles:
+          (map['staffRoles'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
-      staffPermissions: (map['staffPermissions'] as List<dynamic>?)
+      staffPermissions:
+          (map['staffPermissions'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           (map['permissions'] as List<dynamic>?)
