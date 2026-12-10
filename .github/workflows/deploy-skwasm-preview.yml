@@ -1,0 +1,80 @@
+# P3 spike: Flutter --wasm (skwasm) on a Cloudflare Pages *preview* branch.
+# Production dart2js at mayabela.pages.dev is untouched (still --branch=main).
+#
+# Preview URL after a green run:
+#   https://skwasm.mayabela.pages.dev
+#
+# Manual: Actions → Deploy skwasm preview → Run workflow.
+
+name: Deploy skwasm preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cursor/skwasm-preview-ff2b]
+
+concurrency:
+  group: cloudflare-pages-skwasm
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build web (skwasm + JS fallback)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter pub get
+          DEFINES=(
+            --dart-define=SUPABASE_CONFIGURED=true
+            --dart-define=MAYABELA_SKWASM_PREVIEW=true
+          )
+          if [ -n "${SUPABASE_URL}" ]; then
+            DEFINES+=(--dart-define=SUPABASE_URL="${SUPABASE_URL}")
+          fi
+          if [ -n "${SUPABASE_ANON_KEY}" ]; then
+            DEFINES+=(--dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}")
+          fi
+          flutter build web --wasm --release --pwa-strategy=none "${DEFINES[@]}"
+          python3 web/fenote-raey-academy/build_download.py --out build/web/fenote-raey-academy
+          python3 tools/inject_sri.py build/web
+          cp -f web/_redirects build/web/_redirects
+          cp -f web/_headers build/web/_headers
+          cp -f web/_worker.js build/web/_worker.js
+          python3 tools/prepare_skwasm_preview.py build/web
+
+      - name: Report dart2wasm + dart2js sizes
+        run: python3 tools/report_web_bundle_size.py build/web | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy to Cloudflare Pages preview branch
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy build/web --project-name=mayabela --branch=skwasm --commit-dirty=true
+
+      - name: Preview URL
+        run: |
+          {
+            echo "## skwasm preview"
+            echo ""
+            echo "- URL: https://skwasm.mayabela.pages.dev"
+            echo "- Production dart2js stays on https://mayabela.pages.dev"
+            echo "- Login chip shows **skwasm** when dart2wasm loaded, **skwasm · JS fallback** otherwise."
+            echo "- Exercise: Arabic language toggle, Students table scroll, live bus map."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview: https://skwasm.mayabela.pages.dev"

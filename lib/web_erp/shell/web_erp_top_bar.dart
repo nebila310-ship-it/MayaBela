@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
+import 'package:mayabela/platform/skwasm_preview.dart';
 import 'package:mayabela/screens/notifications_screen.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/institution_service.dart';
@@ -162,6 +163,7 @@ class _WebErpTopBarState extends State<WebErpTopBar> {
                   onPressed: widget.onOpenSearch,
                   icon: const Icon(Icons.search),
                 ),
+              const SkwasmPreviewChip(),
               if (!narrow)
                 PopupMenuButton<String>(
                   tooltip: tr('Language'),
