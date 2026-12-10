@@ -2805,12 +2805,13 @@ class CloudAppStore {
           );
       final restored = TeacherRegistryService.instance
           .restoreMissingStaffRoles();
+      SchoolDataService.instance.syncEnrollmentFromRegistry();
       final mayRepair =
           AuthService.currentUser?.roleKey == AuthService.roleAdmin ||
           AuthService.canAssignStaffRoles;
       await TeacherPersistenceService.instance.saveRegistryFromService(
         pushCloud: (healedAssignments || restored) && mayRepair,
-        notifyStaff: false,
+        notifyStaff: healedAssignments || restored,
       );
     }
     if (keptTeachers.length != teachers.length) {

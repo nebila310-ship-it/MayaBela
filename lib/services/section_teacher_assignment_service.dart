@@ -47,7 +47,7 @@ class SectionTeacherAssignmentService {
     required String className,
     required String? teacherId,
   }) async {
-    final targetClass = className.trim();
+    final targetClass = StudentRegistryService.canonicalClassName(className);
     if (targetClass.isEmpty) return;
 
     // Clear existing HR rows for this class on every teacher.
@@ -112,7 +112,7 @@ class SectionTeacherAssignmentService {
     required String teacherId,
     required List<String> subjects,
   }) async {
-    final targetClass = className.trim();
+    final targetClass = StudentRegistryService.canonicalClassName(className);
     final id = teacherId.trim().toUpperCase();
     if (targetClass.isEmpty || id.isEmpty) return;
 
@@ -162,7 +162,7 @@ class SectionTeacherAssignmentService {
     required String className,
     required String teacherId,
   }) async {
-    final targetClass = className.trim();
+    final targetClass = StudentRegistryService.canonicalClassName(className);
     final id = teacherId.trim().toUpperCase();
     if (targetClass.isEmpty || id.isEmpty) return;
 

@@ -160,7 +160,7 @@ class AdminTeacherRecord {
         .join(', ');
   }
 
-  /// Nested `classAssignments` from JSONB, or legacy class-name strings.
+  /// Nested `classAssignments` from JSONB, unioned with legacy class-name strings.
   static List<TeacherClassAssignment> classAssignmentsFromPersisted(
     Map<String, dynamic> map, {
     List<TeacherStaffRole> roles = const [],
@@ -169,17 +169,67 @@ class AdminTeacherRecord {
     final parsed = <TeacherClassAssignment>[];
     for (final item in _assignmentItems(map['classAssignments'] ??
         map['class_assignments'])) {
-      if (item is Map) {
-        parsed.add(
-          TeacherClassAssignment.fromMap(Map<String, dynamic>.from(item)),
-        );
-      }
+      if (item is! Map) continue;
+      final assignment = TeacherClassAssignment.fromMap(
+        Map<String, dynamic>.from(item),
+      );
+      if (assignment.className.trim().isEmpty) continue;
+      parsed.add(
+        assignment.copyWith(
+          className: StudentRegistryService.canonicalClassName(
+            assignment.className,
+          ),
+        ),
+      );
     }
-    if (parsed.isNotEmpty) return parsed;
-    return legacyAssignmentsFromClassString(
+    final fromNames = legacyAssignmentsFromClassString(
       assignedClass ?? assignedClassFromPersisted(map),
       roles,
     );
+    return unionClassAssignments(parsed, fromNames);
+  }
+
+  static List<TeacherClassAssignment> unionClassAssignments(
+    List<TeacherClassAssignment> incoming,
+    List<TeacherClassAssignment> previous,
+  ) {
+    final result = <TeacherClassAssignment>[];
+    void add(TeacherClassAssignment assignment) {
+      final name = StudentRegistryService.canonicalClassName(
+        assignment.className,
+      );
+      if (name.isEmpty) return;
+      final index = result.indexWhere(
+        (existing) =>
+            StudentRegistryService.classNamesMatch(existing.className, name),
+      );
+      final next = assignment.copyWith(className: name);
+      if (index < 0) {
+        result.add(next);
+      } else if (next.teachingSlots.isNotEmpty &&
+          result[index].teachingSlots.isEmpty) {
+        result[index] = next;
+      }
+    }
+
+    for (final assignment in incoming) {
+      add(assignment);
+    }
+    for (final assignment in previous) {
+      add(assignment);
+    }
+    return result;
+  }
+
+  static int uniqueClassCount(List<TeacherClassAssignment> assignments) {
+    final names = <String>{};
+    for (final assignment in assignments) {
+      final name = StudentRegistryService.canonicalClassName(
+        assignment.className,
+      );
+      if (name.isNotEmpty) names.add(name.toLowerCase());
+    }
+    return names.length;
   }
 
   static Iterable<dynamic> _assignmentItems(Object? raw) {
@@ -230,13 +280,36 @@ class AdminTeacherRecord {
     if (next.staffRoles.isEmpty && previous.staffRoles.isNotEmpty) {
       next = next.copyWith(staffRoles: previous.staffRoles);
     }
-    if (next.classAssignments.isEmpty &&
-        previous.classAssignments.isNotEmpty) {
-      next = next.copyWith(classAssignments: previous.classAssignments);
+    if (previous.classAssignments.isNotEmpty) {
+      if (next.classAssignments.isEmpty ||
+          uniqueClassCount(next.classAssignments) <
+              uniqueClassCount(previous.classAssignments)) {
+        next = next.copyWith(
+          classAssignments: unionClassAssignments(
+            next.classAssignments,
+            previous.classAssignments,
+          ),
+        );
+      }
     }
     if (next.assignedClass.trim().isEmpty &&
         previous.assignedClass.trim().isNotEmpty) {
       next = next.copyWith(assignedClass: previous.assignedClass);
+    } else if (next.classAssignments.isNotEmpty) {
+      final derived = next.classAssignments
+          .map((a) => a.className.trim())
+          .where((name) => name.isNotEmpty)
+          .toSet()
+          .join(', ');
+      if (derived.isNotEmpty &&
+          (next.assignedClass.trim().isEmpty ||
+              next.assignedClass.split(',').length <
+                  derived.split(',').length)) {
+        next = next.copyWith(assignedClass: derived);
+      }
+    }
+    if (next.schoolId.trim().isEmpty && previous.schoolId.trim().isNotEmpty) {
+      next = next.copyWith(schoolId: previous.schoolId);
     }
     return next;
   }
@@ -246,6 +319,7 @@ class AdminTeacherRecord {
     String? subject,
     List<String>? subjects,
     String? assignedClass,
+    String? schoolId,
     String? email,
     String? phone,
     String? employeeId,
@@ -267,7 +341,7 @@ class AdminTeacherRecord {
               ? [subject.trim()]
               : List<String>.from(this.subjects)),
       assignedClass: assignedClass ?? this.assignedClass,
-      schoolId: schoolId,
+      schoolId: schoolId ?? this.schoolId,
       campus: campus ?? this.campus,
       email: email ?? this.email,
       phone: phone ?? this.phone,

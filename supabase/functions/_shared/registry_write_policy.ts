@@ -47,6 +47,79 @@ export function canonicalStaffRole(role: unknown): string {
   return STAFF_ROLE_ALIASES[key] ?? key;
 }
 
+function teacherAssignmentItems(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw === "object") {
+    return Object.values(raw as Record<string, unknown>);
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      const decoded = JSON.parse(raw);
+      if (Array.isArray(decoded)) return decoded;
+      if (decoded && typeof decoded === "object") {
+        return Object.values(decoded as Record<string, unknown>);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return [];
+}
+
+export function teacherClassAssignmentCount(raw: unknown): number {
+  let count = 0;
+  for (const item of teacherAssignmentItems(raw)) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const name = String(row.className ?? row.class_name ?? "").trim();
+    if (name) count++;
+  }
+  return count;
+}
+
+export function teacherAssignedClassText(
+  record: Record<string, unknown> | null | undefined,
+): string {
+  if (!record) return "";
+  const fromField = String(
+    record.assignedClass ?? record.assigned_class ?? "",
+  ).trim();
+  if (fromField) return fromField;
+  const names = record.assignedClassNames ?? record.assigned_class_names;
+  if (!Array.isArray(names)) return "";
+  return names.map((n) => String(n).trim()).filter(Boolean).join(", ");
+}
+
+/**
+ * Directory upserts replace the whole JSONB row. A later save that omits
+ * nested `classAssignments` (photo, role, phone) must not blank LKG/PKG/UKG.
+ */
+export function preserveTeacherClassAssignments(
+  incoming: Record<string, unknown>,
+  prior: Record<string, unknown> | null | undefined,
+): Record<string, unknown> {
+  if (!prior) return incoming;
+  const next = { ...incoming };
+  const incomingCount = teacherClassAssignmentCount(
+    next.classAssignments ?? next.class_assignments,
+  );
+  const priorCount = teacherClassAssignmentCount(
+    prior.classAssignments ?? prior.class_assignments,
+  );
+  if (incomingCount === 0 && priorCount > 0) {
+    next.classAssignments = prior.classAssignments ?? prior.class_assignments;
+  }
+  if (!teacherAssignedClassText(next) && teacherAssignedClassText(prior)) {
+    next.assignedClass = prior.assignedClass ?? prior.assigned_class;
+    if (prior.assignedClassNames != null) {
+      next.assignedClassNames = prior.assignedClassNames;
+    } else if (prior.assigned_class_names != null) {
+      next.assignedClassNames = prior.assigned_class_names;
+    }
+  }
+  return next;
+}
+
 /** True for the built-in key or a titled copy (`custom_principal_kg`). */
 export function holdsStaffRole(roles: string[], want: string): boolean {
   const target = canonicalStaffRole(want);

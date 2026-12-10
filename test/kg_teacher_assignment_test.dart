@@ -406,4 +406,111 @@ void main() {
 
     TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
   });
+
+  test('fromMap unions assignedClass names onto a partial nested list', () {
+    final copy = AdminTeacherRecord.fromMap({
+      'teacherId': 'TCH-KG-6',
+      'fullName': 'Partial KG Teacher',
+      'assignedClass': 'LKG A, PKG A, UKG A',
+      'schoolId': schoolId,
+      'roles': ['homeroomTeacher'],
+      'classAssignments': [
+        {
+          'className': 'Grade 4A',
+          'role': 'subjectTeacher',
+          'teachingSlots': [],
+        },
+      ],
+    });
+    expect(copy.classAssignments.map((a) => a.className).toSet(), {
+      'Grade 4A',
+      'LKG A',
+      'PKG A',
+      'UKG A',
+    });
+  });
+
+  test('cloud pull with an older class does not drop LKG/PKG/UKG', () {
+    final teacher = TeacherRegistryService.instance.addTeacher(
+      schoolId: schoolId,
+      fullName: 'Stale Class KG Teacher',
+      email: 'kg.staleclass@test.local',
+      phone: '0911000555',
+      assignedClass: 'LKG A, PKG A, UKG A',
+      roles: const [TeacherStaffRole.homeroomTeacher],
+      loginUsername: 'kg_stale_class_teacher',
+      classAssignments: const [
+        TeacherClassAssignment(
+          className: 'LKG A',
+          role: TeacherStaffRole.homeroomTeacher,
+        ),
+        TeacherClassAssignment(
+          className: 'PKG A',
+          role: TeacherStaffRole.subjectTeacher,
+        ),
+        TeacherClassAssignment(
+          className: 'UKG A',
+          role: TeacherStaffRole.subjectTeacher,
+        ),
+      ],
+    );
+
+    final healed = TeacherRegistryService.instance.applyPersistedTeachers([
+      AdminTeacherRecord(
+        teacherId: teacher.teacherId,
+        fullName: teacher.fullName,
+        assignedClass: 'Grade 4A',
+        schoolId: schoolId,
+        email: teacher.email,
+        phone: teacher.phone,
+        loginUsername: teacher.loginUsername,
+        classAssignments: const [
+          TeacherClassAssignment(
+            className: 'Grade 4A',
+            role: TeacherStaffRole.subjectTeacher,
+          ),
+        ],
+      ),
+    ]);
+    expect(healed, isTrue);
+
+    final kept = TeacherRegistryService.instance.lookupById(teacher.teacherId)!;
+    expect(kept.classAssignments.map((a) => a.className).toSet(), {
+      'Grade 4A',
+      'LKG A',
+      'PKG A',
+      'UKG A',
+    });
+    expect(
+      ClassStructureService.instance.teachersForSection('LKG', 'A'),
+      isNotEmpty,
+    );
+    expect(
+      ClassStructureService.instance.teachersForSection('PKG', 'A'),
+      isNotEmpty,
+    );
+    expect(
+      ClassStructureService.instance.teachersForSection('UKG', 'A'),
+      isNotEmpty,
+    );
+
+    TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
+  });
+
+  test('empty nested classAssignment maps fall back to assignedClass', () {
+    final copy = AdminTeacherRecord.fromMap({
+      'teacherId': 'TCH-KG-7',
+      'fullName': 'Blank Nested KG Teacher',
+      'assignedClass': 'LKG A, UKG A',
+      'schoolId': schoolId,
+      'roles': ['homeroomTeacher'],
+      'classAssignments': [
+        {'className': '', 'role': 'subjectTeacher'},
+      ],
+    });
+    expect(copy.classAssignments.map((a) => a.className).toSet(), {
+      'LKG A',
+      'UKG A',
+    });
+  });
 }

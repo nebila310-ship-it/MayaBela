@@ -6,6 +6,7 @@ import {
   guardRegistryRecord,
   isDisciplineDesk,
   mayWriteAdmissions,
+  preserveTeacherClassAssignments,
 } from "../_shared/registry_write_policy.ts";
 
 const ALLOWED = new Set([
@@ -336,6 +337,20 @@ serve(async (req) => {
       if (!normalized) continue;
       // teacher_registry must never be an auth privilege vector.
       if (collection === "teacher_registry") {
+        const priorRow = await sb
+          .from("app_documents")
+          .select("data")
+          .eq("collection", collection)
+          .eq("school_id", schoolId)
+          .eq("doc_id", normalized.docId)
+          .maybeSingle();
+        const priorData =
+          (priorRow.data as { data?: Record<string, unknown> } | null)?.data ??
+          null;
+        normalized.record = preserveTeacherClassAssignments(
+          normalized.record,
+          priorData,
+        );
         const canAssign =
           isAdmin || callerPerms.includes("assign_roles");
         if (!canAssign) {
@@ -345,15 +360,7 @@ serve(async (req) => {
         ) {
           // A directory save that omits roles must not wipe Principal / GM
           // grants already stored on the row.
-          const prior = await sb
-            .from("app_documents")
-            .select("data")
-            .eq("collection", collection)
-            .eq("school_id", schoolId)
-            .eq("doc_id", normalized.docId)
-            .maybeSingle();
-          const priorRoles = (prior.data as { data?: { staffRoles?: unknown } } | null)
-            ?.data?.staffRoles;
+          const priorRoles = priorData?.staffRoles;
           if (Array.isArray(priorRoles) && priorRoles.length > 0) {
             normalized.record.staffRoles = priorRoles;
           }

@@ -2,6 +2,7 @@ import {
   callerFromMeta,
   guardRegistryRecord,
   mayWriteAdmissions,
+  preserveTeacherClassAssignments,
 } from "./registry_write_policy.ts";
 
 function expect(condition: boolean, message: string) {
@@ -186,4 +187,39 @@ Deno.test("staff role aliases are canonical", () => {
     { id: "dc-2", status: "escalated", escalatedTo: "vice_president" },
   )!;
   expect(result.status === "dismissed", "legacy vice_principal holds vice_president");
+});
+
+Deno.test("teacher directory writes keep prior LKG/PKG/UKG assignments", () => {
+  const prior = {
+    teacherId: "TCH-1",
+    assignedClass: "LKG A, PKG A, UKG A",
+    classAssignments: [
+      { className: "LKG A", role: "homeroomTeacher" },
+      { className: "PKG A", role: "subjectTeacher" },
+      { className: "UKG A", role: "subjectTeacher" },
+    ],
+  };
+  const photoOnly = preserveTeacherClassAssignments(
+    { teacherId: "TCH-1", photoPath: "schools/FN0597/t.jpg" },
+    prior,
+  );
+  expect(
+    Array.isArray(photoOnly.classAssignments) &&
+      (photoOnly.classAssignments as unknown[]).length === 3,
+    "photo save must keep nested classAssignments",
+  );
+  expect(
+    String(photoOnly.assignedClass) === "LKG A, PKG A, UKG A",
+    "photo save must keep assignedClass",
+  );
+
+  const emptyNested = preserveTeacherClassAssignments(
+    { teacherId: "TCH-1", classAssignments: [], assignedClass: "" },
+    prior,
+  );
+  expect(
+    Array.isArray(emptyNested.classAssignments) &&
+      (emptyNested.classAssignments as unknown[]).length === 3,
+    "empty classAssignments must not wipe KG rows",
+  );
 });
