@@ -3055,10 +3055,7 @@ class CloudAppStore {
   }
 
   Future<void> pushAllFees() async {
-    final fees = SchoolDataService.instance.feesSnapshot().where((fee) {
-      if (!DemoContent.isRealSchool(AuthService.activeSchoolId)) return true;
-      return !SchoolDataService.isBuiltInDemoFee(fee);
-    }).toList();
+    final fees = SchoolDataService.instance.feesForCloudPush();
     await _pushSafe(
       () => _crud.writeBatch(
         collection: AppCollections.fees,
@@ -4547,8 +4544,14 @@ class CloudAppStore {
       );
     }
 
-    await push(AppCollections.payrollProfiles, svc.profileMaps());
-    await push(AppCollections.payrollRuns, svc.runMaps());
+    await push(
+      AppCollections.payrollProfiles,
+      svc.profileMaps(activeSchoolOnly: true),
+    );
+    await push(
+      AppCollections.payrollRuns,
+      svc.runMaps(activeSchoolOnly: true),
+    );
   }
 
   Future<void> _pullPayroll() async {
