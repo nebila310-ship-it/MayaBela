@@ -14,6 +14,7 @@ import 'package:mayabela/services/discipline_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_data_service.dart';
+import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
 import 'package:mayabela/web_erp/widgets/at_risk_policy_panel.dart';
 import 'package:mayabela/web_erp/widgets/at_risk_student_card.dart';
@@ -28,8 +29,6 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    AttendanceIntelligenceService.resetForTests();
-    DisciplineService.instance.resetForTests();
     AuthService.currentUser = RegisteredUser(
       username: 'vp.intel',
       password: 'x',
@@ -37,6 +36,8 @@ void main() {
       schoolId: 'TB-001',
       staffRoles: const [StaffRoles.vicePresident],
     );
+    AttendanceIntelligenceService.resetForTests();
+    DisciplineService.instance.resetForTests();
   });
 
   tearDown(() => AuthService.currentUser = null);
@@ -112,8 +113,16 @@ void main() {
         .profiles(className: andClass)
         .firstWhere((p) => p.studentName == 'Amina Hailu');
     expect(amina.level, RiskLevel.atRisk);
-    expect(amina.patterns.any((p) => p.kind == AbsencePatternKind.consecutiveAbsences), isTrue);
-    expect(amina.patterns.any((p) => p.kind == AbsencePatternKind.chronicAbsence), isTrue);
+    expect(
+      amina.patterns.any(
+        (p) => p.kind == AbsencePatternKind.consecutiveAbsences,
+      ),
+      isTrue,
+    );
+    expect(
+      amina.patterns.any((p) => p.kind == AbsencePatternKind.chronicAbsence),
+      isTrue,
+    );
 
     final bekele = intel
         .profiles(className: andClass)
@@ -173,7 +182,9 @@ void main() {
     );
     _seedGrades(hiddenClass, {'Hidden Risk': 30});
     expect(
-      AttendanceIntelligenceService.instance.atRiskCount(className: hiddenClass),
+      AttendanceIntelligenceService.instance.atRiskCount(
+        className: hiddenClass,
+      ),
       1,
     );
 
@@ -188,7 +199,9 @@ void main() {
       isEmpty,
     );
     expect(
-      AttendanceIntelligenceService.instance.teacherInsights(className: hiddenClass),
+      AttendanceIntelligenceService.instance.teacherInsights(
+        className: hiddenClass,
+      ),
       isEmpty,
     );
 
@@ -199,22 +212,66 @@ void main() {
       schoolId: 'TB-001',
     );
     expect(
-      AttendanceIntelligenceService.instance.atRiskFlags(className: hiddenClass),
+      AttendanceIntelligenceService.instance.atRiskFlags(
+        className: hiddenClass,
+      ),
       isEmpty,
     );
   });
 
-  test('teacher insights compare high-absence marks to the rest of the class', () {
+  test('at-risk hides Mayu students when Fenote Raey is the active school', () {
+    AuthService.currentUser = RegisteredUser(
+      username: 'admin.mal838',
+      password: 'x',
+      roleKey: AuthService.roleAdmin,
+      schoolId: 'MAL838',
+      fullName: 'Mayu Admin',
+    );
+    StudentRegistryService.instance.addStudent(
+      schoolId: 'MAL838',
+      fullName: 'Helen Mayu',
+      grade: '7',
+      className: 'Grade 7A-MAYU',
+      dateOfBirth: DateTime(2013, 3, 1),
+    );
     _seedSessions(
-      className: insightClass,
+      className: 'Grade 7A-MAYU',
       students: {
-        'Low Both': [
+        'Helen Mayu': [
           AttendanceStatus.absent,
           AttendanceStatus.absent,
           AttendanceStatus.absent,
-          AttendanceStatus.present,
+          AttendanceStatus.absent,
         ],
-        'Present High': [
+      },
+      start: DateTime.utc(2026, 8, 3),
+    );
+    _seedGrades('Grade 7A-MAYU', {'Helen Mayu': 38});
+    expect(
+      AttendanceIntelligenceService.instance.atRiskFlags().map(
+        (p) => p.studentName,
+      ),
+      contains('Helen Mayu'),
+    );
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'admin.fn0597',
+      password: 'x',
+      roleKey: AuthService.roleAdmin,
+      schoolId: 'FN0597',
+      fullName: 'Fenote Admin',
+    );
+    StudentRegistryService.instance.addStudent(
+      schoolId: 'FN0597',
+      fullName: 'Abel Fenote',
+      grade: 'LKG',
+      className: 'LKG A-FEN',
+      dateOfBirth: DateTime(2021, 4, 2),
+    );
+    _seedSessions(
+      className: 'LKG A-FEN',
+      students: {
+        'Abel Fenote': [
           AttendanceStatus.present,
           AttendanceStatus.present,
           AttendanceStatus.present,
@@ -223,24 +280,75 @@ void main() {
       },
       start: DateTime.utc(2026, 8, 3),
     );
-    _seedGrades(insightClass, {
-      'Low Both': 40,
-      'Present High': 90,
-    });
 
-    final insight = AttendanceIntelligenceService.instance
-        .teacherInsights(className: insightClass)
-        .single;
-    expect(insight.atRiskCount, 1);
-    expect(insight.highAbsenceGradeAverage, 40);
-    expect(insight.othersGradeAverage, 90);
-    expect(insight.note, contains('high absence'));
+    final fenote = AttendanceIntelligenceService.instance.profiles();
+    expect(fenote.map((p) => p.studentName), isNot(contains('Helen Mayu')));
+    expect(fenote.map((p) => p.className), isNot(contains('Grade 7A-MAYU')));
+    expect(
+      SchoolDataService.instance.attendanceSnapshot().map((s) => s.className),
+      isNot(contains('Grade 7A-MAYU')),
+    );
+
+    SchoolDataService.instance.applyPersistedAttendance([
+      AttendanceSession(
+        className: 'Grade 7A-MAYU',
+        date: DateTime.utc(2026, 8, 10),
+        conductedBy: 'Mayu Teacher',
+        entries: [
+          StudentAttendanceEntry(
+            studentName: 'Helen Mayu',
+            status: AttendanceStatus.absent,
+          ),
+        ],
+      ),
+    ]);
+    expect(
+      AttendanceIntelligenceService.instance.profiles().map(
+        (p) => p.studentName,
+      ),
+      isNot(contains('Helen Mayu')),
+    );
   });
+
+  test(
+    'teacher insights compare high-absence marks to the rest of the class',
+    () {
+      _seedSessions(
+        className: insightClass,
+        students: {
+          'Low Both': [
+            AttendanceStatus.absent,
+            AttendanceStatus.absent,
+            AttendanceStatus.absent,
+            AttendanceStatus.present,
+          ],
+          'Present High': [
+            AttendanceStatus.present,
+            AttendanceStatus.present,
+            AttendanceStatus.present,
+            AttendanceStatus.present,
+          ],
+        },
+        start: DateTime.utc(2026, 8, 3),
+      );
+      _seedGrades(insightClass, {'Low Both': 40, 'Present High': 90});
+
+      final insight = AttendanceIntelligenceService.instance
+          .teacherInsights(className: insightClass)
+          .single;
+      expect(insight.atRiskCount, 1);
+      expect(insight.highAbsenceGradeAverage, 40);
+      expect(insight.othersGradeAverage, 90);
+      expect(insight.note, contains('high absence'));
+    },
+  );
 
   test('analytics never write grades or exam scores', () {
     final before = SchoolDataService.instance.getAllGradeReports().length;
     AttendanceIntelligenceService.instance.profiles(className: insightClass);
-    AttendanceIntelligenceService.instance.teacherInsights(className: insightClass);
+    AttendanceIntelligenceService.instance.teacherInsights(
+      className: insightClass,
+    );
     expect(SchoolDataService.instance.getAllGradeReports(), hasLength(before));
   });
 
@@ -419,9 +527,7 @@ void main() {
         studentName: 'Yonas Quiet',
         className: className,
         term: 'Term 1',
-        subjects: [
-          SubjectGrade(subject: 'Science', score: 60, maxScore: 100),
-        ],
+        subjects: [SubjectGrade(subject: 'Science', score: 60, maxScore: 100)],
       ),
     ]);
     SchoolDataService.instance.setStudentConduct(
@@ -437,46 +543,49 @@ void main() {
     expect(profile.level, RiskLevel.atRisk);
   });
 
-  test('open discipline case lowers behaviour when there is no conduct rating', () {
-    const className = 'Grade 9Z-DC';
-    _seedSessions(
-      className: className,
-      students: {
-        'Marta Case': [
-          AttendanceStatus.present,
-          AttendanceStatus.present,
-          AttendanceStatus.present,
-          AttendanceStatus.present,
-        ],
-      },
-      start: DateTime.utc(2026, 8, 3),
-    );
-    _seedGrades(className, {'Marta Case': 88});
-    DisciplineService.instance.applyPersistedData([
-      DisciplineCase(
-        id: 'dc-marta',
-        schoolId: 'TB-001',
-        studentId: 'STU-DC-1',
-        studentName: 'Marta Case',
+  test(
+    'open discipline case lowers behaviour when there is no conduct rating',
+    () {
+      const className = 'Grade 9Z-DC';
+      _seedSessions(
         className: className,
-        reporterId: 'vp.intel',
-        reporterName: 'VP',
-        reporterRole: AuthService.roleTeacher,
-        kind: DisciplineCaseKind.behaviour,
-        title: 'Disruption',
-        description: 'Talking over the lesson',
-        createdAt: DateTime.utc(2026, 8, 1),
-        updatedAt: DateTime.utc(2026, 8, 1),
-      ),
-    ]);
+        students: {
+          'Marta Case': [
+            AttendanceStatus.present,
+            AttendanceStatus.present,
+            AttendanceStatus.present,
+            AttendanceStatus.present,
+          ],
+        },
+        start: DateTime.utc(2026, 8, 3),
+      );
+      _seedGrades(className, {'Marta Case': 88});
+      DisciplineService.instance.applyPersistedData([
+        DisciplineCase(
+          id: 'dc-marta',
+          schoolId: 'TB-001',
+          studentId: 'STU-DC-1',
+          studentName: 'Marta Case',
+          className: className,
+          reporterId: 'vp.intel',
+          reporterName: 'VP',
+          reporterRole: AuthService.roleTeacher,
+          kind: DisciplineCaseKind.behaviour,
+          title: 'Disruption',
+          description: 'Talking over the lesson',
+          createdAt: DateTime.utc(2026, 8, 1),
+          updatedAt: DateTime.utc(2026, 8, 1),
+        ),
+      ]);
 
-    final profile = AttendanceIntelligenceService.instance
-        .profiles(className: className)
-        .firstWhere((p) => p.studentName == 'Marta Case');
-    expect(profile.factor(AtRiskFactorIds.behaviour)?.hasScore, isTrue);
-    expect(profile.factor(AtRiskFactorIds.behaviour)!.score, 65);
-    expect(profile.level, RiskLevel.supportWatch);
-  });
+      final profile = AttendanceIntelligenceService.instance
+          .profiles(className: className)
+          .firstWhere((p) => p.studentName == 'Marta Case');
+      expect(profile.factor(AtRiskFactorIds.behaviour)?.hasScore, isTrue);
+      expect(profile.factor(AtRiskFactorIds.behaviour)!.score, 65);
+      expect(profile.level, RiskLevel.supportWatch);
+    },
+  );
 
   test('admin custom factor and staff score expand the at-risk rule', () async {
     const className = 'Grade 9Z-CUS';
@@ -512,10 +621,7 @@ void main() {
         className: className,
         status: AtRiskAssessmentStatus.watching,
         notes: 'Parents missed two check-ins.',
-        scores: {
-          'home_support': 20,
-          AtRiskFactorIds.participation: 20,
-        },
+        scores: {'home_support': 20, AtRiskFactorIds.participation: 20},
       ),
     );
 
@@ -527,8 +633,9 @@ void main() {
     expect(profile.assessment?.notes, contains('Parents missed'));
   });
 
-  testWidgets('staff can expand a student card and save an assessment',
-      (tester) async {
+  testWidgets('staff can expand a student card and save an assessment', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -571,10 +678,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: AtRiskStudentCard(
-              profile: profile,
-              canAssess: true,
-            ),
+            child: AtRiskStudentCard(profile: profile, canAssess: true),
           ),
         ),
       ),
@@ -603,8 +707,9 @@ void main() {
     );
   });
 
-  testWidgets('admins get an expandable rules panel with extra factors',
-      (tester) async {
+  testWidgets('admins get an expandable rules panel with extra factors', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -652,7 +757,9 @@ void _seedSessions({
   required Map<String, List<AttendanceStatus>> students,
   required DateTime start,
 }) {
-  final days = students.values.map((s) => s.length).fold<int>(0, (a, b) => a > b ? a : b);
+  final days = students.values
+      .map((s) => s.length)
+      .fold<int>(0, (a, b) => a > b ? a : b);
   SchoolDataService.instance.applyPersistedAttendance([
     for (var i = 0; i < days; i++)
       AttendanceSession(

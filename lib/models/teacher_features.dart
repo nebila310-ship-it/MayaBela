@@ -91,6 +91,7 @@ class AttendanceSession {
     this.lockedAt,
     this.periodKey = '',
     this.periodLabel = '',
+    this.schoolId = '',
   });
 
   final String className;
@@ -102,6 +103,7 @@ class AttendanceSession {
   final DateTime? lockedAt;
   final String periodKey;
   final String periodLabel;
+  final String schoolId;
 
   bool get isDaily => periodKey.trim().isEmpty;
 }

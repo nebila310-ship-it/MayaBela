@@ -4430,10 +4430,7 @@ class SchoolDataService {
   }
 
   bool _gradeReportOnActiveSchool(StudentGradeReport report) {
-    return _gradeReportVisibleOnSchool(
-      report,
-      AuthService.activeSchoolId,
-    );
+    return _gradeReportVisibleOnSchool(report, AuthService.activeSchoolId);
   }
 
   bool _gradeReportVisibleOnSchool(
@@ -4729,15 +4726,56 @@ class SchoolDataService {
     return previous.add(const Duration(milliseconds: 1));
   }
 
+  String _attendanceSchoolStamp(String? incoming) {
+    final have = (incoming ?? '').trim().toUpperCase();
+    if (have.isNotEmpty) return have;
+    return (AuthService.activeSchoolId ?? '').trim().toUpperCase();
+  }
+
+  /// Untagged local/cloud rows must not inherit the viewer school unless that
+  /// school's register actually has the students. Otherwise Mayu leftovers
+  /// would be retagged as Fenote (or any other live school) on hydrate.
+  String _attendanceSchoolStampForLoad(AttendanceSession incoming) {
+    final have = incoming.schoolId.trim().toUpperCase();
+    if (have.isNotEmpty) return have;
+    final active = (AuthService.activeSchoolId ?? '').trim().toUpperCase();
+    if (active.isEmpty) return '';
+    if (!DemoContent.isRealSchool(active)) return active;
+    final enrolled = StudentRegistryService.instance.studentsForClass(
+      incoming.className,
+      schoolId: active,
+    );
+    if (enrolled.isEmpty) return '';
+    final names = {
+      for (final entry in incoming.entries)
+        entry.studentName.trim().toLowerCase(),
+    };
+    final ids = {
+      for (final entry in incoming.entries)
+        if ((entry.studentId ?? '').trim().isNotEmpty)
+          entry.studentId!.trim().toUpperCase(),
+    };
+    for (final student in enrolled) {
+      if (names.contains(student.fullName.trim().toLowerCase())) return active;
+      if (ids.contains(student.studentId.trim().toUpperCase())) return active;
+    }
+    return '';
+  }
+
   AttendanceSession? getAttendanceSession(
     String className,
     DateTime date, {
     String? periodKey,
+    String? schoolId,
   }) {
     final key = _normalizeAttendancePeriodKey(periodKey);
     try {
       return _attendanceSessions.firstWhere(
         (session) =>
+            schoolRecordMatchesViewer(
+              session.schoolId,
+              viewerSchoolId: schoolId ?? AuthService.activeSchoolId,
+            ) &&
             _classNamesMatch(session.className, className) &&
             _isSameDay(session.date, date) &&
             session.periodKey.trim() == key,
@@ -4778,6 +4816,7 @@ class SchoolDataService {
   List<AttendanceSession> _sessionsForDailyReport(DateTime date) {
     final byClass = <String, AttendanceSession>{};
     for (final session in _attendanceSessions) {
+      if (!schoolRecordMatchesViewer(session.schoolId)) continue;
       if (!_isSameDay(session.date, date)) continue;
       if (!_attendanceSessionInDailyReport(session)) continue;
       final key = session.className.trim().toLowerCase();
@@ -4987,6 +5026,7 @@ class SchoolDataService {
     return _attendanceSessions
         .where(
           (session) =>
+              schoolRecordMatchesViewer(session.schoolId) &&
               !_hideSampleAttendance(session) &&
               _classNamesMatch(session.className, className) &&
               (!dailyOnly || session.isDaily),
@@ -5162,6 +5202,7 @@ class SchoolDataService {
     final pending = _attendanceSessions
         .where(
           (session) =>
+              schoolRecordMatchesViewer(session.schoolId) &&
               session.isDaily &&
               !session.locked &&
               _isSameDay(session.date, date),
@@ -5182,6 +5223,7 @@ class SchoolDataService {
     lockClosedDailyAttendance(date);
     final conducted = <String>[];
     for (final session in _attendanceSessions) {
+      if (!schoolRecordMatchesViewer(session.schoolId)) continue;
       if (!_isSameDay(session.date, date)) continue;
       if (!_attendanceSessionInDailyReport(session)) continue;
       final taken = session.entries.any(
@@ -5528,6 +5570,7 @@ class SchoolDataService {
       periodLabel: periodLabel.trim().isNotEmpty
           ? periodLabel.trim()
           : (existing?.periodLabel ?? ''),
+      schoolId: _attendanceSchoolStamp(existing?.schoolId),
     );
     _attendanceSessions.add(session);
 
@@ -7720,7 +7763,9 @@ class SchoolDataService {
       return false;
     }
     if (DemoContent.isRealSchool(sid) &&
-        DemoContent.sampleStaffNames.contains(item.author.trim().toLowerCase())) {
+        DemoContent.sampleStaffNames.contains(
+          item.author.trim().toLowerCase(),
+        )) {
       return false;
     }
     if (DemoContent.isRealSchool(sid) &&
@@ -9062,9 +9107,9 @@ class SchoolDataService {
                   '',
             }.where((id) => id.isNotEmpty).toSet()
           : AuthService.activeLinkedStudentIds()
-              .map((id) => id.trim().toUpperCase())
-              .where((id) => id.isNotEmpty)
-              .toSet();
+                .map((id) => id.trim().toUpperCase())
+                .where((id) => id.isNotEmpty)
+                .toSet();
       if (ids.isEmpty) return const {};
       return {
         for (final child in _children)
@@ -9313,16 +9358,26 @@ class SchoolDataService {
     }
   }
 
-  List<AttendanceSession> attendanceSnapshot() =>
+  List<AttendanceSession> attendanceSnapshot() => List.unmodifiable(
+    _attendanceSessions.where(
+      (session) => schoolRecordMatchesViewer(session.schoolId),
+    ),
+  );
+
+  /// Every stored session, including other schools. Local JSON is shared in
+  /// the browser, so persist must keep stamps instead of the active snapshot.
+  List<AttendanceSession> attendancePersistSnapshot() =>
       List.unmodifiable(_attendanceSessions);
 
   void applyPersistedAttendance(List<AttendanceSession> sessions) {
     for (final incoming in sessions) {
       if (_hideSampleAttendance(incoming)) continue;
+      final schoolId = _attendanceSchoolStampForLoad(incoming);
       final existing = getAttendanceSession(
         incoming.className,
         incoming.date,
         periodKey: incoming.periodKey,
+        schoolId: schoolId,
       );
       if (existing == null) {
         _attendanceSessions.add(
@@ -9340,6 +9395,7 @@ class SchoolDataService {
             lockedAt: incoming.lockedAt,
             periodKey: incoming.periodKey,
             periodLabel: incoming.periodLabel,
+            schoolId: schoolId,
           ),
         );
         continue;
@@ -9369,6 +9425,9 @@ class SchoolDataService {
           periodLabel: incoming.periodLabel.trim().isNotEmpty
               ? incoming.periodLabel
               : existing.periodLabel,
+          schoolId: schoolId.isNotEmpty
+              ? schoolId
+              : _attendanceSchoolStamp(existing.schoolId),
         ),
       );
     }

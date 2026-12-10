@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/attendance_intelligence_models.dart';
 import 'package:mayabela/services/attendance_intelligence_service.dart';
+import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
-import 'package:mayabela/services/school_data_service.dart';
+import 'package:mayabela/services/school_registry_service.dart';
+import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/at_risk_policy_panel.dart';
@@ -32,13 +34,11 @@ class _WebAttendanceIntelligencePageState
   bool get _canManage => ModuleAccess.canManage('at_risk');
 
   List<String> get _classes {
-    final names = <String>{};
-    for (final session in SchoolDataService.instance.attendanceSnapshot()) {
-      names.add(session.className);
-    }
-    for (final report in SchoolDataService.instance.getAllGradeReports()) {
-      names.add(report.className);
-    }
+    final schoolId = AuthService.activeSchoolId;
+    final names = <String>{
+      ...StudentRegistryService.instance.classNamesForSchool(schoolId),
+      ...SchoolRegistryService.instance.sectionsForSchool(schoolId),
+    };
     return names.where((n) => n.trim().isNotEmpty).toList()..sort();
   }
 
@@ -59,13 +59,17 @@ class _WebAttendanceIntelligencePageState
   Widget build(BuildContext context) {
     final narrow = WebViewport.isNarrow(context);
     if (!_canView) {
-      return Center(child: Text(tr('You do not have access to at-risk flags.')));
+      return Center(
+        child: Text(tr('You do not have access to at-risk flags.')),
+      );
     }
+    _intel.ensureLoaded();
     return ListenableBuilder(
       listenable: _intel,
       builder: (context, _) {
         final policy = _intel.policy;
-        final gradeCut = policy.factor(AtRiskFactorIds.grade)?.threshold ??
+        final gradeCut =
+            policy.factor(AtRiskFactorIds.grade)?.threshold ??
             AttendanceIntelligenceThresholds.lowGradeThreshold;
         final profiles = _intel.profiles(className: _className);
         final atRisk = profiles.where((p) => p.isAtRisk).toList();
@@ -84,7 +88,8 @@ class _WebAttendanceIntelligencePageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(tr('Attendance intelligence'),
+                  Text(
+                    tr('Attendance intelligence'),
                     style: WebErpTheme.sectionTitle(context),
                   ),
                   const SizedBox(height: 4),
@@ -95,8 +100,8 @@ class _WebAttendanceIntelligencePageState
                     'and markbook — it does not enter grades. Predictive / ML scoring '
                     'comes later.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -208,9 +213,12 @@ class _WebAttendanceIntelligencePageState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(tr('Each row is one student: absence rate from the live register, '
-          'average from the Phase B markbook, plus the weighted standing. '
-          'Nothing here writes a score.'),
+        Text(
+          tr(
+            'Each row is one student: absence rate from the live register, '
+            'average from the Phase B markbook, plus the weighted standing. '
+            'Nothing here writes a score.',
+          ),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -219,7 +227,8 @@ class _WebAttendanceIntelligencePageState
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: WebErpTheme.cardDecoration(context),
-            child: Text(tr('Need both attendance sessions and subject marks to compare.'),
+            child: Text(
+              tr('Need both attendance sessions and subject marks to compare.'),
             ),
           )
         else
@@ -237,8 +246,11 @@ class _WebAttendanceIntelligencePageState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(tr('Class-level picture from the same attendance, markbook, participation, '
-          'and behaviour rows. Use this for academic check-ins, not HR or payroll.'),
+        Text(
+          tr(
+            'Class-level picture from the same attendance, markbook, participation, '
+            'and behaviour rows. Use this for academic check-ins, not HR or payroll.',
+          ),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),

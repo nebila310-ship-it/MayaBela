@@ -9,8 +9,11 @@ bool schoolRecordMatchesViewer(
   final viewer = (viewerSchoolId ?? AuthService.activeSchoolId ?? '')
       .trim()
       .toUpperCase();
-  if (viewer.isEmpty) return false;
   final record = recordSchoolId?.trim().toUpperCase() ?? '';
+  if (viewer.isEmpty) {
+    // No school context: only untagged demo/test rows. Never a stamped campus.
+    return record.isEmpty;
+  }
   if (record.isEmpty) {
     return !DemoContent.isRealSchool(viewer);
   }

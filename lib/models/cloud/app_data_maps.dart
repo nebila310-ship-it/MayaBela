@@ -195,6 +195,8 @@ abstract final class AppDataMaps {
     if (session.periodKey.trim().isNotEmpty) 'periodKey': session.periodKey,
     if (session.periodLabel.trim().isNotEmpty)
       'periodLabel': session.periodLabel,
+    if (session.schoolId.trim().isNotEmpty)
+      'schoolId': session.schoolId.trim().toUpperCase(),
     'studentIds': session.entries
         .map((e) => e.studentId?.trim())
         .whereType<String>()
@@ -227,6 +229,7 @@ abstract final class AppDataMaps {
             : null,
         periodKey: map['periodKey'] as String? ?? '',
         periodLabel: map['periodLabel'] as String? ?? '',
+        schoolId: '${map['schoolId'] ?? map['school_id'] ?? ''}'.trim(),
         entries: (map['entries'] as List<dynamic>? ?? const [])
             .map(
               (e) => StudentAttendanceEntry(
