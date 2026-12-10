@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:mayabela/platform/skwasm_preview_samples.dart'
+    deferred as samples;
+
 /// P3 skwasm spike. Production dart2js builds leave this off.
 ///
 /// Enable with `--dart-define=MAYABELA_SKWASM_PREVIEW=true` on
@@ -28,21 +31,28 @@ class SkwasmPreviewChip extends StatelessWidget {
     if (label == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: const Color(0xFF0F766E),
+      child: Material(
+        color: const Color(0xFF0F766E),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: const Key('skwasm-preview-chip'),
           borderRadius: BorderRadius.circular(20),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Text(
-            label,
-            key: const Key('skwasm-preview-chip'),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
+          onTap: () async {
+            await samples.loadLibrary();
+            if (context.mounted) {
+              await samples.showSkwasmPreviewSamples(context);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
         ),

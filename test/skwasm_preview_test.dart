@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mayabela/platform/skwasm_preview.dart';
+import 'package:mayabela/platform/skwasm_preview_samples.dart';
+import 'package:mayabela/web_erp/widgets/web_erp_hscroll.dart';
+import 'package:mayabela/widgets/free_street_map.dart';
 
 void main() {
   test('skwasm preview flag is off in production dart2js tests', () {
@@ -20,6 +23,28 @@ void main() {
       const MaterialApp(home: Scaffold(body: SkwasmPreviewChip())),
     );
     expect(find.byKey(const Key('skwasm-preview-chip')), findsNothing);
+  });
+
+  testWidgets('spike samples host an ERP table scroller and a street map', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1100, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SkwasmPreviewSamples())),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const Key('skwasm-preview-samples-title')),
+      findsOneWidget,
+    );
+    expect(find.byType(WebErpHScroll), findsOneWidget);
+    expect(find.byType(DataTable), findsOneWidget);
+    expect(find.text('Amina Bekele'), findsOneWidget);
+    expect(find.byType(FreeStreetMap), findsOneWidget);
+    expect(find.text('OSM'), findsOneWidget);
   });
 
   test('prepare_skwasm_preview stamps COEP and wasm MIME on a fake build', () {
