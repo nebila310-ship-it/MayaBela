@@ -27,7 +27,8 @@ import 'package:mayabela/screens/product_support_form_screen.dart';
 import 'package:mayabela/screens/public_admission_apply_screen.dart';
 import 'package:mayabela/screens/enrollment_screens.dart';
 import 'package:mayabela/services/parent_invite_link.dart';
-import 'package:mayabela/screens/platform_console_screen.dart';
+import 'package:mayabela/deferred/deferred_preload.dart';
+import 'package:mayabela/deferred/platform_console_loader.dart';
 import 'package:mayabela/widgets/platform_pin_flows.dart';
 import 'package:mayabela/screens/change_password_screen.dart';
 import 'package:mayabela/screens/forgot_password_screen.dart';
@@ -128,6 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       _allowSchoolNameReveal = true;
       _revealSchoolName();
+      scheduleDeferredWebPreload();
     });
   }
 
@@ -575,10 +577,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!unlocked || !mounted) return;
 
     CloudSyncProgressService.instance.reset();
-    await Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(MaterialPageRoute(builder: (_) => const PlatformConsoleScreen()));
+    await DeferredPlatformConsole.open(context);
   }
 
   Widget _buildTopBar(LoginRoleTheme theme) {

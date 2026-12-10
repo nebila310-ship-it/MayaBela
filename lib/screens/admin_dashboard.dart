@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:mayabela/web_erp/shell/web_erp_shell.dart';
+import 'package:mayabela/deferred/web_erp_loader.dart';
 
 /// School owner home — same ERP catalog as the web app (phone uses a drawer).
 class AdminDashboard extends StatelessWidget {
@@ -8,6 +8,6 @@ class AdminDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const WebErpAdminShell();
+    return DeferredWebErp.shell();
   }
 }

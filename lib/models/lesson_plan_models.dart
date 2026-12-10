@@ -108,8 +108,7 @@ class LessonPlan {
 
   bool get isPublished => status == LessonPlanStatus.published;
 
-  bool get hasOnlineSession =>
-      (onlineSessionUrl ?? '').trim().isNotEmpty;
+  bool get hasOnlineSession => (onlineSessionUrl ?? '').trim().isNotEmpty;
 
   bool get hasLinks =>
       homeworkIds.isNotEmpty ||
@@ -122,12 +121,12 @@ class LessonPlan {
       plenary.trim().isNotEmpty;
 
   String get reviewLabel => switch (reviewStatus) {
-        LessonPlanReviewStatus.none => '',
-        LessonPlanReviewStatus.pending => 'Waiting for review',
-        LessonPlanReviewStatus.reviewed => 'Reviewed — waiting for approval',
-        LessonPlanReviewStatus.approved => 'Approved',
-        LessonPlanReviewStatus.changesRequested => 'Changes requested',
-      };
+    LessonPlanReviewStatus.none => '',
+    LessonPlanReviewStatus.pending => 'Waiting for review',
+    LessonPlanReviewStatus.reviewed => 'Reviewed — waiting for approval',
+    LessonPlanReviewStatus.approved => 'Approved',
+    LessonPlanReviewStatus.changesRequested => 'Changes requested',
+  };
 
   bool get isAwaitingReview =>
       reviewStatus == LessonPlanReviewStatus.pending ||
@@ -179,51 +178,50 @@ class LessonPlan {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'schoolId': schoolId,
-        'title': title,
-        'className': className,
-        'subject': subject,
-        'weekStart': weekStart.toIso8601String(),
-        'objectives': objectives,
-        'successCriteria': successCriteria,
-        'keyVocabulary': keyVocabulary,
-        'priorKnowledge': priorKnowledge,
-        'starter': starter,
-        'activities': activities,
-        'plenary': plenary,
-        'differentiation': differentiation,
-        'assessment': assessment,
-        'homeLearning': homeLearning,
-        'inclusionNotes': inclusionNotes,
-        if (durationMinutes != null) 'durationMinutes': durationMinutes,
-        'periodLabel': periodLabel,
-        'homeworkIds': homeworkIds,
-        'examPaperIds': examPaperIds,
-        'learningMaterialIds': learningMaterialIds,
-        'attachmentPaths': attachmentPaths,
-        'status': status.name,
-        'reviewStatus': reviewStatus.name,
-        if (curriculumUnitId != null) 'curriculumUnitId': curriculumUnitId,
-        if (latestReviewId != null) 'latestReviewId': latestReviewId,
-        if (createdBy != null) 'createdBy': createdBy,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-        if (publishedAt != null) 'publishedAt': publishedAt!.toIso8601String(),
-        if (onlineSessionUrl != null) 'onlineSessionUrl': onlineSessionUrl,
-        if (onlineSessionLabel != null)
-          'onlineSessionLabel': onlineSessionLabel,
-        'onlineSessionIsLive': onlineSessionIsLive,
-        if (achievementPercent != null) 'achievementPercent': achievementPercent,
-        'achievementNotes': achievementNotes,
-        if (evaluatedBy != null) 'evaluatedBy': evaluatedBy,
-        if (evaluatedAt != null) 'evaluatedAt': evaluatedAt!.toIso8601String(),
-        'cadence': cadence.name,
-        'academicYear': academicYear,
-        'termLabel': termLabel,
-        if (weekNumber != null) 'weekNumber': weekNumber,
-        'parsedFromTemplate': parsedFromTemplate,
-      };
+    'id': id,
+    'schoolId': schoolId,
+    'title': title,
+    'className': className,
+    'subject': subject,
+    'weekStart': weekStart.toIso8601String(),
+    'objectives': objectives,
+    'successCriteria': successCriteria,
+    'keyVocabulary': keyVocabulary,
+    'priorKnowledge': priorKnowledge,
+    'starter': starter,
+    'activities': activities,
+    'plenary': plenary,
+    'differentiation': differentiation,
+    'assessment': assessment,
+    'homeLearning': homeLearning,
+    'inclusionNotes': inclusionNotes,
+    if (durationMinutes != null) 'durationMinutes': durationMinutes,
+    'periodLabel': periodLabel,
+    'homeworkIds': homeworkIds,
+    'examPaperIds': examPaperIds,
+    'learningMaterialIds': learningMaterialIds,
+    'attachmentPaths': attachmentPaths,
+    'status': status.name,
+    'reviewStatus': reviewStatus.name,
+    if (curriculumUnitId != null) 'curriculumUnitId': curriculumUnitId,
+    if (latestReviewId != null) 'latestReviewId': latestReviewId,
+    if (createdBy != null) 'createdBy': createdBy,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    if (publishedAt != null) 'publishedAt': publishedAt!.toIso8601String(),
+    if (onlineSessionUrl != null) 'onlineSessionUrl': onlineSessionUrl,
+    if (onlineSessionLabel != null) 'onlineSessionLabel': onlineSessionLabel,
+    'onlineSessionIsLive': onlineSessionIsLive,
+    if (achievementPercent != null) 'achievementPercent': achievementPercent,
+    'achievementNotes': achievementNotes,
+    if (evaluatedBy != null) 'evaluatedBy': evaluatedBy,
+    if (evaluatedAt != null) 'evaluatedAt': evaluatedAt!.toIso8601String(),
+    'cadence': cadence.name,
+    'academicYear': academicYear,
+    'termLabel': termLabel,
+    if (weekNumber != null) 'weekNumber': weekNumber,
+    'parsedFromTemplate': parsedFromTemplate,
+  };
 
   factory LessonPlan.fromMap(Map<String, dynamic> map) {
     return LessonPlan(
@@ -264,16 +262,20 @@ class LessonPlan {
       latestReviewId: map['latestReviewId'] as String?,
       createdBy: map['createdBy'] as String?,
       createdAt:
-          DateTime.tryParse(map['createdAt'] as String? ?? '') ?? DateTime.now(),
+          DateTime.tryParse(map['createdAt'] as String? ?? '') ??
+          DateTime.now(),
       updatedAt:
-          DateTime.tryParse(map['updatedAt'] as String? ?? '') ?? DateTime.now(),
+          DateTime.tryParse(map['updatedAt'] as String? ?? '') ??
+          DateTime.now(),
       publishedAt: map['publishedAt'] != null
           ? DateTime.tryParse(map['publishedAt'] as String)
           : null,
       onlineSessionUrl: map['onlineSessionUrl'] as String?,
       onlineSessionLabel: map['onlineSessionLabel'] as String?,
       onlineSessionIsLive: map['onlineSessionIsLive'] as bool? ?? false,
-      achievementPercent: clampPercent((map['achievementPercent'] as num?)?.toInt()),
+      achievementPercent: clampPercent(
+        (map['achievementPercent'] as num?)?.toInt(),
+      ),
       achievementNotes: map['achievementNotes'] as String? ?? '',
       evaluatedBy: map['evaluatedBy'] as String?,
       evaluatedAt: map['evaluatedAt'] != null
@@ -300,4 +302,60 @@ class LessonPlan {
 
   static DateTime _dateOnly(DateTime day) =>
       DateTime(day.year, day.month, day.day);
+}
+
+/// One week row read from the downloadable lesson-plan workbook.
+class LessonPlanTemplateRow {
+  const LessonPlanTemplateRow({
+    required this.weekStart,
+    required this.title,
+    required this.className,
+    required this.subject,
+    this.weekNumber,
+    this.academicYear = '',
+    this.termLabel = '',
+    this.objectives = '',
+    this.successCriteria = '',
+    this.keyVocabulary = '',
+    this.priorKnowledge = '',
+    this.starter = '',
+    this.activities = '',
+    this.plenary = '',
+    this.differentiation = '',
+    this.assessment = '',
+    this.homeLearning = '',
+    this.inclusionNotes = '',
+    this.durationMinutes,
+    this.periodLabel = '',
+  });
+
+  final DateTime weekStart;
+  final int? weekNumber;
+  final String academicYear;
+  final String termLabel;
+  final String className;
+  final String subject;
+  final String title;
+  final String objectives;
+  final String successCriteria;
+  final String keyVocabulary;
+  final String priorKnowledge;
+  final String starter;
+  final String activities;
+  final String plenary;
+  final String differentiation;
+  final String assessment;
+  final String homeLearning;
+  final String inclusionNotes;
+  final int? durationMinutes;
+  final String periodLabel;
+}
+
+class LessonPlanTemplateDraft {
+  const LessonPlanTemplateDraft({required this.rows, this.skipped = const []});
+
+  final List<LessonPlanTemplateRow> rows;
+  final List<String> skipped;
+
+  bool get isEmpty => rows.isEmpty;
 }
