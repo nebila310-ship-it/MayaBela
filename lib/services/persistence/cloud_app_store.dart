@@ -2145,7 +2145,10 @@ class CloudAppStore {
     await _pushSafe(
       () => _crud.writeBatch(
         collection: AppCollections.studentIssuedItems,
-        items: svc.studentIssuedForActiveSchool().map((e) => e.toMap()).toList(),
+        items: svc
+            .studentIssuedForActiveSchool()
+            .map((e) => e.toMap())
+            .toList(),
         docIdFor: (item) => item['id'] as String,
       ),
     );
@@ -2799,10 +2802,7 @@ class CloudAppStore {
 
     if (keptTeachers.isNotEmpty) {
       final healedAssignments = TeacherRegistryService.instance
-          .applyPersistedTeachers(
-            keptTeachers,
-            nextId: maxId,
-          );
+          .applyPersistedTeachers(keptTeachers, nextId: maxId);
       final restored = TeacherRegistryService.instance
           .restoreMissingStaffRoles();
       SchoolDataService.instance.syncEnrollmentFromRegistry();
@@ -4317,6 +4317,9 @@ class CloudAppStore {
     );
   }
 
+  /// MFA enrollments only — login awaits this before the authenticator prompt.
+  Future<void> pullGoLiveMfa() => _pullGoLive(mfaOnly: true);
+
   /// MFA, consents, data-rights, school backup meta.
   Future<void> pullGoLive() => _pullGoLive();
 
@@ -4376,25 +4379,55 @@ class CloudAppStore {
     );
   }
 
-  Future<void> _pullGoLive() async {
+  Future<void> _pullGoLive({bool mfaOnly = false}) async {
     final role = AuthService.currentUser?.roleKey;
     if (role == AuthService.roleDriver) return;
+    final generation = AuthService.sessionGeneration;
+    final publicReader =
+        role == AuthService.roleParent || role == AuthService.roleStudent;
 
-    final mfaRows = await _schoolRead(AppCollections.mfaEnrollments);
-    final consentRows = await _schoolRead(AppCollections.privacyConsents);
-    final rightsRows = await _schoolRead(AppCollections.dataRightsRequests);
-    final backupRows =
-        role == AuthService.roleParent || role == AuthService.roleStudent
-        ? const <Map<String, dynamic>>[]
-        : await _schoolRead(AppCollections.schoolBackups);
-    final policyRows =
-        role == AuthService.roleParent || role == AuthService.roleStudent
-        ? const <Map<String, dynamic>>[]
-        : await _schoolRead(AppCollections.mfaPolicies);
-    final signOffRows =
-        role == AuthService.roleParent || role == AuthService.roleStudent
-        ? const <Map<String, dynamic>>[]
-        : await _schoolRead(AppCollections.goliveSignoffs);
+    final mfaFuture = _schoolRead(AppCollections.mfaEnrollments);
+    final List<Map<String, dynamic>> mfaRows;
+    final List<Map<String, dynamic>> consentRows;
+    final List<Map<String, dynamic>> rightsRows;
+    final List<Map<String, dynamic>> backupRows;
+    final List<Map<String, dynamic>> policyRows;
+    final List<Map<String, dynamic>> signOffRows;
+
+    if (mfaOnly) {
+      mfaRows = await mfaFuture;
+      consentRows = const [];
+      rightsRows = const [];
+      backupRows = const [];
+      policyRows = const [];
+      signOffRows = const [];
+    } else {
+      final policyFuture = publicReader
+          ? Future.value(const <Map<String, dynamic>>[])
+          : _schoolRead(AppCollections.mfaPolicies);
+      final backupFuture = publicReader
+          ? Future.value(const <Map<String, dynamic>>[])
+          : _schoolRead(AppCollections.schoolBackups);
+      final signOffFuture = publicReader
+          ? Future.value(const <Map<String, dynamic>>[])
+          : _schoolRead(AppCollections.goliveSignoffs);
+      final rows = await Future.wait([
+        mfaFuture,
+        _schoolRead(AppCollections.privacyConsents),
+        _schoolRead(AppCollections.dataRightsRequests),
+        backupFuture,
+        policyFuture,
+        signOffFuture,
+      ]);
+      mfaRows = rows[0];
+      consentRows = rows[1];
+      rightsRows = rows[2];
+      backupRows = rows[3];
+      policyRows = rows[4];
+      signOffRows = rows[5];
+    }
+
+    if (!AuthService.isLiveGeneration(generation)) return;
 
     if (mfaRows.isEmpty &&
         consentRows.isEmpty &&
@@ -4548,10 +4581,7 @@ class CloudAppStore {
       AppCollections.payrollProfiles,
       svc.profileMaps(activeSchoolOnly: true),
     );
-    await push(
-      AppCollections.payrollRuns,
-      svc.runMaps(activeSchoolOnly: true),
-    );
+    await push(AppCollections.payrollRuns, svc.runMaps(activeSchoolOnly: true));
   }
 
   Future<void> _pullPayroll() async {
