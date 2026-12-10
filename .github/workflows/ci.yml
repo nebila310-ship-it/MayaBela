@@ -97,6 +97,65 @@ jobs:
           deno test --allow-net --allow-read --allow-env \
             supabase/functions/_shared/verify_secret_login_test.ts
 
+  # PR-only so a master push does not add a fourth hosted job next to Pages.
+  # Measures dart2js main.dart.js after deferred imports split *.part.js chunks.
+  web-bundle-size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether a web release build is needed
+        id: gate
+        run: |
+          set -euo pipefail
+          BASE="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$BASE" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --depth=1 origin "$BASE" 2>/dev/null || true
+          CHANGED=$(git diff --name-only "$BASE"...HEAD || git diff --name-only "$BASE" HEAD || true)
+          echo "Changed files:"
+          echo "$CHANGED"
+          if [ -z "$CHANGED" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if echo "$CHANGED" | grep -qE '^(lib/|web/|pubspec\.yaml|pubspec\.lock|tools/report_web_bundle_size\.py|\.github/workflows/ci\.yml|\.github/workflows/deploy-cloudflare-pages\.yml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip web bundle size (unrelated paths)
+        if: steps.gate.outputs.run != 'true'
+        run: echo "No lib/web/pubspec changes — dart2js size job skipped."
+
+      - name: Setup Flutter
+        if: steps.gate.outputs.run == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build web (deferred modules)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          flutter pub get
+          flutter build web --release --pwa-strategy=none \
+            --dart-define=MAYABELA_DEFERRED_WEB=true
+
+      - name: Report main.dart.js size
+        if: steps.gate.outputs.run == 'true'
+        run: python3 tools/report_web_bundle_size.py build/web | tee -a "$GITHUB_STEP_SUMMARY"
+
   # Replays every migration into a throwaway Postgres container and checks
   # what each school role may read and write. No Supabase project is touched.
   database-policies:

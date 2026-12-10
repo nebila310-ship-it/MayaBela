@@ -74,6 +74,7 @@ import 'package:mayabela/services/cloud/cloud_idle_sync.dart';
 import 'package:mayabela/services/cloud/fcm_service.dart';
 import 'package:mayabela/services/cloud/session_cloud_sync.dart';
 
+import 'package:mayabela/deferred/deferred_preload.dart';
 import 'package:mayabela/setup/dashboard_setup.dart';
 
 import 'package:mayabela/theme/app_theme.dart';
@@ -436,6 +437,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
           ? AuthNavigation.homeForCurrentUser()
           : const LoginScreen();
     });
+    scheduleDeferredWebPreload();
   }
 
   @override

@@ -7,7 +7,7 @@ import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/transport_service.dart';
 import 'package:mayabela/utils/scroll_safe_area.dart';
-import 'package:mayabela/widgets/professional_qr_scanner.dart';
+import 'package:mayabela/deferred/scanner_loader.dart';
 import 'package:mayabela/widgets/student_qr_card.dart';
 
 /// Ensures the student has a synced QR profile and returns it for display.
@@ -50,10 +50,7 @@ Widget studentQrViewerBody(
     children: [
       Text(
         s.generateStudentQr,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
       ),
       const SizedBox(height: 8),
       Text(
@@ -68,10 +65,7 @@ Widget studentQrViewerBody(
   );
 }
 
-void _showStudentQrViewer(
-  BuildContext context,
-  StudentQrProfile profile,
-) {
+void _showStudentQrViewer(BuildContext context, StudentQrProfile profile) {
   final body = studentQrViewerBody(context, profile);
   if (kIsWeb) {
     showDialog<void>(
@@ -99,10 +93,7 @@ void _showStudentQrViewer(
     showDragHandle: true,
     backgroundColor: Colors.white,
     builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: listPagePadding(ctx),
-        child: body,
-      ),
+      child: Padding(padding: listPagePadding(ctx), child: body),
     ),
   );
 }
@@ -201,7 +192,7 @@ Future<String?> showAdminScanStudentQrDialog(BuildContext context) async {
   var handled = false;
   String? result;
 
-  await showProfessionalQrScanDialog(
+  await DeferredScanner.showScanDialog(
     context: context,
     title: s.scanStudentQr,
     subtitle: s.qrScannerAlignHint,
@@ -218,9 +209,9 @@ Future<String?> showAdminScanStudentQrDialog(BuildContext context) async {
       final studentId = TransportService.instance.resolveStudentIdFromQr(code);
       if (studentId == null) {
         handled = false;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.invalidStudentQr)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(s.invalidStudentQr)));
         return false;
       }
 

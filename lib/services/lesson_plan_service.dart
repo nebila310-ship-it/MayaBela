@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:mayabela/models/app_notification.dart';
 import 'package:mayabela/models/lesson_plan_models.dart';
 import 'package:mayabela/services/auth_service.dart';
-import 'package:mayabela/services/lesson_plan_template_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/persistence/lesson_plan_persistence_service.dart';
 import 'package:mayabela/services/profile_photo_codec.dart';
@@ -102,7 +101,8 @@ class LessonPlanService extends ChangeNotifier {
     if (user?.roleKey == AuthService.roleStudent) {
       final linked = user?.linkedStudentId?.trim();
       if (linked != null && linked.isNotEmpty) {
-        final record = StudentRegistryService.instance.lookupAnyById(linked) ??
+        final record =
+            StudentRegistryService.instance.lookupAnyById(linked) ??
             StudentRegistryService.instance.lookupById(linked);
         final className = record?.className.trim() ?? '';
         if (className.isNotEmpty) names.add(className);
@@ -129,10 +129,8 @@ class LessonPlanService extends ChangeNotifier {
     if (className != null) {
       list = list
           .where(
-            (p) => StudentRegistryService.classNamesMatch(
-              p.className,
-              className,
-            ),
+            (p) =>
+                StudentRegistryService.classNamesMatch(p.className, className),
           )
           .toList();
     }
@@ -168,8 +166,9 @@ class LessonPlanService extends ChangeNotifier {
     return null;
   }
 
-  int draftCount([String? schoolId]) =>
-      forSchool(schoolId).where((p) => p.status == LessonPlanStatus.draft).length;
+  int draftCount([String? schoolId]) => forSchool(
+    schoolId,
+  ).where((p) => p.status == LessonPlanStatus.draft).length;
 
   Future<LessonPlan> createPlan({
     required String title,
@@ -522,8 +521,9 @@ class LessonPlanService extends ChangeNotifier {
     final wasPublished = plan.isPublished;
     plan.status = status;
     plan.updatedAt = DateTime.now();
-    plan.publishedAt =
-        status == LessonPlanStatus.published ? plan.updatedAt : null;
+    plan.publishedAt = status == LessonPlanStatus.published
+        ? plan.updatedAt
+        : null;
     if (status == LessonPlanStatus.published &&
         plan.reviewStatus == LessonPlanReviewStatus.none) {
       plan.reviewStatus = LessonPlanReviewStatus.pending;
@@ -569,9 +569,8 @@ class LessonPlanService extends ChangeNotifier {
     final fromName = fullName.isNotEmpty
         ? fullName
         : AuthService.displayNameForRole(fromRole);
-    final reviewer = SchoolRoleCatalogService.instance.lessonPlanReviewerRoleKey(
-      schoolId: plan.schoolId,
-    );
+    final reviewer = SchoolRoleCatalogService.instance
+        .lessonPlanReviewerRoleKey(schoolId: plan.schoolId);
     NotificationService.instance.push(
       title: 'Lesson plan ready for review',
       body: '${plan.title} for ${plan.className} is waiting for review.',
@@ -593,8 +592,7 @@ class LessonPlanService extends ChangeNotifier {
         ? fullName
         : AuthService.displayNameForRole(fromRole);
     final title = 'New lesson plan — ${plan.subject}';
-    final body =
-        '${plan.title} for ${plan.className}, week ${plan.weekLabel}.';
+    final body = '${plan.title} for ${plan.className}, week ${plan.weekLabel}.';
     for (final role in [
       AuthService.roleParent,
       AuthService.roleTeacher,

@@ -4,64 +4,8 @@ import 'package:excel_plus/excel_plus.dart';
 
 import 'package:mayabela/models/lesson_plan_models.dart';
 
-/// One week row read from the downloadable lesson-plan workbook.
-class LessonPlanTemplateRow {
-  const LessonPlanTemplateRow({
-    required this.weekStart,
-    required this.title,
-    required this.className,
-    required this.subject,
-    this.weekNumber,
-    this.academicYear = '',
-    this.termLabel = '',
-    this.objectives = '',
-    this.successCriteria = '',
-    this.keyVocabulary = '',
-    this.priorKnowledge = '',
-    this.starter = '',
-    this.activities = '',
-    this.plenary = '',
-    this.differentiation = '',
-    this.assessment = '',
-    this.homeLearning = '',
-    this.inclusionNotes = '',
-    this.durationMinutes,
-    this.periodLabel = '',
-  });
-
-  final DateTime weekStart;
-  final int? weekNumber;
-  final String academicYear;
-  final String termLabel;
-  final String className;
-  final String subject;
-  final String title;
-  final String objectives;
-  final String successCriteria;
-  final String keyVocabulary;
-  final String priorKnowledge;
-  final String starter;
-  final String activities;
-  final String plenary;
-  final String differentiation;
-  final String assessment;
-  final String homeLearning;
-  final String inclusionNotes;
-  final int? durationMinutes;
-  final String periodLabel;
-}
-
-class LessonPlanTemplateDraft {
-  const LessonPlanTemplateDraft({
-    required this.rows,
-    this.skipped = const [],
-  });
-
-  final List<LessonPlanTemplateRow> rows;
-  final List<String> skipped;
-
-  bool get isEmpty => rows.isEmpty;
-}
+export 'package:mayabela/models/lesson_plan_models.dart'
+    show LessonPlanTemplateRow, LessonPlanTemplateDraft;
 
 /// Downloadable workbook teachers fill, then upload so the ERP can read the weeks.
 abstract final class LessonPlanTemplateService {
@@ -152,7 +96,9 @@ abstract final class LessonPlanTemplateService {
       ['1. Do not rename the header row on "$weeklySheet".'],
       ['2. week_start must be a Monday as YYYY-MM-DD (example: 2026-09-07).'],
       ['3. class and subject must match the class you teach.'],
-      ['4. Fill title, objectives, and activities so the week counts as prepared.'],
+      [
+        '4. Fill title, objectives, and activities so the week counts as prepared.',
+      ],
       ['5. Empty rows are skipped.'],
     ]);
     final weeks = weekStarts.isEmpty
@@ -211,7 +157,9 @@ abstract final class LessonPlanTemplateService {
       for (var c = 0; c < rows[r].length; c++) {
         sheet
             .cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: r))
-            .value = TextCellValue(rows[r][c]);
+            .value = TextCellValue(
+          rows[r][c],
+        );
       }
     }
   }
@@ -241,8 +189,8 @@ abstract final class LessonPlanTemplateService {
         if (key.isEmpty) continue;
         map[key] = c;
       }
-      final hasWeek = _col(map, const ['week_start', 'week start', 'monday']) !=
-          null;
+      final hasWeek =
+          _col(map, const ['week_start', 'week start', 'monday']) != null;
       final hasClass = _col(map, const ['class', 'class name']) != null;
       final hasSubject = _col(map, const ['subject']) != null;
       if (hasWeek && hasClass && hasSubject) {
@@ -275,7 +223,9 @@ abstract final class LessonPlanTemplateService {
     final title = at(const ['title', 'topic', 'lesson title']);
     return LessonPlanTemplateRow(
       weekStart: LessonPlan.mondayOf(weekStart),
-      weekNumber: int.tryParse(at(const ['week_number', 'week number', 'week'])),
+      weekNumber: int.tryParse(
+        at(const ['week_number', 'week number', 'week']),
+      ),
       academicYear: at(const ['academic_year', 'academic year', 'year']),
       termLabel: at(const ['term', 'term_label']),
       className: className,
@@ -285,7 +235,11 @@ abstract final class LessonPlanTemplateService {
           : title,
       objectives: at(const ['objectives', 'learning objectives']),
       successCriteria: at(const ['success_criteria', 'success criteria']),
-      keyVocabulary: at(const ['key_vocabulary', 'key vocabulary', 'vocabulary']),
+      keyVocabulary: at(const [
+        'key_vocabulary',
+        'key vocabulary',
+        'vocabulary',
+      ]),
       priorKnowledge: at(const ['prior_knowledge', 'prior knowledge']),
       starter: at(const ['starter', 'hook', 'starter / hook']),
       activities: at(const ['activities', 'main teaching', 'main']),

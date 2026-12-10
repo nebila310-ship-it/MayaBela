@@ -12,7 +12,7 @@ import 'package:mayabela/screens/homework_screen.dart';
 import 'package:mayabela/screens/parent_compose_message_screen.dart';
 import 'package:mayabela/screens/parent_feedback_screen.dart';
 import 'package:mayabela/screens/parent_student_affairs_screen.dart';
-import 'package:mayabela/screens/transport_live_map_screen.dart';
+import 'package:mayabela/deferred/maps_loader.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/enrollment_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
@@ -76,24 +76,21 @@ class MyChildrenScreen extends StatelessWidget {
               SliverPadding(
                 padding: listPagePadding(context),
                 sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final child = children[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _ChildListCard(
-                          child: child,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ChildDetailScreen(child: child),
-                            ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final child = children[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ChildListCard(
+                        child: child,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChildDetailScreen(child: child),
                           ),
                         ),
-                      );
-                    },
-                    childCount: children.length,
-                  ),
+                      ),
+                    );
+                  }, childCount: children.length),
                 ),
               ),
             ],
@@ -246,7 +243,9 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
       }
     }
 
-    return StudentRegistryService.instance.lookupByName(profile.name)?.studentId;
+    return StudentRegistryService.instance
+        .lookupByName(profile.name)
+        ?.studentId;
   }
 
   @override
@@ -257,8 +256,8 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
         final s = AppLocale.instance.strings;
         final data = SchoolDataService.instance;
         final rank = child.studentId != null
-        ? data.rankForStudentId(child.studentId!, child.className)
-        : data.rankForStudent(child.name, child.className);
+            ? data.rankForStudentId(child.studentId!, child.className)
+            : data.rankForStudent(child.name, child.className);
         final attendance = (child.attendanceRate * 100).round();
 
         return Scaffold(
@@ -343,7 +342,9 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                                   Text(
                                     s.homeroomTeacherOf(child.teacher),
                                     style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.92),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.92,
+                                      ),
                                       fontSize: 13,
                                     ),
                                   ),
@@ -396,11 +397,7 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
 }
 
 class _ChildAvatar extends StatelessWidget {
-  const _ChildAvatar({
-    required this.name,
-    this.studentId,
-    required this.size,
-  });
+  const _ChildAvatar({required this.name, this.studentId, required this.size});
 
   final String name;
   final String? studentId;
@@ -468,10 +465,7 @@ class _HeroChip extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({
-    required this.attendanceLabel,
-    required this.rankLabel,
-  });
+  const _StatsRow({required this.attendanceLabel, required this.rankLabel});
 
   final String attendanceLabel;
   final String rankLabel;
@@ -549,10 +543,7 @@ class _StatCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                 ),
                 Text(
                   value,
@@ -583,10 +574,7 @@ class _ChildToolsGrid extends StatelessWidget {
   final VoidCallback? onBusLinkNeeded;
 
   Future<void> _push(BuildContext context, Widget screen) {
-    return Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    return Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
@@ -672,10 +660,7 @@ class _ChildToolsGrid extends StatelessWidget {
         icon: Icons.message_rounded,
         label: s.composeMessage,
         color: Colors.orange,
-        onTap: (ctx) => _push(
-          ctx,
-          ParentComposeMessageScreen(child: child),
-        ),
+        onTap: (ctx) => _push(ctx, ParentComposeMessageScreen(child: child)),
       ),
       _ChildTool(
         icon: Icons.balance_outlined,
@@ -694,12 +679,11 @@ class _ChildToolsGrid extends StatelessWidget {
         label: s.generateStudentQr,
         color: Colors.teal,
         onTap: (ctx) {
-          final studentId =
-              child.studentId ?? _studentIdFor(child);
+          final studentId = child.studentId ?? _studentIdFor(child);
           if (studentId == null) {
-            ScaffoldMessenger.of(ctx).showSnackBar(
-              SnackBar(content: Text(s.inviteParentNoRecord)),
-            );
+            ScaffoldMessenger.of(
+              ctx,
+            ).showSnackBar(SnackBar(content: Text(s.inviteParentNoRecord)));
             return;
           }
           showStudentIdentificationQrSheet(
@@ -720,10 +704,8 @@ class _ChildToolsGrid extends StatelessWidget {
         icon: Icons.payment_rounded,
         label: s.feesTitle,
         color: Colors.blueGrey,
-        onTap: (ctx) => _push(
-          ctx,
-          const FeesPaymentsScreen(view: FeesView.parent),
-        ),
+        onTap: (ctx) =>
+            _push(ctx, const FeesPaymentsScreen(view: FeesView.parent)),
       ),
       _ChildTool(
         icon: Icons.directions_bus_filled_rounded,
@@ -731,9 +713,9 @@ class _ChildToolsGrid extends StatelessWidget {
         color: Colors.blue.shade700,
         onTap: (ctx) {
           if (resolvedStudentId == null) {
-            ScaffoldMessenger.of(ctx).showSnackBar(
-              SnackBar(content: Text(s.inviteParentNoRecord)),
-            );
+            ScaffoldMessenger.of(
+              ctx,
+            ).showSnackBar(SnackBar(content: Text(s.inviteParentNoRecord)));
             return;
           }
           _push(
@@ -752,9 +734,9 @@ class _ChildToolsGrid extends StatelessWidget {
         onTap: (ctx) {
           if (driverId == null) {
             if (resolvedStudentId == null) {
-              ScaffoldMessenger.of(ctx).showSnackBar(
-                SnackBar(content: Text(s.inviteParentNoRecord)),
-              );
+              ScaffoldMessenger.of(
+                ctx,
+              ).showSnackBar(SnackBar(content: Text(s.inviteParentNoRecord)));
               return;
             }
             _push(
@@ -766,12 +748,10 @@ class _ChildToolsGrid extends StatelessWidget {
             ).then((_) => onBusLinkNeeded?.call());
             return;
           }
-          _push(
+          DeferredMaps.openLiveMap(
             ctx,
-            TransportLiveMapScreen(
-              driverId: driverId,
-              childName: child.name,
-            ),
+            driverId: driverId,
+            childName: child.name,
           );
         },
       ),
@@ -817,7 +797,9 @@ class _ChildToolsGrid extends StatelessWidget {
       }
     }
 
-    final fromRegistry = StudentRegistryService.instance.lookupByName(child.name);
+    final fromRegistry = StudentRegistryService.instance.lookupByName(
+      child.name,
+    );
     if (fromRegistry != null) return fromRegistry.studentId;
 
     final profiles = SchoolDataService.instance.getAllStudentQrProfiles();

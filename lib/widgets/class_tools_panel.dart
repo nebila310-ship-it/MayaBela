@@ -10,7 +10,7 @@ import 'package:mayabela/screens/grade_reports_screen.dart';
 import 'package:mayabela/screens/homework_screen.dart';
 import 'package:mayabela/screens/teacher_lesson_plans_screen.dart';
 import 'package:mayabela/screens/messages_screen.dart';
-import 'package:mayabela/screens/qr_entry_exit_screen.dart';
+import 'package:mayabela/deferred/scanner_loader.dart';
 import 'package:mayabela/services/lms_classroom_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 import 'package:mayabela/theme/teacher_theme.dart';
@@ -128,11 +128,10 @@ class ClassToolsPanel extends StatelessWidget {
         icon: Icons.qr_code_scanner,
         label: s.dashboardTitle('qr'),
         color: Colors.black87,
-        onTap: () => open(
-          QrEntryExitScreen(
-            role: QrScreenRole.teacher,
-            scopedClassName: className,
-          ),
+        onTap: () => DeferredScanner.openQrEntryExit(
+          context,
+          role: 'teacher',
+          scopedClassName: className,
         ),
       ),
       _ClassTool(

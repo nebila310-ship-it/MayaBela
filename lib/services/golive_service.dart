@@ -10,7 +10,6 @@ import 'package:mayabela/services/persistence/golive_persistence_service.dart';
 import 'package:mayabela/services/persistence/student_persistence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
-import 'package:mayabela/services/student_excel_import.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/services/totp.dart';
@@ -223,10 +222,12 @@ class GoliveService extends ChangeNotifier {
 
   bool canDisableEnrollment(String username, {String? schoolId}) {
     if (!mfaRequiredForLeadership(schoolId)) return true;
-    final self = username.trim().toLowerCase() == _username.trim().toLowerCase();
+    final self =
+        username.trim().toLowerCase() == _username.trim().toLowerCase();
     if (self && isPrivilegedMfaUser()) return false;
     final row = AuthService.currentUser;
-    if (self) return !isPrivilegedMfaRole(row?.roleKey, row?.staffRoles ?? const []);
+    if (self)
+      return !isPrivilegedMfaRole(row?.roleKey, row?.staffRoles ?? const []);
     return canManageDesk;
   }
 
@@ -311,7 +312,8 @@ class GoliveService extends ChangeNotifier {
   GoLiveCapacitySnapshot capacitySnapshot() {
     return GoLiveCapacitySnapshot(
       cloudReady: SupabaseBootstrap.isInitialized,
-      storageReady: SupabaseStorageBootstrap.lastError == null &&
+      storageReady:
+          SupabaseStorageBootstrap.lastError == null &&
           !SupabaseStorageBootstrap.deferred &&
           SupabaseBootstrap.isInitialized,
       lastBackupAt: lastBackupAt(),
@@ -395,8 +397,9 @@ class GoliveService extends ChangeNotifier {
       supabaseConfirmedAt: DateTime.now().toUtc(),
       supabaseConfirmedBy: _username,
       supabaseKind: kind.trim().isEmpty ? 'daily_snapshots' : kind.trim(),
-      supabaseProjectRef:
-          (projectRef ?? defaultSupabaseProjectRef).trim().toLowerCase(),
+      supabaseProjectRef: (projectRef ?? defaultSupabaseProjectRef)
+          .trim()
+          .toLowerCase(),
       supabaseNote: note.trim(),
       updatedAt: DateTime.now().toUtc(),
       updatedBy: _username,
@@ -407,7 +410,7 @@ class GoliveService extends ChangeNotifier {
   /// Starts MFA enrollment. Returns the secret and recovery codes once.
   /// Does not enable until [confirmEnrollment] sees a valid TOTP.
   Future<({MfaEnrollment enrollment, List<String> recoveryCodes})>
-      startEnrollment({String? username, String? schoolId}) async {
+  startEnrollment({String? username, String? schoolId}) async {
     final uname = (username ?? _username).trim();
     if (uname.isEmpty) {
       throw StateError('Sign in before enrolling an authenticator.');
@@ -459,7 +462,8 @@ class GoliveService extends ChangeNotifier {
   }) async {
     final row = _findMfa(username);
     if (row == null) return;
-    final self = username.trim().toLowerCase() == _username.trim().toLowerCase();
+    final self =
+        username.trim().toLowerCase() == _username.trim().toLowerCase();
     if (!self && !canManageDesk) {
       throw StateError('You can only disable your own authenticator.');
     }
@@ -469,12 +473,13 @@ class GoliveService extends ChangeNotifier {
       );
     }
     if (self && row.enabled) {
-      final totpOk = code != null &&
+      final totpOk =
+          code != null &&
           code.trim().isNotEmpty &&
           row.secret.isNotEmpty &&
           Totp.verify(row.secret, code);
-      final recoveryOk = recoveryCode != null &&
-          _matchRecovery(row, recoveryCode) != null;
+      final recoveryOk =
+          recoveryCode != null && _matchRecovery(row, recoveryCode) != null;
       if (!totpOk && !recoveryOk && !canManageDesk) {
         throw StateError('Enter an authenticator or recovery code to disable.');
       }
@@ -522,8 +527,8 @@ class GoliveService extends ChangeNotifier {
     final name = subjectName.trim().isNotEmpty
         ? subjectName.trim()
         : (sid.isEmpty
-            ? (AuthService.currentUser?.fullName ?? _username)
-            : _studentName(sid));
+              ? (AuthService.currentUser?.fullName ?? _username)
+              : _studentName(sid));
     final row = PrivacyConsent(
       id: _id('CON', _consents.map((item) => item.id)),
       schoolId: (schoolId ?? _schoolId).toUpperCase(),
@@ -573,9 +578,7 @@ class GoliveService extends ChangeNotifier {
     if (_isPublicReader &&
         studentId.trim().isNotEmpty &&
         !_ownsStudent(studentId)) {
-      throw StateError(
-        'You can only file a request for your linked student.',
-      );
+      throw StateError('You can only file a request for your linked student.');
     }
     final now = DateTime.now();
     final sid = studentId.trim().toUpperCase();
@@ -711,14 +714,14 @@ class GoliveService extends ChangeNotifier {
   Future<SchoolBackupRecord> recordSchoolBackup({String notes = ''}) async {
     _requireStaffDesk();
     final now = DateTime.now();
-    final students =
-        StudentRegistryService.instance.studentsForSchool(_schoolId);
+    final students = StudentRegistryService.instance.studentsForSchool(
+      _schoolId,
+    );
     final staff = TeacherRegistryService.instance
         .getAllTeachers()
         .where(
           (t) =>
-              _schoolId.isEmpty ||
-              t.schoolId.trim().toUpperCase() == _schoolId,
+              _schoolId.isEmpty || t.schoolId.trim().toUpperCase() == _schoolId,
         )
         .length;
     final row = SchoolBackupRecord(
@@ -740,8 +743,9 @@ class GoliveService extends ChangeNotifier {
     if (!canViewDesk) {
       throw StateError('You cannot export a school snapshot.');
     }
-    final students =
-        StudentRegistryService.instance.studentsForSchool(_schoolId);
+    final students = StudentRegistryService.instance.studentsForSchool(
+      _schoolId,
+    );
     return {
       'schoolId': _schoolId,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
@@ -761,14 +765,6 @@ class GoliveService extends ChangeNotifier {
     };
   }
 
-  List<StudentImportRow> previewStudentImport({
-    required List<int> bytes,
-    required String filename,
-  }) {
-    _requireImport();
-    return StudentExcelImport.parseBytes(bytes: bytes, filename: filename);
-  }
-
   Future<StudentImportResult> importStudentRows(
     List<StudentImportRow> rows, {
     String? schoolId,
@@ -784,7 +780,9 @@ class GoliveService extends ChangeNotifier {
         skipped.add('${row.fullName} (existing id)');
         continue;
       }
-      final duplicate = registry.studentsForSchool(sid).any(
+      final duplicate = registry
+          .studentsForSchool(sid)
+          .any(
             (student) =>
                 student.fullName.trim().toLowerCase() ==
                     row.fullName.trim().toLowerCase() &&
@@ -876,19 +874,17 @@ class GoliveService extends ChangeNotifier {
   }
 
   List<Map<String, dynamic>> mfaMaps({bool cloud = false}) {
-    final rows = cloud
-        ? _mfa.where((row) => row.secret.isNotEmpty)
-        : _mfa;
-    return rows.map((row) => row.toMap(includeSecret: row.secret.isNotEmpty)).toList();
+    final rows = cloud ? _mfa.where((row) => row.secret.isNotEmpty) : _mfa;
+    return rows
+        .map((row) => row.toMap(includeSecret: row.secret.isNotEmpty))
+        .toList();
   }
 
   List<Map<String, dynamic>> consentMaps() =>
       _consents.map((row) => row.toMap()).toList();
 
   List<Map<String, dynamic>> rightsMaps() => _rights
-      .map(
-        (row) => row.toMap(includeStaffNote: !_isPublicReader),
-      )
+      .map((row) => row.toMap(includeStaffNote: !_isPublicReader))
       .toList();
 
   List<Map<String, dynamic>> backupMaps() =>

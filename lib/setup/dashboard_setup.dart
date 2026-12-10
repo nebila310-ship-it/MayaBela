@@ -4,11 +4,10 @@ import 'package:mayabela/models/school_class.dart';
 import 'package:mayabela/screens/admin_enrollment_screens.dart';
 import 'package:mayabela/screens/announcements_screen.dart';
 import 'package:mayabela/screens/attendance_screen.dart';
-import 'package:mayabela/screens/bus_tracking_screen.dart';
-import 'package:mayabela/screens/transport_live_map_screen.dart';
-import 'package:mayabela/models/transport_passenger.dart';
+import 'package:mayabela/deferred/maps_loader.dart';
+import 'package:mayabela/deferred/scanner_loader.dart';
+import 'package:mayabela/deferred/web_erp_loader.dart';
 import 'package:mayabela/screens/transport_screens.dart';
-import 'package:mayabela/screens/transport_qr_scanner_screen.dart';
 import 'package:mayabela/screens/calendar_screen.dart';
 import 'package:mayabela/screens/class_timetable_screen.dart';
 import 'package:mayabela/screens/fees_payments_screen.dart';
@@ -29,7 +28,6 @@ import 'package:mayabela/screens/teacher_student_affairs_screen.dart';
 import 'package:mayabela/screens/maya_assistant_screen.dart';
 import 'package:mayabela/widgets/parent_child_picker.dart';
 import 'package:mayabela/screens/my_classes_screen.dart';
-import 'package:mayabela/screens/qr_entry_exit_screen.dart';
 import 'package:mayabela/screens/settings_screen.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
@@ -48,7 +46,6 @@ import 'package:mayabela/screens/product_support_form_screen.dart';
 import 'package:mayabela/widgets/report_issue_dialog.dart';
 import 'package:mayabela/widgets/dashboard_card.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
-import 'package:mayabela/web_erp/shell/web_erp_open_route.dart';
 import 'package:mayabela/widgets/student_photo_avatar.dart';
 
 String _t(String id, String roleKey) =>
@@ -156,7 +153,7 @@ List<DashboardEntry> _erpAlignedEntries() {
           color: color,
           badgeCount: item.badgeId == null ? 0 : _badge(item.badgeId!),
           onTap: () => _openTile(item.badgeId ?? item.id, () {
-            webErpOpenRoute(context, item.id);
+            DeferredWebErp.openRoute(context, item.id);
           }),
         ),
       ),
@@ -420,13 +417,7 @@ List<DashboardEntry> _teacherEntries() {
         color: Colors.black,
         badgeCount: _badge('qr'),
         onTap: () => _openTile('qr', () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  const QrEntryExitScreen(role: QrScreenRole.teacher),
-            ),
-          );
+          DeferredScanner.openQrEntryExit(context, role: 'teacher');
         }),
       ),
     ),
@@ -810,14 +801,10 @@ List<DashboardEntry> _parentEntries() {
             }
             return;
           }
-          Navigator.push(
+          DeferredMaps.openLiveMap(
             context,
-            MaterialPageRoute(
-              builder: (_) => TransportLiveMapScreen(
-                driverId: driverId,
-                childName: child.name,
-              ),
-            ),
+            driverId: driverId,
+            childName: child.name,
           );
         }),
       ),
@@ -1115,12 +1102,7 @@ List<DashboardEntry> _driverEntries() {
 
   void openRoute(BuildContext context) {
     _openTile('route', () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const BusTrackingScreen(view: BusTrackingView.driver),
-        ),
-      );
+      DeferredMaps.openBusTracking(context, view: 'driver');
     });
   }
 
@@ -1155,16 +1137,10 @@ List<DashboardEntry> _driverEntries() {
         );
         return;
       }
-      Navigator.push(
+      DeferredScanner.openTransportQrScanner(
         context,
-        MaterialPageRoute(
-          builder: (_) => TransportQrScannerScreen(
-            driverId: driverId,
-            initialMode: discharge
-                ? TransportScanMode.discharge
-                : TransportScanMode.onboard,
-          ),
-        ),
+        driverId: driverId,
+        discharge: discharge,
       );
     });
   }
@@ -1184,14 +1160,10 @@ List<DashboardEntry> _driverEntries() {
         );
         return;
       }
-      Navigator.push(
+      DeferredMaps.openLiveMap(
         context,
-        MaterialPageRoute(
-          builder: (_) => TransportLiveMapScreen(
-            driverId: driverId,
-            autoStartDriverSharing: true,
-          ),
-        ),
+        driverId: driverId,
+        autoStartDriverSharing: true,
       );
     });
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:mayabela/web_erp/shell/web_erp_shell.dart';
+import 'package:mayabela/deferred/web_erp_loader.dart';
 
 /// Home for administration / custom staff roles (`staffRoles` on a teacher
 /// account). Classroom teachers use [TeacherDashboard] instead.
@@ -12,6 +12,6 @@ class StaffDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const WebErpAdminShell();
+    return DeferredWebErp.shell();
   }
 }

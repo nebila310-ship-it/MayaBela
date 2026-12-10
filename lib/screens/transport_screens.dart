@@ -8,17 +8,14 @@ import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/bus_live_location_service.dart';
 import 'package:mayabela/services/bus_registry_service.dart';
 import 'package:mayabela/services/transport_service.dart';
-import 'package:mayabela/screens/transport_live_map_screen.dart';
-import 'package:mayabela/screens/transport_qr_scanner_screen.dart';
+import 'package:mayabela/deferred/maps_loader.dart';
+import 'package:mayabela/deferred/scanner_loader.dart';
 import 'package:mayabela/utils/scroll_safe_area.dart';
 import 'package:mayabela/widgets/admin_staff_ui.dart';
 
 /// Admin: all buses. Driver: assigned bus only (opens passenger list directly).
 class TransportBusListScreen extends StatefulWidget {
-  const TransportBusListScreen({
-    super.key,
-    this.adminMode = false,
-  });
+  const TransportBusListScreen({super.key, this.adminMode = false});
 
   final bool adminMode;
 
@@ -31,7 +28,9 @@ class _TransportBusListScreenState extends State<TransportBusListScreen> {
   void initState() {
     super.initState();
     if (!widget.adminMode) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeOpenDriverBus());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeOpenDriverBus(),
+      );
     }
   }
 
@@ -47,7 +46,8 @@ class _TransportBusListScreenState extends State<TransportBusListScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => TransportPassengerListScreen(driverId: mine.first.driverId),
+          builder: (_) =>
+              TransportPassengerListScreen(driverId: mine.first.driverId),
         ),
       );
     }
@@ -60,10 +60,7 @@ class _TransportBusListScreenState extends State<TransportBusListScreen> {
     final schoolId = AuthService.activeSchoolId;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        transport,
-        BusRegistryService.instance,
-      ]),
+      listenable: Listenable.merge([transport, BusRegistryService.instance]),
       builder: (context, _) {
         final s = AppLocale.instance.strings;
         var buses = transport.busesForSchool(schoolId);
@@ -117,14 +114,10 @@ class _TransportBusListScreenState extends State<TransportBusListScreen> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _TransportBusCard(
                           bus: bus,
-                          onTap: () => Navigator.push(
+                          onTap: () => DeferredMaps.openLiveMap(
                             context,
-                            MaterialPageRoute(
-                              builder: (_) => TransportLiveMapScreen(
-                                driverId: bus.driverId,
-                                showPassengersAction: widget.adminMode,
-                              ),
-                            ),
+                            driverId: bus.driverId,
+                            showPassengersAction: widget.adminMode,
                           ),
                           onPassengersTap: () => Navigator.push(
                             context,
@@ -170,10 +163,7 @@ class _TransportBusCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Colors.white,
-                palette.primary.withValues(alpha: 0.05),
-              ],
+              colors: [Colors.white, palette.primary.withValues(alpha: 0.05)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -239,13 +229,21 @@ class _TransportBusCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    _infoChip(Icons.person_outline, bus.driverName, palette.primary),
+                    _infoChip(
+                      Icons.person_outline,
+                      bus.driverName,
+                      palette.primary,
+                    ),
                     _infoChip(
                       Icons.confirmation_number_outlined,
                       bus.plateNumber,
                       palette.secondary,
                     ),
-                    _infoChip(Icons.badge_outlined, bus.driverId, palette.accent),
+                    _infoChip(
+                      Icons.badge_outlined,
+                      bus.driverId,
+                      palette.accent,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -254,7 +252,11 @@ class _TransportBusCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.map_outlined, color: palette.primary, size: 18),
+                        Icon(
+                          Icons.map_outlined,
+                          color: palette.primary,
+                          size: 18,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           s.busLiveLocation,
@@ -264,7 +266,11 @@ class _TransportBusCard extends StatelessWidget {
                             fontSize: 13,
                           ),
                         ),
-                        Icon(Icons.chevron_right, color: palette.primary, size: 20),
+                        Icon(
+                          Icons.chevron_right,
+                          color: palette.primary,
+                          size: 20,
+                        ),
                       ],
                     ),
                     if (onPassengersTap != null)
@@ -343,8 +349,9 @@ class _TransportPassengerListScreenState
   }
 
   Future<void> _ensureRequiredGps() async {
-    final ok =
-        await BusLiveLocationService.instance.startSharing(widget.driverId);
+    final ok = await BusLiveLocationService.instance.startSharing(
+      widget.driverId,
+    );
     if (!mounted || ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -380,15 +387,11 @@ class _TransportPassengerListScreenState
               IconButton(
                 tooltip: AppLocale.instance.strings.busLiveLocation,
                 icon: const Icon(Icons.map_outlined),
-                onPressed: () => Navigator.push(
+                onPressed: () => DeferredMaps.openLiveMap(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => TransportLiveMapScreen(
-                      driverId: widget.driverId,
-                      showPassengersAction: false,
-                      autoStartDriverSharing: !widget.readOnly,
-                    ),
-                  ),
+                  driverId: widget.driverId,
+                  showPassengersAction: false,
+                  autoStartDriverSharing: !widget.readOnly,
                 ),
               ),
               if (!widget.readOnly)
@@ -516,12 +519,7 @@ class _TransportPassengerListScreenState
   }
 
   void _openScanner(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TransportQrScannerScreen(driverId: widget.driverId),
-      ),
-    );
+    DeferredScanner.openTransportQrScanner(context, driverId: widget.driverId);
   }
 
   Widget _legendDot(Color color, String label) {
@@ -669,10 +667,7 @@ class _PassengerTile extends StatelessWidget {
                 ),
                 Text(
                   '${passenger.className} · ${passenger.grade}',
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                 ),
               ],
             ),

@@ -65,6 +65,9 @@ jobs:
           cp -f web/_headers build/web/_headers
           cp -f web/_worker.js build/web/_worker.js
 
+      - name: Report main.dart.js size
+        run: python3 tools/report_web_bundle_size.py build/web | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
