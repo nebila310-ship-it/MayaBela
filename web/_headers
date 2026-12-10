@@ -20,11 +20,21 @@
 /flutter_service_worker.js
   Cache-Control: no-cache, no-store, must-revalidate
 
+# JS is unhashed (always main.dart.js). Store + revalidate so repeat
+# visits can 304, and a deploy with a new ETag is picked up on refresh.
+/flutter.js
+  Cache-Control: public, no-cache, must-revalidate
+
 /flutter_bootstrap.js
-  Cache-Control: no-cache, no-store, must-revalidate
+  Cache-Control: public, no-cache, must-revalidate
 
 /main.dart.js
-  Cache-Control: no-cache, no-store, must-revalidate
+  Cache-Control: public, no-cache, must-revalidate
+
+# CanvasKit paths are not content-hashed. 4h matches zxing, which
+# already gets Cloudflare REVALIDATED on this project.
+/canvaskit/*
+  Cache-Control: public, max-age=14400, must-revalidate
 
 /fenote-raey-academy/index.html
   Cache-Control: no-cache, no-store, must-revalidate

@@ -23,9 +23,44 @@ void main() {
     expect(text, contains('HttpOnly'));
     expect(text, contains('SameSite=Strict'));
     expect(text, contains('/api/session'));
+    expect(text, contains('"Cache-Control": "private, no-store"'));
     expect(text, isNot(contains('Access-Control-Allow-Origin: *')));
     expect(text, isNot(contains("= '*'")));
     expect(text, isNot(contains('= "*"')));
+  });
+
+  test('JS and CanvasKit cache headers revalidate instead of no-store', () {
+    final text = File('web/_headers').readAsStringSync();
+    expect(
+      text,
+      contains('/flutter.js\n  Cache-Control: public, no-cache, must-revalidate'),
+    );
+    expect(
+      text,
+      contains(
+        '/flutter_bootstrap.js\n  Cache-Control: public, no-cache, must-revalidate',
+      ),
+    );
+    expect(
+      text,
+      contains('/main.dart.js\n  Cache-Control: public, no-cache, must-revalidate'),
+    );
+    expect(
+      text,
+      contains(
+        '/canvaskit/*\n  Cache-Control: public, max-age=14400, must-revalidate',
+      ),
+    );
+    expect(text, isNot(contains('/main.dart.js\n  Cache-Control: no-cache, no-store')));
+    expect(
+      text,
+      isNot(contains('/flutter_bootstrap.js\n  Cache-Control: no-cache, no-store')),
+    );
+    // HTML still must not be stored so deploys are not stuck behind a shell.
+    expect(
+      text,
+      contains('/index.html\n  Cache-Control: no-cache, no-store, must-revalidate'),
+    );
   });
 
   test('web bootstrap keeps the school JWT out of localStorage', () {
