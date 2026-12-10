@@ -146,7 +146,7 @@ void main() {
       roleKey: AuthService.roleAdmin,
       userMessage: 'What is the current school status?',
     );
-    expect(reply, contains('Live school snapshot'));
+    expect(reply, contains('School data'));
     expect(reply, contains('${live.students} students'));
   });
 

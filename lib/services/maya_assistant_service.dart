@@ -4,6 +4,7 @@ import 'package:mayabela/database/supabase/supabase_bootstrap.dart';
 import 'package:mayabela/database/supabase/supabase_storage_bootstrap.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/golive_service.dart';
+import 'package:mayabela/services/maya_school_analytics_service.dart';
 import 'package:mayabela/services/qa_findings_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
@@ -45,6 +46,7 @@ class MayaLiveSnapshot {
         'cloudReady': cloudReady,
         'storageReady': storageReady,
         'lastBackupAt': lastBackupAt?.toIso8601String(),
+        'analytics': MayaSchoolAnalyticsService.instance.cloudFacts(),
       };
 
   String get summary {
@@ -116,9 +118,11 @@ class MayaAssistantService {
   static String subtitleForRole(String? roleKey) {
     return switch (roleKey) {
       AuthService.roleAdmin =>
-        'Ask about school operations, staff, students, and reports.',
+        'Ask me to calculate from live school data — late, absent, grades, '
+            'participation — or how to run a screen.',
       AuthService.roleTeacher =>
-        'Get help with classes, grades, attendance, and parent messaging.',
+        'Ask for class vs school attendance, grades, participation, or how to '
+            'enter marks.',
       AuthService.roleStudent =>
         'Study tips, homework help, and how to use your student portal.',
       AuthService.roleParent =>
@@ -134,14 +138,14 @@ class MayaAssistantService {
   static List<String> suggestionsForRole(String? roleKey) {
     return switch (roleKey) {
       AuthService.roleAdmin => const [
+          'How many late and absent today, by class and whole school?',
+          'Grade, attendance and participation matrix',
           'What is the current school status?',
-          'How do I approve a parent link?',
-          'Where do I add a teacher?',
         ],
       AuthService.roleTeacher => const [
-          'How do I enter grades?',
+          'Late and absent in my class today vs the whole school',
+          'Grade, attendance and participation matrix for my classes',
           'How do I take attendance?',
-          'How do I message parents?',
         ],
       AuthService.roleStudent => const [
           'Where are my homework tasks?',
@@ -172,8 +176,9 @@ class MayaAssistantService {
 
   String welcomeMessage(String? roleKey) {
     final title = titleForRole(roleKey);
-    return 'Hi — I am $title. Ask me about using MaJo e-School Bridge, '
-        'or tap a suggestion below to get started.';
+    return 'Hi — I am $title. Ask me to calculate from this school\'s live '
+        'data (late and absent today, class vs school, grades, participation, '
+        'or the at-risk matrix), or tap a suggestion to get started.';
   }
 
   Future<String> reply({
@@ -187,6 +192,14 @@ class MayaAssistantService {
     }
 
     final live = MayaLiveSnapshot.capture();
+    final calculated = MayaSchoolAnalyticsService.instance.tryAnswer(
+      trimmed,
+      roleKey: roleKey,
+    );
+    if (calculated != null && calculated.trim().isNotEmpty) {
+      return calculated.trim();
+    }
+
     final cloud = await _tryCloudReply(
       roleKey: roleKey,
       userMessage: trimmed,
@@ -248,7 +261,7 @@ class MayaAssistantService {
   }) {
     final q = userMessage.toLowerCase();
     final snap = live ?? MayaLiveSnapshot.capture();
-    if (_wantsLive(q)) {
+    if (_wantsOpsLive(q)) {
       return snap.summary;
     }
 
@@ -289,6 +302,11 @@ class MayaAssistantService {
     if (_matches(q, ['add student', 'student'])) {
       return 'Use Add Student to enroll a learner with class, guardians, and '
           'IDs. Parents can then request a link using the student ID.';
+    }
+    if (_matches(q, ['attendance', 'late', 'absent'])) {
+      return 'Open Attendance to mark present, late, and absent by class. '
+          'Ask Maya “how many late and absent today” for calculated school '
+          'and class totals from the saved register.';
     }
     if (_matches(q, ['grade', 'approval', 'workflow'])) {
       return 'Teachers submit grades; Admins review them in Grade Approvals. '
@@ -427,25 +445,19 @@ class MayaAssistantService {
       return 'School Messages is for people (teachers, parents, staff). '
           'This Maya chat is for product guidance and quick how-to answers.';
     }
-    return 'I can help with common ${titleForRole(roleKey)} '
-        'tasks in MaJo e-School Bridge. Ask about a feature by name '
-        '(for example grades, attendance, bus, or settings), or tap a suggestion.';
+    return 'I can calculate live school numbers (late/absent today, class vs '
+        'school, grades, participation, at-risk matrix) and help with '
+        '${titleForRole(roleKey)} screens. Ask a data question or a feature '
+        'name, or tap a suggestion.';
   }
 
-  bool _wantsLive(String q) {
+  bool _wantsOpsLive(String q) {
     return _matches(q, [
-      'how many',
       'live snapshot',
-      'live numbers',
-      'current status',
-      'school status',
       'open finding',
       'overdue finding',
       'mfa enrolled',
       'last backup',
-      'how many student',
-      'how many teacher',
-      'how many staff',
     ]);
   }
 
