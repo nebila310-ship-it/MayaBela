@@ -49,9 +49,12 @@ serve(async (req) => {
     const live = body?.liveContext && typeof body.liveContext === "object"
       ? body.liveContext as Record<string, unknown>
       : null;
+    const analytics = live?.analytics && typeof live.analytics === "object"
+      ? live.analytics as Record<string, unknown>
+      : null;
     const liveLine = live
       ? [
-        "Live school snapshot (counts only, no names):",
+        "Live school snapshot (aggregates only, no student names):",
         `students=${live.students ?? 0}`,
         `teachers=${live.teachers ?? 0}`,
         `openFindings=${live.openFindings ?? 0}`,
@@ -61,14 +64,21 @@ serve(async (req) => {
         `cloudReady=${live.cloudReady === true ? "yes" : "no"}`,
         `storageReady=${live.storageReady === true ? "yes" : "no"}`,
         `lastBackupAt=${live.lastBackupAt || "none"}`,
-        "If the user asks about current school status, use these numbers.",
-        "Do not invent other counts.",
+        analytics
+          ? `Calculated analytics JSON (use these exact figures for late/absent/grades/participation/matrix questions; do not invent): ${
+            JSON.stringify(analytics)
+          }`
+          : "No calculated analytics were provided.",
+        "If the user asks for school numbers, prefer the analytics JSON over guessing.",
+        "Do not invent other counts or student names.",
       ].join(" ")
       : "No live snapshot was provided. Do not invent school counts.";
 
     const system = [
       `You are ${title} inside MayaBela school ERP.`,
-      "Be concise, practical, and safe. Help with in-app workflows only.",
+      "Be concise, practical, and safe.",
+      "For how-to questions, help with in-app workflows.",
+      "For school-data questions (late, absent, attendance, grades, participation, at-risk matrix), use only the calculated analytics JSON. Show rates as percentages of marked or enrolled, and mention class vs whole-school when both exist.",
       "Do not invent grades, fees, medical data, or student PII.",
       "Refuse safeguarding, counselling, health, or password details. Do not ask the user to paste children's names or IDs.",
       `User portal role: ${roleKey}.`,

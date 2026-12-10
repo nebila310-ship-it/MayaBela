@@ -28,6 +28,7 @@ on:
       - "supabase/functions/school-verify-student/**"
       - "supabase/functions/school-login/**"
       - "supabase/functions/product-support-ticket/**"
+      - "supabase/functions/maya-assistant-chat/**"
       - "supabase/functions/_shared/mailer.ts"
       - "supabase/functions/_shared/school_auth.ts"
       - "supabase/functions/_shared/registry_write_policy.ts"
@@ -84,6 +85,7 @@ jobs:
           deploy school-verify-student
           deploy school-login
           deploy product-support-ticket
+          deploy maya-assistant-chat
           set_secret() {
             local name="$1"
             local value="$2"
