@@ -150,7 +150,7 @@ void main() {
     },
   );
 
-  testWidgets('students directory select-all listed covers every filtered row', (
+  testWidgets('students directory has no row checkboxes or bulk-select toolbar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -166,36 +166,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final deleteBtn = tester.widget<FilledButton>(
-      find.byKey(const Key('bulk-delete-students')),
-    );
-    expect(deleteBtn.onPressed, isNull);
-
-    await tester.ensureVisible(find.byKey(const Key('select-all-students')));
-    await tester.tap(find.byKey(const Key('select-all-students')));
-    await tester.pump();
-
-    expect(find.text('Delete selected (12)'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('bulk-delete-students')));
-    await tester.tap(find.byKey(const Key('bulk-delete-students')));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text(
-        'Remove 12 students from this school? They will no longer appear in class lists.',
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Remove student'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('12 students removed'), findsOneWidget);
-    expect(
-      StudentRegistryService.instance
-          .visibleStudents(schoolId: schoolId)
-          .where((s) => s.isActive),
-      isEmpty,
-    );
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byKey(const Key('select-all-students')), findsNothing);
+    expect(find.byKey(const Key('bulk-delete-students')), findsNothing);
+    expect(find.textContaining('Select all listed'), findsNothing);
+    expect(find.textContaining('Delete selected'), findsNothing);
+    expect(find.text('Student STU-BDEL-1001'), findsOneWidget);
+    expect(find.text('Student STU-BDEL-1012'), findsOneWidget);
   });
 
   testWidgets('teachers directory has no row checkboxes or bulk-select toolbar', (
