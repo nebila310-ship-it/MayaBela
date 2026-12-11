@@ -43,7 +43,9 @@ import 'package:mayabela/models/markbook.dart';
 import 'package:mayabela/services/markbook_service.dart';
 import 'package:mayabela/services/grade_audit_service.dart';
 import 'package:mayabela/services/grade_workflow_service.dart';
+import 'package:mayabela/services/notification_audience.dart';
 import 'package:mayabela/services/notification_service.dart';
+import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_auth_cloud_service.dart';
 import 'package:mayabela/services/school_content_sync_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
@@ -2413,6 +2415,11 @@ class SchoolDataService {
       AuthService.roleAdmin,
       AuthService.roleStudent,
     ]) {
+      // Child-named toasts belong to the family, not every teacher desk.
+      if (role == AuthService.roleTeacher &&
+          notificationNamesOneStudent(type)) {
+        continue;
+      }
       NotificationService.instance.push(
         title: title,
         body: body,
@@ -6340,6 +6347,18 @@ class SchoolDataService {
       subjectGrade,
       AuthService.activeSchoolId,
     );
+    if (role == null) return;
+    String? staffRole;
+    String? staffId;
+    if (role == GradeApprovalRole.academicCoordinator) {
+      staffRole = StaffRoles.sectionDirector;
+    } else if (role == GradeApprovalRole.vicePrincipal) {
+      staffRole = StaffRoles.vicePresident;
+    } else if (role == GradeApprovalRole.homeroomTeacher) {
+      final homeroomId = homeroomTeacherIdForClass(report.className);
+      if (homeroomId == null || homeroomId.trim().isEmpty) return;
+      staffId = StaffMemberOption.teacherKey(homeroomId);
+    }
     NotificationService.instance.push(
       title: 'Grade submission awaiting approval',
       body: '${report.studentName} · $subject (${report.className})',
@@ -6349,8 +6368,11 @@ class SchoolDataService {
       recipientRole: role == GradeApprovalRole.admin
           ? AuthService.roleAdmin
           : AuthService.roleTeacher,
+      recipientStaffRole: staffRole,
+      recipientStaffId: staffId,
       showOnMessagesBadge: false,
       targetStudentId: report.studentId,
+      targetClassName: report.className,
     );
   }
 
@@ -6380,6 +6402,7 @@ class SchoolDataService {
         '${report.studentName} · $subject needs changes before approval.',
     };
 
+    if (teacherId == null || teacherId.trim().isEmpty) return;
     NotificationService.instance.push(
       title: title,
       body: comment?.trim().isNotEmpty == true ? comment!.trim() : defaultBody,
@@ -6387,11 +6410,10 @@ class SchoolDataService {
       fromRole: AuthService.roleAdmin,
       fromName: AuthService.displayNameForRole(AuthService.roleAdmin),
       recipientRole: AuthService.roleTeacher,
-      recipientStaffId: teacherId != null && teacherId.isNotEmpty
-          ? StaffMemberOption.teacherKey(teacherId)
-          : null,
+      recipientStaffId: StaffMemberOption.teacherKey(teacherId),
       showOnMessagesBadge: false,
       targetStudentId: report.studentId,
+      targetClassName: report.className,
     );
   }
 

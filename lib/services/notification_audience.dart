@@ -80,14 +80,19 @@ bool familyNotificationReaches({
 
 /// Class notices stay with teachers of that class. A direct staff or
 /// username target is already that person, so the class list does not
-/// hide it. Office staff with no class (Finance Manager, HR, store) must
-/// not inherit every class's daily-activity toast — including other schools'.
+/// hide it.
+///
+/// Child-named toasts (daily activity, a published grade, a bus ping) are
+/// for that family, not for every teacher in the school — including teachers
+/// who happen to share the class.
 bool teacherClassNotificationReaches({
+  required NotificationType type,
   required String? targetClassName,
   required List<String> assignedClasses,
   required bool addressedToThisPerson,
 }) {
   if (addressedToThisPerson) return true;
+  if (notificationNamesOneStudent(type)) return false;
   final className = targetClassName?.trim() ?? '';
   if (className.isEmpty) return true;
   final names = assignedClasses

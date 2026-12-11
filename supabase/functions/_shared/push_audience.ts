@@ -293,14 +293,19 @@ export function filterPushCandidates(
         }
         if (!schoolWideForFamily(notice.type)) return false;
       }
-    } else if (role === "teacher" && !addressed && notice.targetClassName) {
-      if (candidate.assignedClassNames.length === 0) return false;
-      if (
-        !candidate.assignedClassNames.some((name) =>
-          classNamesOverlap(name, notice.targetClassName)
-        )
-      ) {
+    } else if (role === "teacher") {
+      if (!addressed && !staffRole && namesOneStudent(notice.type)) {
         return false;
+      }
+      if (!addressed && !staffRole && notice.targetClassName) {
+        if (candidate.assignedClassNames.length === 0) return false;
+        if (
+          !candidate.assignedClassNames.some((name) =>
+            classNamesOverlap(name, notice.targetClassName)
+          )
+        ) {
+          return false;
+        }
       }
     }
 

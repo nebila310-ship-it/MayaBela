@@ -268,11 +268,6 @@ void main() {
         reason: 'att $role',
       );
       expect(
-        hasType(NotificationType.dailyActivity, role),
-        isTrue,
-        reason: 'act $role',
-      );
-      expect(
         hasType(NotificationType.announcement, role),
         isTrue,
         reason: 'ann $role',
@@ -285,6 +280,18 @@ void main() {
     }
     expect(hasType(NotificationType.grade, AuthService.roleParent), isTrue);
     expect(hasType(NotificationType.grade, AuthService.roleAdmin), isTrue);
+    expect(
+      hasType(NotificationType.dailyActivity, AuthService.roleParent),
+      isTrue,
+    );
+    expect(
+      hasType(NotificationType.dailyActivity, AuthService.roleAdmin),
+      isTrue,
+    );
+    expect(
+      hasType(NotificationType.dailyActivity, AuthService.roleTeacher),
+      isFalse,
+    );
 
     signIn(
       username: 'parent.act',

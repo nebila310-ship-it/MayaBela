@@ -198,7 +198,9 @@ class PendingNotificationStore {
     }
 
     if (user.roleKey == AuthService.roleTeacher &&
+        staffTarget.isEmpty &&
         !teacherClassNotificationReaches(
+          type: type,
           targetClassName: item['targetClassName'] as String?,
           assignedClasses: AuthService.accessClassNamesForSync(),
           addressedToThisPerson: addressedToThisPerson,

@@ -51,7 +51,7 @@ Deno.test("staff id matches teacher prefix or raw id", () => {
   assertEquals(staffIdMatches(sara, "teacher:TCH-RAMI"), false);
 });
 
-Deno.test("teacher class daily activity stays with that class", () => {
+Deno.test("teacher class daily activity does not fan to classroom peers", () => {
   const notice = parsePushNotice({
     type: "dailyActivity",
     recipientRole: "teacher",
@@ -62,7 +62,47 @@ Deno.test("teacher class daily activity stays with that class", () => {
     token({ username: "rami", assignedClassNames: ["Grade 2A"], linkedTeacherId: "TCH-RAMI" }),
     token({ username: "finance", roleKey: "teacher", staffRoles: ["accountant"] }),
   ]);
+  assertEquals(rows.length, 0);
+});
+
+Deno.test("teacher class homework stays with that class", () => {
+  const notice = parsePushNotice({
+    type: "homework",
+    recipientRole: "teacher",
+    targetClassName: "Grade 4A",
+  });
+  const rows = filterPushCandidates(notice, [
+    token({ username: "sara", assignedClassNames: ["4A"], linkedTeacherId: "TCH-SARA" }),
+    token({ username: "rami", assignedClassNames: ["Grade 2A"], linkedTeacherId: "TCH-RAMI" }),
+    token({ username: "finance", roleKey: "teacher", staffRoles: ["accountant"] }),
+  ]);
   assertEquals(names(rows), ["sara"]);
+});
+
+Deno.test("named teacher still receives own grade decision", () => {
+  const notice = parsePushNotice({
+    type: "grade",
+    recipientRole: "teacher",
+    recipientStaffId: "teacher:TCH-SARA",
+  });
+  const rows = filterPushCandidates(notice, [
+    token({ username: "sara", assignedClassNames: ["4A"], linkedTeacherId: "TCH-SARA" }),
+    token({ username: "rami", assignedClassNames: ["Grade 4A"], linkedTeacherId: "TCH-RAMI" }),
+  ]);
+  assertEquals(names(rows), ["sara"]);
+});
+
+Deno.test("VP staff-role grade notice does not reach a classroom teacher", () => {
+  const notice = parsePushNotice({
+    type: "grade",
+    recipientRole: "teacher",
+    recipientStaffRole: "vice_president",
+  });
+  const rows = filterPushCandidates(notice, [
+    token({ username: "vp", staffRoles: ["vice_president"] }),
+    token({ username: "sara", assignedClassNames: ["4A"], linkedTeacherId: "TCH-SARA" }),
+  ]);
+  assertEquals(names(rows), ["vp"]);
 });
 
 Deno.test("teacher DM does not fan to the rest of the role", () => {
@@ -204,7 +244,7 @@ Deno.test("empty audience does not fan to the whole school", () => {
 
 Deno.test("teacher registry classes fill in missing token class lists", () => {
   const notice = parsePushNotice({
-    type: "dailyActivity",
+    type: "homework",
     recipientRole: "teacher",
     targetClassName: "Grade 4A",
   });
