@@ -180,7 +180,9 @@ class PushNotificationService {
     }
 
     if (recipientRole == AuthService.roleTeacher &&
+        staffTarget.isEmpty &&
         !teacherClassNotificationReaches(
+          type: type,
           targetClassName: targetClassName,
           assignedClasses: AuthService.accessClassNamesForSync(),
           addressedToThisPerson: addressedToThisPerson,

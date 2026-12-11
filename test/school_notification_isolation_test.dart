@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mayabela/models/announcement.dart';
 import 'package:mayabela/models/app_notification.dart';
 import 'package:mayabela/models/enrollment.dart';
+import 'package:mayabela/models/message.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
@@ -165,7 +166,7 @@ void main() {
     );
   });
 
-  test('the classroom teacher still gets that class’s daily activity', () {
+  test('the classroom teacher does not get a peer child daily activity', () {
     TeacherRegistryService.instance.applyPersistedTeachers([
       AdminTeacherRecord(
         teacherId: 'TCH-DAILY-1',
@@ -193,10 +194,10 @@ void main() {
       AppNotification(
         id: 'n-daily-own',
         title: 'Daily activity report',
-        body: 'Bety Hagos posted today\'s activities for Kidest Girma.',
+        body: 'Eman posted today\'s activities for Maya Nabil.',
         type: NotificationType.dailyActivity,
         fromRole: AuthService.roleTeacher,
-        fromName: 'Bety Hagos',
+        fromName: 'Eman',
         recipientRole: AuthService.roleTeacher,
         createdAt: DateTime.now(),
         targetClassName: 'Grade 2A',
@@ -207,7 +208,7 @@ void main() {
       NotificationService.instance.notificationsForCurrentUser().any(
         (n) => n.title == 'Daily activity report',
       ),
-      isTrue,
+      isFalse,
     );
     TeacherRegistryService.instance.removeTeacher(
       'TCH-DAILY-1',
@@ -271,7 +272,7 @@ void main() {
       NotificationService.instance.notificationsForCurrentUser().any(
         (n) => n.title == '4A daily activity',
       ),
-      isTrue,
+      isFalse,
     );
 
     AuthService.currentUser = RegisteredUser(
@@ -295,6 +296,144 @@ void main() {
     );
     TeacherRegistryService.instance.removeTeacher(
       'TCH-ISO-2A',
+      schoolId: 'FN0597',
+    );
+  });
+
+  test('published grades do not appear on another teacher’s inbox', () {
+    TeacherRegistryService.instance.applyPersistedTeachers([
+      AdminTeacherRecord(
+        teacherId: 'TCH-GRADE-SARA',
+        fullName: 'Sara Teacher',
+        assignedClass: 'Grade 4A',
+        schoolId: 'FN0597',
+        loginUsername: 'sara.grade',
+        classAssignments: const [
+          TeacherClassAssignment(
+            className: 'Grade 4A',
+            role: TeacherStaffRole.homeroomTeacher,
+          ),
+        ],
+      ),
+    ]);
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'nabil.office',
+      password: 'x',
+      roleKey: AuthService.roleAdmin,
+      schoolId: 'FN0597',
+      fullName: 'nabil',
+    );
+    NotificationService.instance.push(
+      title: 'Grades approved and published',
+      body: 'Lidia Yared · English is now visible to parents and students.',
+      type: NotificationType.grade,
+      fromRole: AuthService.roleAdmin,
+      fromName: 'nabil',
+      recipientRole: AuthService.roleTeacher,
+      targetClassName: 'Grade 4A',
+    );
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'sara.grade',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'FN0597',
+      fullName: 'Sara Teacher',
+      linkedTeacherId: 'TCH-GRADE-SARA',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Grades approved and published',
+      ),
+      isFalse,
+    );
+
+    NotificationService.instance.resetForTests();
+    AuthService.currentUser = RegisteredUser(
+      username: 'nabil.office',
+      password: 'x',
+      roleKey: AuthService.roleAdmin,
+      schoolId: 'FN0597',
+      fullName: 'nabil',
+    );
+    NotificationService.instance.push(
+      title: 'Grades approved and published',
+      body: 'Lidia Yared · English is now visible to parents and students.',
+      type: NotificationType.grade,
+      fromRole: AuthService.roleAdmin,
+      fromName: 'nabil',
+      recipientRole: AuthService.roleTeacher,
+      recipientStaffId: StaffMemberOption.teacherKey('TCH-GRADE-SARA'),
+      targetClassName: 'Grade 4A',
+    );
+    AuthService.currentUser = RegisteredUser(
+      username: 'sara.grade',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'FN0597',
+      fullName: 'Sara Teacher',
+      linkedTeacherId: 'TCH-GRADE-SARA',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Grades approved and published',
+      ),
+      isTrue,
+    );
+
+    TeacherRegistryService.instance.removeTeacher(
+      'TCH-GRADE-SARA',
+      schoolId: 'FN0597',
+    );
+  });
+
+  test('classroom teacher still gets that class’s homework', () {
+    TeacherRegistryService.instance.applyPersistedTeachers([
+      AdminTeacherRecord(
+        teacherId: 'TCH-HW-1',
+        fullName: 'Bety Hagos',
+        assignedClass: 'Grade 2A',
+        schoolId: 'FN0597',
+        loginUsername: 'bety.hw',
+        classAssignments: const [
+          TeacherClassAssignment(
+            className: 'Grade 2A',
+            role: TeacherStaffRole.homeroomTeacher,
+          ),
+        ],
+      ),
+    ]);
+    AuthService.currentUser = RegisteredUser(
+      username: 'bety.hw',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'FN0597',
+      fullName: 'Bety Hagos',
+      linkedTeacherId: 'TCH-HW-1',
+    );
+    NotificationService.instance.applyCloudNotifications([
+      AppNotification(
+        id: 'n-hw-own',
+        title: 'New homework — Science',
+        body: 'Read chapter 2',
+        type: NotificationType.homework,
+        fromRole: AuthService.roleTeacher,
+        fromName: 'Bety Hagos',
+        recipientRole: AuthService.roleTeacher,
+        createdAt: DateTime.now(),
+        targetClassName: 'Grade 2A',
+        schoolId: 'FN0597',
+      ),
+    ]);
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'New homework — Science',
+      ),
+      isTrue,
+    );
+    TeacherRegistryService.instance.removeTeacher(
+      'TCH-HW-1',
       schoolId: 'FN0597',
     );
   });

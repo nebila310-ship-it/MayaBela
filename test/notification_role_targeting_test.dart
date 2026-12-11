@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mayabela/models/app_notification.dart';
 import 'package:mayabela/models/message.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/notification_audience.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 
@@ -437,6 +438,91 @@ void main() {
         (n) => n.title == 'Stray homework',
       ),
       isFalse,
+    );
+  });
+
+  test('child-named notices stay off other teacher desks', () {
+    expect(
+      teacherClassNotificationReaches(
+        type: NotificationType.dailyActivity,
+        targetClassName: 'Grade 4A',
+        assignedClasses: const ['Grade 4A'],
+        addressedToThisPerson: false,
+      ),
+      isFalse,
+    );
+    expect(
+      teacherClassNotificationReaches(
+        type: NotificationType.grade,
+        targetClassName: 'Grade 4A',
+        assignedClasses: const ['Grade 4A'],
+        addressedToThisPerson: false,
+      ),
+      isFalse,
+    );
+    expect(
+      teacherClassNotificationReaches(
+        type: NotificationType.grade,
+        targetClassName: 'Grade 4A',
+        assignedClasses: const ['Grade 4A'],
+        addressedToThisPerson: true,
+      ),
+      isTrue,
+    );
+    expect(
+      teacherClassNotificationReaches(
+        type: NotificationType.homework,
+        targetClassName: 'Grade 4A',
+        assignedClasses: const ['Grade 4A'],
+        addressedToThisPerson: false,
+      ),
+      isTrue,
+    );
+    expect(
+      teacherClassNotificationReaches(
+        type: NotificationType.homework,
+        targetClassName: 'Grade 4A',
+        assignedClasses: const ['Grade 2A'],
+        addressedToThisPerson: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('VP still sees a staff-role grade desk notice', () {
+    signIn(username: 'office', roleKey: AuthService.roleAdmin);
+    NotificationService.instance.push(
+      title: 'Grade submission awaiting approval',
+      body: 'Lidia Yared · English (Grade 4A)',
+      type: NotificationType.grade,
+      fromRole: AuthService.roleTeacher,
+      fromName: 'Sara',
+      recipientRole: AuthService.roleTeacher,
+      recipientStaffRole: StaffRoles.vicePresident,
+    );
+
+    signIn(
+      username: 'sara',
+      roleKey: AuthService.roleTeacher,
+      linkedTeacherId: 'TCH-SARA',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Grade submission awaiting approval',
+      ),
+      isFalse,
+    );
+
+    signIn(
+      username: 'vp.desk',
+      roleKey: AuthService.roleTeacher,
+      staffRoles: const [StaffRoles.vicePresident],
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Grade submission awaiting approval',
+      ),
+      isTrue,
     );
   });
 

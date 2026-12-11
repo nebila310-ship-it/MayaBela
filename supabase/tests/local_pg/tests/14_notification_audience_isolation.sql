@@ -93,6 +93,12 @@ values
    '{"type":"dailyActivity","recipientRole":"teacher","targetClassName":"Grade 4A","title":"4A daily"}'::jsonb),
   ('app_notifications', 'n-daily-2a', 'SCH1',
    '{"type":"dailyActivity","recipientRole":"teacher","targetClassName":"Grade 2A","title":"2A daily"}'::jsonb),
+  ('app_notifications', 'n-hw-4a', 'SCH1',
+   '{"type":"homework","recipientRole":"teacher","targetClassName":"Grade 4A","title":"4A homework"}'::jsonb),
+  ('app_notifications', 'n-grade-sara', 'SCH1',
+   '{"type":"grade","recipientRole":"teacher","recipientStaffId":"teacher:TCH-SARA","title":"Sara grade published"}'::jsonb),
+  ('app_notifications', 'n-grade-vp', 'SCH1',
+   '{"type":"grade","recipientRole":"teacher","recipientStaffRole":"vice_president","title":"Awaiting VP"}'::jsonb),
   ('app_notifications', 'n-dm-sara', 'SCH1',
    '{"type":"message","recipientRole":"teacher","recipientUsername":"sara.tch","recipientStaffId":"teacher:TCH-SARA","title":"DM Sara"}'::jsonb),
   ('app_notifications', 'n-vp-only', 'SCH1',
@@ -133,9 +139,9 @@ select t.check('SCH1 teacher reads own-school role-wide holiday',
       '{"linkedTeacherId":"TCH-RAMI","assignedClassNames":["Grade 2A"]}'),
     'SCH1', 'n-sch1-holiday'));
 
--- Teacher to teacher
-select t.check('Grade 4A teacher reads 4A daily activity',
-  t.can_read(
+-- Teacher to teacher: child-named toasts stay off every teacher desk
+select t.check('Grade 4A teacher does not read 4A daily activity',
+  not t.can_read(
     t.claims('SCH1','teacher','sara.tch',
       '{"linkedTeacherId":"TCH-SARA","assignedClassNames":["Grade 4A"]}'),
     'SCH1', 'n-daily-4a'));
@@ -144,6 +150,36 @@ select t.check('Grade 2A teacher does not read 4A daily activity',
     t.claims('SCH1','teacher','rami.tch',
       '{"linkedTeacherId":"TCH-RAMI","assignedClassNames":["Grade 2A"]}'),
     'SCH1', 'n-daily-4a'));
+select t.check('Grade 4A teacher reads 4A homework',
+  t.can_read(
+    t.claims('SCH1','teacher','sara.tch',
+      '{"linkedTeacherId":"TCH-SARA","assignedClassNames":["Grade 4A"]}'),
+    'SCH1', 'n-hw-4a'));
+select t.check('Grade 2A teacher does not read 4A homework',
+  not t.can_read(
+    t.claims('SCH1','teacher','rami.tch',
+      '{"linkedTeacherId":"TCH-RAMI","assignedClassNames":["Grade 2A"]}'),
+    'SCH1', 'n-hw-4a'));
+select t.check('Named teacher still reads own grade decision',
+  t.can_read(
+    t.claims('SCH1','teacher','sara.tch',
+      '{"linkedTeacherId":"TCH-SARA","assignedClassNames":["Grade 4A"]}'),
+    'SCH1', 'n-grade-sara'));
+select t.check('Peer teacher does not read that grade decision',
+  not t.can_read(
+    t.claims('SCH1','teacher','rami.tch',
+      '{"linkedTeacherId":"TCH-RAMI","assignedClassNames":["Grade 2A"]}'),
+    'SCH1', 'n-grade-sara'));
+select t.check('VP staff-role grade notice reaches VP',
+  t.can_read(
+    t.claims('SCH1','teacher','vp.tch',
+      '{"staffRoles":["vice_president"]}'),
+    'SCH1', 'n-grade-vp'));
+select t.check('Classroom teacher does not read VP grade notice',
+  not t.can_read(
+    t.claims('SCH1','teacher','sara.tch',
+      '{"linkedTeacherId":"TCH-SARA","assignedClassNames":["Grade 4A"]}'),
+    'SCH1', 'n-grade-vp'));
 select t.check('Office staff with no class does not read 4A daily activity',
   not t.can_read(
     t.claims('SCH1','teacher','yohannes.fm',
@@ -245,7 +281,7 @@ select t.check('Class alias Grade 4A reaches teacher assigned 4A',
   t.reaches(
     t.claims('SCH1','teacher','sara.tch',
       '{"linkedTeacherId":"TCH-SARA","assignedClassNames":["4A"]}'),
-    '{"type":"dailyActivity","recipientRole":"teacher","targetClassName":"Grade 4A"}'::jsonb));
+    '{"type":"homework","recipientRole":"teacher","targetClassName":"Grade 4A"}'::jsonb));
 
 select result, name, detail
 from (

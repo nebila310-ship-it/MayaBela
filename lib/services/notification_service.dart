@@ -204,7 +204,9 @@ class NotificationService extends ChangeNotifier {
       );
     }
     if (role == AuthService.roleTeacher &&
+        staffTarget.isEmpty &&
         !teacherClassNotificationReaches(
+          type: item.type,
           targetClassName: item.targetClassName,
           assignedClasses: AuthService.accessClassNamesForSync(),
           addressedToThisPerson: _hasDirectPersonTarget(item),
