@@ -27,6 +27,7 @@ void main() {
     String? linkedTeacherId,
     String? linkedAdminId,
     String? linkedStudentId,
+    String? linkedDriverId,
     List<String> linkedStudentIds = const [],
     List<String> staffRoles = const [],
     String schoolId = 'TB-001',
@@ -39,6 +40,7 @@ void main() {
       linkedTeacherId: linkedTeacherId,
       linkedAdminId: linkedAdminId,
       linkedStudentId: linkedStudentId,
+      linkedDriverId: linkedDriverId,
       linkedStudentIds: linkedStudentIds,
       staffRoles: staffRoles,
     );
@@ -409,6 +411,66 @@ void main() {
     expect(
       NotificationService.instance.notificationsForCurrentUser().any(
         (n) => n.title == 'Discipline case escalated to you',
+      ),
+      isTrue,
+    );
+  });
+
+  test('a parent homework notice without a child or class stays hidden', () {
+    signIn(username: 'teacher.hw', roleKey: AuthService.roleTeacher);
+    NotificationService.instance.push(
+      title: 'Stray homework',
+      body: 'Read chapter 2',
+      type: NotificationType.homework,
+      fromRole: AuthService.roleTeacher,
+      fromName: 'Miss Hana',
+      recipientRole: AuthService.roleParent,
+    );
+
+    signIn(
+      username: 'parent.sara',
+      roleKey: AuthService.roleParent,
+      linkedStudentIds: const ['STU-1001'],
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Stray homework',
+      ),
+      isFalse,
+    );
+  });
+
+  test('driver role notices stay off teacher inboxes', () {
+    signIn(username: 'admin.maya', roleKey: AuthService.roleAdmin);
+    NotificationService.instance.push(
+      title: 'Route update',
+      body: 'Bus 1 delayed.',
+      type: NotificationType.bus,
+      fromRole: AuthService.roleAdmin,
+      fromName: 'Office',
+      recipientRole: AuthService.roleDriver,
+    );
+
+    signIn(
+      username: 'sara',
+      roleKey: AuthService.roleTeacher,
+      linkedTeacherId: 'TCH-SARA',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Route update',
+      ),
+      isFalse,
+    );
+
+    signIn(
+      username: 'drv1',
+      roleKey: AuthService.roleDriver,
+      linkedDriverId: 'DRV-1',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Route update',
       ),
       isTrue,
     );

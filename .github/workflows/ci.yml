@@ -90,7 +90,8 @@ jobs:
             supabase/functions/_shared/edge_auth_inventory_test.ts \
             supabase/functions/_shared/cors_test.ts \
             supabase/functions/_shared/password_policy_test.ts \
-            supabase/functions/_shared/product_support_delivery_test.ts
+            supabase/functions/_shared/product_support_delivery_test.ts \
+            supabase/functions/_shared/push_audience_test.ts
 
       - name: Test existing passwords still verify at login
         run: |

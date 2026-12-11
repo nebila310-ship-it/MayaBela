@@ -98,6 +98,16 @@ class FcmService {
           'username': user.username,
           'roleKey': user.roleKey,
           'schoolId': user.schoolId ?? AuthService.activeSchoolId,
+          if ((user.linkedTeacherId ?? '').trim().isNotEmpty)
+            'linkedTeacherId': user.linkedTeacherId!.trim(),
+          if ((user.linkedDriverId ?? '').trim().isNotEmpty)
+            'linkedDriverId': user.linkedDriverId!.trim(),
+          if ((user.linkedAdminId ?? '').trim().isNotEmpty)
+            'linkedAdminId': user.linkedAdminId!.trim(),
+          if (user.staffRoles.isNotEmpty) 'staffRoles': user.staffRoles,
+          'assignedClassNames': AuthService.accessClassNamesForSync(),
+          'linkedClassNames': AuthService.cloudLinkedClassNames,
+          'linkedStudentIds': AuthService.activeLinkedStudentIds(),
           'platform': defaultTargetPlatform.name,
           'updatedAt': DateTime.now().toUtc().toIso8601String(),
         },

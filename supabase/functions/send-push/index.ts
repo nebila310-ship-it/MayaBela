@@ -10,6 +10,13 @@
 //   PUSH_TRIGGER_SECRET     - shared secret checked against x-push-secret
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
+import {
+  filterPushCandidates,
+  mergeAccountOntoCandidate,
+  mergeTeacherOntoCandidate,
+  parsePushCandidate,
+  parsePushNotice,
+} from "../_shared/push_audience.ts";
 
 function adminClient() {
   return createClient(
@@ -100,49 +107,99 @@ serve(async (req) => {
     if (!row) return errorResponse("Notification not found.", 404, "not_found");
 
     const n = row.data as Record<string, unknown>;
-    const schoolId = String(row.school_id || n.schoolId || "");
-    const recipientRole = String(n.recipientRole || "").trim();
-    const targetStudentId = String(n.targetStudentId || "").trim().toUpperCase();
+    const schoolId = String(row.school_id || n.schoolId || "").trim().toUpperCase();
     const title = String(n.title || "MayaBela");
     const body = String(n.body || "");
     if (!schoolId) return jsonResponse({ ok: true, sent: 0, reason: "no school" });
 
-    // Collect candidate tokens for the school.
+    const notice = parsePushNotice(n);
     const { data: tokenRows } = await sb
       .from("app_documents")
       .select("doc_id,data")
       .eq("collection", "fcm_tokens")
       .eq("school_id", schoolId);
-    let candidates = (tokenRows || []).map((t) => ({
-      docId: t.doc_id as string,
-      token: String((t.data as Record<string, unknown>).token || ""),
-      roleKey: String((t.data as Record<string, unknown>).roleKey || ""),
-      username: String((t.data as Record<string, unknown>).username || "").toLowerCase(),
-    })).filter((t) => t.token);
+    let candidates = (tokenRows || []).map((t) =>
+      parsePushCandidate(String(t.doc_id), (t.data || {}) as Record<string, unknown>)
+    ).filter((t) => t.token);
 
-    if (recipientRole) {
-      candidates = candidates.filter((t) => t.roleKey === recipientRole);
-    }
-
-    // Student-targeted parent notifications go only to linked parents.
-    if (targetStudentId && recipientRole === "parent") {
+    const needsAccount =
+      Boolean(notice.recipientStaffRole) ||
+      Boolean(notice.recipientStaffId) ||
+      notice.recipientRole === "parent" ||
+      notice.recipientRole === "student" ||
+      (notice.recipientRole === "teacher" && Boolean(notice.targetClassName)) ||
+      candidates.some((c) =>
+        !c.staffRoles.length ||
+        !c.assignedClassNames.length ||
+        !c.linkedStudentIds.length ||
+        !c.linkedTeacherId
+      );
+    if (needsAccount) {
       const { data: accountRows } = await sb
         .from("app_documents")
         .select("doc_id,data")
         .eq("collection", "app_auth_accounts")
         .eq("school_id", schoolId);
-      const linked = new Set<string>();
-      for (const a of accountRows || []) {
-        const d = a.data as Record<string, unknown>;
-        const ids = (Array.isArray(d.linkedStudentIds) ? d.linkedStudentIds : [])
-          .map((s) => String(s).toUpperCase());
-        const single = String(d.linkedStudentId || "").toUpperCase();
-        if (ids.includes(targetStudentId) || single === targetStudentId) {
-          linked.add(String(d.username || a.doc_id).toLowerCase());
-        }
-      }
-      candidates = candidates.filter((t) => linked.has(t.username));
+      const accountByUser = new Map(
+        (accountRows || []).map((a) => {
+          const d = (a.data || {}) as Record<string, unknown>;
+          const uname = String(d.username || a.doc_id).trim().toLowerCase();
+          return [uname, d] as const;
+        }),
+      );
+      candidates = candidates.map((c) =>
+        mergeAccountOntoCandidate(c, accountByUser.get(c.username))
+      );
     }
+
+    if (notice.recipientRole === "teacher" && notice.targetClassName) {
+      const { data: teachers } = await sb
+        .from("app_documents")
+        .select("doc_id,data")
+        .eq("collection", "teacher_registry")
+        .eq("school_id", schoolId);
+      const byUsername = new Map<string, Record<string, unknown>>();
+      const byTeacherId = new Map<string, Record<string, unknown>>();
+      for (const row of teachers || []) {
+        const d = (row.data || {}) as Record<string, unknown>;
+        const login = String(d.loginUsername || "").trim().toLowerCase();
+        const teacherId = String(d.teacherId || row.doc_id || "").trim().toUpperCase();
+        if (login) byUsername.set(login, d);
+        if (teacherId) byTeacherId.set(teacherId, d);
+      }
+      candidates = candidates.map((c) =>
+        mergeTeacherOntoCandidate(
+          c,
+          byUsername.get(c.username) ||
+            byTeacherId.get(c.linkedTeacherId.trim().toUpperCase()),
+        )
+      );
+    }
+
+    let studentClassById: Record<string, string> = {};
+    if (
+      (notice.recipientRole === "parent" || notice.recipientRole === "student") &&
+      notice.targetClassName
+    ) {
+      const { data: students } = await sb
+        .from("app_documents")
+        .select("doc_id,data")
+        .eq("collection", "student_registry")
+        .eq("school_id", schoolId);
+      for (const s of students || []) {
+        const className = String(
+          ((s.data || {}) as Record<string, unknown>).className || "",
+        ).trim();
+        if (!className) continue;
+        const id = String(s.doc_id || "").trim().toUpperCase();
+        if (id) studentClassById[id] = className;
+      }
+    }
+
+    candidates = filterPushCandidates(notice, candidates, {
+      schoolId,
+      studentClassById,
+    });
 
     if (candidates.length === 0) {
       return jsonResponse({ ok: true, sent: 0 });
