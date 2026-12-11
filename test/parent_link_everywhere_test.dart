@@ -30,7 +30,7 @@ void main() {
       dateOfBirth: DateTime(2014, 10, 13),
       origin: ParentInviteLink.liveOrigin,
     );
-    expect(url, startsWith('https://majobridge.com/?'));
+    expect(url, startsWith('https://www.majobridge.com/?'));
     final uri = Uri.parse(url);
     expect(uri.queryParameters.containsKey('student'), isFalse);
     expect(uri.queryParameters.containsKey('dob'), isFalse);
@@ -61,7 +61,7 @@ void main() {
       childDateOfBirth: DateTime(2014, 10, 13),
     );
     expect(message, contains('Welcome to Mayu International Academy!'));
-    expect(message, contains('https://majobridge.com/'));
+    expect(message, contains('https://www.majobridge.com/'));
     expect(message, contains('role=parent'));
     expect(message, contains('school=MAL838'));
     expect(message, contains('student=STU-1013'));
@@ -106,7 +106,7 @@ void main() {
       childDateOfBirth: DateTime(2018, 3, 4),
     );
     expect(html, contains('Welcome to Majestic Smart Academy!'));
-    expect(html, contains('<a href="https://majobridge.com/'));
+    expect(html, contains('<a href="https://www.majobridge.com/'));
     expect(html, contains('Register as a parent'));
     expect(html, contains('role=parent'));
   });
@@ -165,7 +165,7 @@ void main() {
       childDateOfBirth: DateTime(2018, 3, 4),
     );
     expect(chat, contains('Welcome to Majestic Smart Academy!'));
-    expect(chat, contains('https://majobridge.com/'));
+    expect(chat, contains('https://www.majobridge.com/'));
     expect(chat, contains('role=parent'));
     expect(chat.length, lessThan(900));
   });
