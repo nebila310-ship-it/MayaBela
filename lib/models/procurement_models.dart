@@ -158,9 +158,15 @@ class PurchaseRequest {
           : null,
       supplier: map['supplier'] as String?,
       invoiceNumber: map['invoiceNumber'] as String?,
-      schoolId: map['schoolId'] as String?,
+      schoolId: _normalizedSchoolId(map['schoolId']),
     );
   }
+}
+
+String? _normalizedSchoolId(Object? raw) {
+  final value = '$raw'.trim().toUpperCase();
+  if (value.isEmpty || value == 'NULL') return null;
+  return value;
 }
 
 /// A request to take stock out of the store for a department / purpose.
@@ -248,7 +254,7 @@ class IssueRequest {
       issuedAt: map['issuedAt'] != null
           ? DateTime.tryParse(map['issuedAt'] as String)
           : null,
-      schoolId: map['schoolId'] as String?,
+      schoolId: _normalizedSchoolId(map['schoolId']),
     );
   }
 }
