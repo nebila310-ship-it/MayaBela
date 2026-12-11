@@ -214,4 +214,180 @@ void main() {
       schoolId: 'FN0597',
     );
   });
+
+  test('a teacher does not get another class teacher’s daily activity', () {
+    TeacherRegistryService.instance.applyPersistedTeachers([
+      AdminTeacherRecord(
+        teacherId: 'TCH-ISO-4A',
+        fullName: 'Sara Teacher',
+        assignedClass: 'Grade 4A',
+        schoolId: 'FN0597',
+        loginUsername: 'sara.iso',
+        classAssignments: const [
+          TeacherClassAssignment(
+            className: 'Grade 4A',
+            role: TeacherStaffRole.homeroomTeacher,
+          ),
+        ],
+      ),
+      AdminTeacherRecord(
+        teacherId: 'TCH-ISO-2A',
+        fullName: 'Rami Teacher',
+        assignedClass: 'Grade 2A',
+        schoolId: 'FN0597',
+        loginUsername: 'rami.iso',
+        classAssignments: const [
+          TeacherClassAssignment(
+            className: 'Grade 2A',
+            role: TeacherStaffRole.homeroomTeacher,
+          ),
+        ],
+      ),
+    ]);
+
+    final daily4a = AppNotification(
+      id: 'n-daily-4a-iso',
+      title: '4A daily activity',
+      body: 'Posted for Grade 4A.',
+      type: NotificationType.dailyActivity,
+      fromRole: AuthService.roleTeacher,
+      fromName: 'Sara Teacher',
+      recipientRole: AuthService.roleTeacher,
+      createdAt: DateTime.now(),
+      targetClassName: 'Grade 4A',
+      schoolId: 'FN0597',
+    );
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'sara.iso',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'FN0597',
+      fullName: 'Sara Teacher',
+      linkedTeacherId: 'TCH-ISO-4A',
+    );
+    NotificationService.instance.applyCloudNotifications([daily4a]);
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == '4A daily activity',
+      ),
+      isTrue,
+    );
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'rami.iso',
+      password: 'x',
+      roleKey: AuthService.roleTeacher,
+      schoolId: 'FN0597',
+      fullName: 'Rami Teacher',
+      linkedTeacherId: 'TCH-ISO-2A',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == '4A daily activity',
+      ),
+      isFalse,
+    );
+
+    TeacherRegistryService.instance.removeTeacher(
+      'TCH-ISO-4A',
+      schoolId: 'FN0597',
+    );
+    TeacherRegistryService.instance.removeTeacher(
+      'TCH-ISO-2A',
+      schoolId: 'FN0597',
+    );
+  });
+
+  test('a parent does not see a teacher-only notice', () {
+    signIn('SCH-A');
+    NotificationService.instance.applyCloudNotifications([
+      AppNotification(
+        id: 'n-teacher-only',
+        title: 'Staff briefing',
+        body: 'Teachers only.',
+        type: NotificationType.announcement,
+        fromRole: AuthService.roleAdmin,
+        fromName: 'Office',
+        recipientRole: AuthService.roleTeacher,
+        createdAt: DateTime.now(),
+        schoolId: 'SCH-A',
+      ),
+    ]);
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'parent.sara',
+      password: 'x',
+      roleKey: AuthService.roleParent,
+      schoolId: 'SCH-A',
+      linkedStudentIds: const ['STU-1001'],
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Staff briefing',
+      ),
+      isFalse,
+    );
+  });
+
+  test('a driver does not see a teacher-only notice', () {
+    NotificationService.instance.applyCloudNotifications([
+      AppNotification(
+        id: 'n-teacher-driver',
+        title: 'Teacher holiday',
+        body: 'No class Friday.',
+        type: NotificationType.announcement,
+        fromRole: AuthService.roleAdmin,
+        fromName: 'Office',
+        recipientRole: AuthService.roleTeacher,
+        createdAt: DateTime.now(),
+        schoolId: 'SCH-A',
+      ),
+    ]);
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'drv1',
+      password: 'x',
+      roleKey: AuthService.roleDriver,
+      schoolId: 'SCH-A',
+      linkedDriverId: 'DRV-1',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.title == 'Teacher holiday',
+      ),
+      isFalse,
+    );
+  });
+
+  test('a student does not see another student’s grade', () {
+    NotificationService.instance.applyCloudNotifications([
+      AppNotification(
+        id: 'n-stu-kidus',
+        title: 'Report card published',
+        body: 'Kidus grades are ready.',
+        type: NotificationType.grade,
+        fromRole: AuthService.roleAdmin,
+        fromName: 'Office',
+        recipientRole: AuthService.roleStudent,
+        createdAt: DateTime.now(),
+        targetStudentId: 'STU-1002',
+        schoolId: 'SCH-A',
+      ),
+    ]);
+
+    AuthService.currentUser = RegisteredUser(
+      username: 'student.sara',
+      password: 'x',
+      roleKey: AuthService.roleStudent,
+      schoolId: 'SCH-A',
+      linkedStudentId: 'STU-1001',
+    );
+    expect(
+      NotificationService.instance.notificationsForCurrentUser().any(
+        (n) => n.body.contains('Kidus'),
+      ),
+      isFalse,
+    );
+  });
 }
