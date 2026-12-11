@@ -11,10 +11,9 @@ import 'package:mayabela/web_erp/theme/web_erp_theme.dart';
 import 'package:mayabela/web_erp/utils/paginated_directory.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
 import 'package:mayabela/web_erp/widgets/web_admin_profile_dialog.dart';
+import 'package:mayabela/web_erp/widgets/web_erp_hscroll.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
-import 'package:mayabela/services/roster_bulk_delete_service.dart';
 import 'package:mayabela/widgets/admin_student_qr_actions.dart';
-import 'package:mayabela/widgets/admin_edit_dialog.dart';
 import 'package:mayabela/widgets/admin_form_ui.dart';
 import 'package:mayabela/widgets/enrolment_excel_import_action.dart';
 import 'package:mayabela/widgets/maya_floating_chat.dart';
@@ -35,13 +34,10 @@ class WebStudentsTablePage extends StatefulWidget {
 
 class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
   final _search = TextEditingController();
-  final _selected = <String>{};
   String _query = '';
   String? _gradeFilter;
   String? _campusFilter;
   String _lifecycleFilter = 'active';
-  int _page = 0;
-  bool _busy = false;
 
   @override
   void dispose() {
@@ -50,10 +46,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
   }
 
   void _runSearch() {
-    setState(() {
-      _query = _search.text.trim();
-      _page = 0;
-    });
+    setState(() => _query = _search.text.trim());
   }
 
   bool get _canManage => ModuleAccess.canManage('students');
@@ -77,46 +70,6 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
       studentId: student.studentId,
       onUpdated: () => setState(() {}),
     );
-  }
-
-  void _toggleStudent(String studentId, bool selected) {
-    setState(() {
-      if (selected) {
-        _selected.add(studentId);
-      } else {
-        _selected.remove(studentId);
-      }
-    });
-  }
-
-  Future<void> _bulkDeleteStudents(List<AdminStudentRecord> listed) async {
-    if (!_canManage || _busy) return;
-    final ids = listed
-        .map((s) => s.studentId)
-        .where(_selected.contains)
-        .toList();
-    if (ids.isEmpty) return;
-    final s = AppLocale.instance.strings;
-    final confirmed = await showAdminConfirmDialog(
-      context: context,
-      title: s.deleteStudent,
-      message: s.confirmBulkDeleteStudents(ids.length),
-      accent: AdminFormTheme.student.primary,
-      icon: Icons.delete_outline_rounded,
-      confirmLabel: s.deleteStudent,
-      destructive: true,
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() => _busy = true);
-    final count = await RosterBulkDeleteService.instance.deleteStudents(ids);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _selected.removeAll(ids);
-    });
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(s.bulkStudentsRemoved(count))));
   }
 
   @override
@@ -170,8 +123,6 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
     }
 
     final grades = students.map((s) => s.grade).toSet().toList()..sort();
-    final pageCount = PaginatedDirectory.pageCount(students.length);
-    final slice = PaginatedDirectory.pageOf(students, _page);
     final size = MediaQuery.sizeOf(context);
     final phone = size.shortestSide < 600;
     final narrow = WebViewport.isNarrow(context) || phone;
@@ -184,68 +135,54 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
       multiCampus: multiCampus,
       narrow: narrow,
     );
-    final pager = _pager(students.length, pageCount, narrow: narrow);
+    final footer = _countFooter(students.length, narrow: narrow);
 
-    if (narrow) {
-      return SingleChildScrollView(
-        key: const ValueKey('students-page-scroll'),
-        padding: const EdgeInsets.fromLTRB(
-          12,
-          12,
-          12,
-          MayaFloatingChat.pageEndClearance,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            toolbar,
-            const SizedBox(height: 12),
-            if (students.isEmpty)
-              _emptyState()
-            else
-              Container(
-                clipBehavior: Clip.hardEdge,
-                decoration: WebErpTheme.cardDecoration(context),
-                child: Material(
-                  color: Colors.transparent,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < slice.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        _studentTile(slice[i], multiCampus: multiCampus),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            pager,
-          ],
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.all(20),
+    return SingleChildScrollView(
+      key: const ValueKey('students-page-scroll'),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: ClampingScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        narrow ? 12 : 20,
+        narrow ? 12 : 20,
+        narrow ? 12 : 20,
+        narrow ? MayaFloatingChat.pageEndClearance : 20,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           toolbar,
           const SizedBox(height: 12),
-          Expanded(
-            child: Container(
+          if (students.isEmpty)
+            _emptyState()
+          else if (narrow)
+            Container(
+              clipBehavior: Clip.hardEdge,
+              decoration: WebErpTheme.cardDecoration(context),
+              child: Material(
+                color: Colors.transparent,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < students.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      _studentTile(students[i], multiCampus: multiCampus),
+                    ],
+                  ],
+                ),
+              ),
+            )
+          else
+            Container(
               width: double.infinity,
               clipBehavior: Clip.hardEdge,
               decoration: WebErpTheme.cardDecoration(context),
-              child: students.isEmpty
-                  ? _emptyState()
-                  : _wideStudentTable(
-                      context: context,
-                      slice: slice,
-                      multiCampus: multiCampus,
-                    ),
+              child: _wideStudentTable(
+                context: context,
+                students: students,
+                multiCampus: multiCampus,
+              ),
             ),
-          ),
-          pager,
+          footer,
         ],
       ),
     );
@@ -259,9 +196,6 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
     required bool multiCampus,
     required bool narrow,
   }) {
-    final selectedCount = students
-        .where((s) => _selected.contains(s.studentId))
-        .length;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -285,34 +219,6 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             ),
             icon: const Icon(Icons.upload_file_outlined),
             label: Text(tr('Import Excel')),
-          ),
-        if (_canManage && students.isNotEmpty)
-          OutlinedButton.icon(
-            key: const Key('select-all-students'),
-            onPressed: _busy
-                ? null
-                : () => setState(() {
-                    _selected.addAll(students.map((s) => s.studentId));
-                  }),
-            icon: const Icon(Icons.select_all),
-            label: Text(AppLocale.instance.strings.selectAllListed),
-          ),
-        if (_canManage && selectedCount > 0)
-          TextButton(
-            onPressed: _busy ? null : () => setState(_selected.clear),
-            child: Text(AppLocale.instance.strings.clearSelection),
-          ),
-        if (_canManage)
-          FilledButton.icon(
-            key: const Key('bulk-delete-students'),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-            onPressed: _busy || selectedCount == 0
-                ? null
-                : () => _bulkDeleteStudents(students),
-            icon: const Icon(Icons.delete_outline),
-            label: Text(
-              AppLocale.instance.strings.deleteSelectedStudents(selectedCount),
-            ),
           ),
         OutlinedButton.icon(
           onPressed: () => widget.onNavigate?.call('sis'),
@@ -349,10 +255,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
               for (final g in grades)
                 DropdownMenuItem(value: g, child: Text(g)),
             ],
-            onChanged: (v) => setState(() {
-              _gradeFilter = v;
-              _page = 0;
-            }),
+            onChanged: (v) => setState(() => _gradeFilter = v),
           ),
         ),
         SizedBox(
@@ -368,7 +271,6 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
             ],
             onChanged: (v) => setState(() {
               _lifecycleFilter = v ?? 'active';
-              _page = 0;
             }),
           ),
         ),
@@ -387,10 +289,7 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
                 for (final c in campuses)
                   DropdownMenuItem(value: c, child: Text(c)),
               ],
-              onChanged: (v) => setState(() {
-                _campusFilter = v;
-                _page = 0;
-              }),
+              onChanged: (v) => setState(() => _campusFilter = v),
             ),
           ),
         FilledButton.tonalIcon(
@@ -416,36 +315,13 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
     );
   }
 
-  Widget _pager(int studentCount, int pageCount, {required bool narrow}) {
+  Widget _countFooter(int studentCount, {required bool narrow}) {
     return Padding(
       key: const ValueKey('students-pagination'),
       padding: MayaFloatingChat.pagerPadding(phone: narrow),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        children: [
-          Text('$studentCount students'),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                key: const ValueKey('students-page-prev'),
-                onPressed: _page > 0 ? () => setState(() => _page--) : null,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Text('Page ${_page + 1} of ${pageCount == 0 ? 1 : pageCount}'),
-              IconButton(
-                key: const ValueKey('students-page-next'),
-                onPressed: _page + 1 < pageCount
-                    ? () => setState(() => _page++)
-                    : null,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        ],
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text('$studentCount students'),
       ),
     );
   }
@@ -509,193 +385,117 @@ class _WebStudentsTablePageState extends State<WebStudentsTablePage> {
         ].join(' · '),
       ),
       isThreeLine: true,
-      selected: _selected.contains(student.studentId),
       onTap: () => _openProfile(student),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_canManage)
-            Checkbox(
-              key: Key('select-student-${student.studentId}'),
-              value: _selected.contains(student.studentId),
-              onChanged: _busy
-                  ? null
-                  : (v) => _toggleStudent(student.studentId, v == true),
-            ),
-          IconButton(
-            tooltip: tr('View profile'),
-            icon: const Icon(Icons.visibility_outlined),
-            onPressed: () => _openProfile(student),
-          ),
-        ],
+      trailing: IconButton(
+        tooltip: tr('View profile'),
+        icon: const Icon(Icons.visibility_outlined),
+        onPressed: () => _openProfile(student),
       ),
     );
   }
 
   Widget _wideStudentTable({
     required BuildContext context,
-    required List<AdminStudentRecord> slice,
+    required List<AdminStudentRecord> students,
     required bool multiCampus,
   }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final tableWidth =
-            constraints.maxWidth < WebStudentsTablePage.directoryMinTableWidth
-            ? WebStudentsTablePage.directoryMinTableWidth
-            : constraints.maxWidth;
-        return Scrollbar(
-          thumbVisibility: true,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: tableWidth,
-              height: constraints.maxHeight,
-              child: SingleChildScrollView(
-                child: DataTable(
-                  showCheckboxColumn: _canManage,
-                  onSelectAll: !_canManage || _busy
-                      ? null
-                      : (checked) {
-                          setState(() {
-                            if (checked == true) {
-                              _selected.addAll(slice.map((s) => s.studentId));
-                            } else {
-                              for (final s in slice) {
-                                _selected.remove(s.studentId);
-                              }
-                            }
-                          });
-                        },
-                  headingRowHeight: 48,
-                  dataRowMinHeight: 52,
-                  dataRowMaxHeight: 64,
-                  horizontalMargin: 16,
-                  columnSpacing: 20,
-                  columns: [
-                    DataColumn(label: Text(tr('Photo'))),
-                    DataColumn(label: Text(tr('Student ID'))),
-                    DataColumn(label: Text(tr('Name'))),
-                    DataColumn(label: Text(tr('Grade'))),
-                    DataColumn(label: Text(tr('Section'))),
-                    if (multiCampus) DataColumn(label: Text(tr('Campus'))),
-                    DataColumn(label: Text(tr('Parent'))),
-                    DataColumn(label: Text(tr('Transport'))),
-                    DataColumn(
-                      label: SizedBox(width: 160, child: Text(tr('Status'))),
+    return WebErpHScroll(
+      minChildWidth: WebStudentsTablePage.directoryMinTableWidth,
+      child: DataTable(
+        showCheckboxColumn: false,
+        headingRowHeight: 48,
+        dataRowMinHeight: 52,
+        dataRowMaxHeight: 64,
+        horizontalMargin: 16,
+        columnSpacing: 20,
+        columns: [
+          DataColumn(label: Text(tr('Photo'))),
+          DataColumn(label: Text(tr('Student ID'))),
+          DataColumn(label: Text(tr('Name'))),
+          DataColumn(label: Text(tr('Grade'))),
+          DataColumn(label: Text(tr('Section'))),
+          if (multiCampus) DataColumn(label: Text(tr('Campus'))),
+          DataColumn(label: Text(tr('Parent'))),
+          DataColumn(label: Text(tr('Transport'))),
+          DataColumn(label: Text(tr('Status'))),
+          DataColumn(label: Text(tr('Student type'))),
+          DataColumn(label: Text(tr('Actions'))),
+        ],
+        rows: [
+          for (final s in students)
+            DataRow(
+              key: ValueKey('student-row-${s.studentId}'),
+              cells: [
+                DataCell(
+                  StaffRegistryAvatar(
+                    key: ValueKey(
+                      'stu-photo-${s.studentId}-${s.photoPath ?? ''}',
                     ),
-                    DataColumn(
-                      label: SizedBox(width: 150, child: Text(tr('Student type'))),
-                    ),
-                    DataColumn(
-                      label: SizedBox(width: 152, child: Text(tr('Actions'))),
-                    ),
-                  ],
-                  rows: [
-                    for (final s in slice)
-                      DataRow(
-                        key: ValueKey('student-row-${s.studentId}'),
-                        selected: _selected.contains(s.studentId),
-                        onSelectChanged: !_canManage || _busy
-                            ? null
-                            : (v) => _toggleStudent(s.studentId, v == true),
-                        cells: [
-                          DataCell(
-                            StaffRegistryAvatar(
-                              key: ValueKey(
-                                'stu-photo-${s.studentId}-${s.photoPath ?? ''}',
-                              ),
-                              staffId: s.studentId,
-                              name: s.fullName,
-                              photoPath: s.photoPath,
-                              radius: 20,
-                              isStudent: true,
-                              fallbackColor: AdminFormTheme.student.secondary,
-                            ),
-                          ),
-                          DataCell(Text(s.studentId)),
-                          DataCell(
-                            InkWell(
-                              onTap: () => _openProfile(s),
-                              child: Text(
-                                s.fullName,
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                          DataCell(Text(s.grade)),
-                          DataCell(Text(s.className)),
-                          if (multiCampus) DataCell(Text(s.campus)),
-                          DataCell(Text(s.fatherName ?? s.guardianName ?? '—')),
-                          DataCell(
-                            Icon(
-                              s.transportEnabled
-                                  ? Icons.directions_bus
-                                  : Icons.remove,
-                              size: 18,
-                            ),
-                          ),
-                          DataCell(
-                            SizedBox(
-                              width: 160,
-                              child: Text(s.lifecycleStatus.label),
-                            ),
-                          ),
-                          DataCell(
-                            SizedBox(
-                              width: 150,
-                              child: Text(s.fundingType.label),
-                            ),
-                          ),
-                          DataCell(
-                            SizedBox(
-                              width: 152,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: AppLocale
-                                        .instance
-                                        .strings
-                                        .generateStudentQr,
-                                    visualDensity: VisualDensity.compact,
-                                    icon: const Icon(Icons.qr_code_2),
-                                    onPressed: () => showAdminStudentQrSheet(
-                                      context,
-                                      student: s,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    visualDensity: VisualDensity.compact,
-                                    icon: const Icon(Icons.visibility_outlined),
-                                    onPressed: () => _openProfile(s),
-                                  ),
-                                  IconButton(
-                                    tooltip: tr('Open SIS'),
-                                    visualDensity: VisualDensity.compact,
-                                    icon: const Icon(
-                                      Icons.folder_shared_outlined,
-                                    ),
-                                    onPressed: () {
-                                      SisRoute.pendingStudentId = s.studentId;
-                                      widget.onNavigate?.call('sis');
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
+                    staffId: s.studentId,
+                    name: s.fullName,
+                    photoPath: s.photoPath,
+                    radius: 20,
+                    isStudent: true,
+                    fallbackColor: AdminFormTheme.student.secondary,
+                  ),
                 ),
-              ),
+                DataCell(Text(s.studentId)),
+                DataCell(
+                  InkWell(
+                    onTap: () => _openProfile(s),
+                    child: Text(
+                      s.fullName,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                DataCell(Text(s.grade)),
+                DataCell(Text(s.className)),
+                if (multiCampus) DataCell(Text(s.campus)),
+                DataCell(Text(s.fatherName ?? s.guardianName ?? '—')),
+                DataCell(
+                  Icon(
+                    s.transportEnabled ? Icons.directions_bus : Icons.remove,
+                    size: 18,
+                  ),
+                ),
+                DataCell(Text(s.lifecycleStatus.label)),
+                DataCell(Text(s.fundingType.label)),
+                DataCell(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: AppLocale.instance.strings.generateStudentQr,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.qr_code_2),
+                        onPressed: () =>
+                            showAdminStudentQrSheet(context, student: s),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.visibility_outlined),
+                        onPressed: () => _openProfile(s),
+                      ),
+                      IconButton(
+                        tooltip: tr('Open SIS'),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.folder_shared_outlined),
+                        onPressed: () {
+                          SisRoute.pendingStudentId = s.studentId;
+                          widget.onNavigate?.call('sis');
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

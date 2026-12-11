@@ -57,10 +57,12 @@ void main() {
       expect(find.byType(WebErpHScroll), findsNothing);
       expect(find.byType(DataTable), findsNothing);
       expect(find.byKey(const ValueKey('students-page-scroll')), findsOneWidget);
-      expect(find.byType(ListTile), findsWidgets);
+      expect(find.byType(ListTile), findsNWidgets(12));
       expect(find.text('Student 1'), findsOneWidget);
+      expect(find.text('Student 12'), findsOneWidget);
       expect(find.text('12 students'), findsOneWidget);
-      expect(find.text('Page 1 of 2'), findsOneWidget);
+      expect(find.textContaining('Page '), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
 
       expect(find.byKey(const ValueKey('students-pagination')), findsOneWidget);
       final pager = tester.widget<Padding>(
@@ -87,12 +89,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(WebErpHScroll), findsNothing);
+      expect(find.byType(WebErpHScroll), findsOneWidget);
       expect(find.byType(DataTable), findsOneWidget);
-      expect(find.byKey(const ValueKey('students-page-scroll')), findsNothing);
+      expect(find.byKey(const ValueKey('students-page-scroll')), findsOneWidget);
       expect(find.text('Student 1'), findsOneWidget);
+      expect(find.text('Student 12'), findsOneWidget);
+      expect(find.text('Student type'), findsOneWidget);
       expect(find.text('12 students'), findsOneWidget);
-      expect(find.text('Page 1 of 2'), findsOneWidget);
+      expect(find.textContaining('Page '), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
 
       final pager = tester.widget<Padding>(
         find.byKey(const ValueKey('students-pagination')),
@@ -101,6 +106,13 @@ void main() {
         (pager.padding as EdgeInsets).right,
         MayaFloatingChat.pageEndClearance,
       );
+
+      await tester.drag(
+        find.byKey(const ValueKey('students-page-scroll')),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Student 12'), findsOneWidget);
     },
   );
 }
