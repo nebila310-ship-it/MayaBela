@@ -115,6 +115,37 @@ class ExamQuestion {
     return '';
   }
 
+  /// Prompt and choices for a student sitting. Never includes the key.
+  Map<String, dynamic> toSittingMap() => {
+        'id': id,
+        'schoolId': schoolId,
+        'subject': subject,
+        'prompt': prompt,
+        'type': type.name,
+        'points': points,
+        'choices': choices.map((c) => c.toMap()).toList(),
+        if (gradeLevel != null) 'gradeLevel': gradeLevel,
+        'attachmentPaths': attachmentPaths,
+      };
+
+  ExamQuestion withoutAnswerKey() {
+    return ExamQuestion(
+      id: id,
+      schoolId: schoolId,
+      subject: subject,
+      prompt: prompt,
+      type: type,
+      points: points,
+      choices: List.of(choices),
+      gradeLevel: gradeLevel,
+      attachmentPaths: List.of(attachmentPaths),
+      category: category,
+      vaultAccess: ExamVaultAccess.private,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+
   Map<String, dynamic> toMap() => {
         'id': id,
         'schoolId': schoolId,
@@ -193,6 +224,7 @@ class ExamPaper {
     this.reviews = const [],
     this.curriculumUnitId,
     this.coverageLabel = '',
+    this.sittingQuestions = const [],
   });
 
   final String id;
@@ -217,6 +249,8 @@ class ExamPaper {
   String? curriculumUnitId;
   /// Unit or section the teacher says this exam covers, e.g. "Unit 3" or "Section B".
   String coverageLabel;
+  /// Student-safe copies of bank items (no `correctChoiceId`).
+  List<ExamQuestion> sittingQuestions;
   final DateTime createdAt;
   DateTime updatedAt;
 
@@ -295,6 +329,9 @@ class ExamPaper {
           'curriculumUnitId': curriculumUnitId,
         if (coverageLabel.trim().isNotEmpty)
           'coverageLabel': coverageLabel.trim(),
+        if (sittingQuestions.isNotEmpty)
+          'sittingQuestions':
+              sittingQuestions.map((q) => q.toSittingMap()).toList(),
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -355,6 +392,14 @@ class ExamPaper {
           ? null
           : (map['curriculumUnitId'] as String?)?.trim(),
       coverageLabel: (map['coverageLabel'] as String? ?? '').trim(),
+      sittingQuestions: (map['sittingQuestions'] as List?)
+              ?.whereType<Map>()
+              .map(
+                (e) => ExamQuestion.fromMap(Map<String, dynamic>.from(e)),
+              )
+              .map((q) => q.withoutAnswerKey())
+              .toList() ??
+          const [],
       createdAt:
           DateTime.tryParse(map['createdAt'] as String? ?? '') ?? DateTime.now(),
       updatedAt:
