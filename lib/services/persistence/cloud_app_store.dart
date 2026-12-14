@@ -41,6 +41,7 @@ import 'package:mayabela/services/notification_audience.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/transport_service.dart';
 import 'package:mayabela/utils/short_registry_id.dart';
+import 'package:mayabela/utils/student_id_utils.dart';
 import 'package:mayabela/services/cloud/school_account_ids.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
@@ -2899,11 +2900,9 @@ class CloudAppStore {
   Future<void> _pullGradeReports() async {
     final role = AuthService.currentUser?.roleKey;
     List<Map<String, dynamic>> rows;
-    if (role == AuthService.roleParent || role == AuthService.roleStudent) {
+    if (role == AuthService.roleStudent || role == AuthService.roleParent) {
+      // RLS is own/linked-student only. Do not fall back to a class-wide read.
       rows = await _scopedStudentIdRead(AppCollections.gradeReports);
-      if (rows.isEmpty) {
-        rows = await _scopedClassRead(AppCollections.gradeReports);
-      }
     } else if (role == AuthService.roleTeacher) {
       rows = await _scopedClassRead(AppCollections.gradeReports);
     } else {
@@ -2917,10 +2916,19 @@ class CloudAppStore {
         parsed.add(StudentGradeReport.fromMap(map));
       } catch (_) {}
     }
-    if (parsed.isNotEmpty) {
-      SchoolDataService.instance.applyPersistedGradeReports(parsed);
+    final visible = role == AuthService.roleStudent
+        ? parsed.where(_gradeReportBelongsToSignedInStudent).toList()
+        : parsed;
+    if (visible.isNotEmpty) {
+      SchoolDataService.instance.applyPersistedGradeReports(visible);
       await GradePersistenceService.instance.saveFromService(pushCloud: false);
     }
+  }
+
+  bool _gradeReportBelongsToSignedInStudent(StudentGradeReport report) {
+    final ids = AuthService.activeLinkedStudentIds();
+    if (ids.isEmpty) return false;
+    return ids.any((id) => studentIdsMatch(id, report.studentId));
   }
 
   Future<void> _pullHomework() async {
