@@ -1,0 +1,34 @@
+# Marketing site only (site/) → https://smartschool.majobridge.com
+# Uses the same Cloudflare secrets as the school-app Pages job.
+# Do not change --project-name to mayabela.
+
+name: Deploy SmartSchool Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy-smartschool-pages.yml"
+
+concurrency:
+  group: smartschool-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy site/ to majobridge-smartschool
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=majobridge-smartschool --commit-dirty=true
