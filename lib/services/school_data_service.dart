@@ -6770,7 +6770,8 @@ class SchoolDataService {
   }
 
   void applyPersistedGradeReports(List<StudentGradeReport> reports) {
-    for (final persisted in reports) {
+    final incoming = _gradeReportsVisibleToCurrentUser(reports);
+    for (final persisted in incoming) {
       final normalized = persisted.copyWith(
         className: _canonicalClassName(persisted.className),
         subjects: persisted.subjects.map(_normalizeSubjectWorkflow).toList(),
@@ -7966,11 +7967,24 @@ class SchoolDataService {
     );
   }
 
+  List<StudentGradeReport> _gradeReportsVisibleToCurrentUser(
+    List<StudentGradeReport> reports,
+  ) {
+    final user = AuthService.currentUser;
+    if (user?.roleKey != AuthService.roleStudent) return reports;
+    final ids = AuthService.activeLinkedStudentIds();
+    if (ids.isEmpty) return const [];
+    return [
+      for (final report in reports)
+        if (ids.any((id) => studentIdsMatch(id, report.studentId))) report,
+    ];
+  }
+
   List<StudentGradeReport> getGradeReportsForParent() {
     final childIds = getChildren()
-        .map((c) => c.studentId?.toUpperCase())
+        .map((c) => c.studentId)
         .whereType<String>()
-        .toSet();
+        .toList();
     final childNames = getChildren().map((c) => c.name).toSet();
     final schoolId = AuthService.activeSchoolId?.trim();
     return _gradeReports
@@ -7979,8 +7993,7 @@ class SchoolDataService {
               (schoolId == null ||
                   schoolId.isEmpty ||
                   _studentForAdminGradeQueue(r, schoolId: schoolId) != null) &&
-              ((r.studentId != null &&
-                      childIds.contains(r.studentId!.toUpperCase())) ||
+              (childIds.any((id) => studentIdsMatch(id, r.studentId)) ||
                   childNames.contains(r.studentName)),
         )
         .map(_parentVisibleGradeReport)
