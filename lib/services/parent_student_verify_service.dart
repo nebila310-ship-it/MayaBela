@@ -9,6 +9,7 @@ import 'package:mayabela/services/student_registry_service.dart';
 /// Local roster first (school PC already has the student). If that misses,
 /// call the public `school-verify-student` function and remember the hit so
 /// the rest of the signup/link flow can keep using [StudentRegistryService].
+/// The cloud match returns a confirmation label only — never parent phones.
 class ParentStudentVerifyService {
   ParentStudentVerifyService._();
   static final instance = ParentStudentVerifyService._();
@@ -95,32 +96,30 @@ class ParentStudentVerifyService {
     if (data['ok'] != true) return null;
     final id = data['studentId']?.toString().trim().toUpperCase() ?? '';
     final school = data['schoolId']?.toString().trim().toUpperCase() ?? '';
-    final name = data['fullName']?.toString().trim() ?? '';
+    final name = _cloudConfirmName(data);
     if (id.isEmpty || school.isEmpty || name.isEmpty) return null;
     final dob =
         ParentInviteLink.parseDob(data['dateOfBirth']?.toString() ?? '') ??
         DateTime.now();
     final className = data['className']?.toString().trim() ?? '';
-    final grade = data['grade']?.toString().trim() ?? '';
     return AdminStudentRecord(
       studentId: id,
       fullName: name,
-      grade: grade.isNotEmpty ? grade : className,
-      className: className.isNotEmpty ? className : grade,
+      grade: className,
+      className: className,
       schoolId: school,
       dateOfBirth: dob,
-      fatherName: _optional(data['fatherName']),
-      fatherPhone: _optional(data['fatherPhone']),
-      motherName: _optional(data['motherName']),
-      motherPhone: _optional(data['motherPhone']),
-      guardianName: _optional(data['guardianName']),
-      guardianPhone: _optional(data['guardianPhone']),
-      fundingType: StudentFundingTypeX.parse(data['fundingType']),
     );
   }
 
-  static String? _optional(Object? value) {
-    final text = value?.toString().trim() ?? '';
-    return text.isEmpty ? null : text;
+  static String _cloudConfirmName(Map data) {
+    final given = data['givenName']?.toString().trim() ?? '';
+    if (given.isNotEmpty) return given;
+    final full = data['fullName']?.toString().trim() ?? '';
+    if (full.isEmpty) return '';
+    return full.split(RegExp(r'\s+')).firstWhere(
+          (part) => part.isNotEmpty,
+          orElse: () => full,
+        );
   }
 }

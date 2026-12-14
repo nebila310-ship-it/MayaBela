@@ -210,8 +210,6 @@ void main() {
             className: 'Grade 4A',
             schoolId: schoolId,
             dateOfBirth: dateOfBirth,
-            fatherName: 'Parent Cloud',
-            fatherPhone: '0911880009',
           );
         };
 
@@ -221,7 +219,7 @@ void main() {
       dateOfBirth: dob,
     );
     expect(found?.fullName, 'Cloud Child');
-    expect(found?.fatherPhone, '0911880009');
+    expect(found?.fatherPhone, isNull);
     expect(
       StudentRegistryService.instance.verifyStudent(
         schoolId: schoolId,
@@ -236,11 +234,12 @@ void main() {
     );
   });
 
-  test('cloud payload parser keeps contact fields and drops empty names', () {
+  test('cloud payload parser keeps a confirm name and drops contact fields', () {
     final record = ParentStudentVerifyService.recordFromCloud({
       'ok': true,
       'schoolId': 'mal838',
       'studentId': 'stu-1013',
+      'givenName': 'SAMI',
       'fullName': 'SAMI ABDULAZIZ',
       'className': 'Grade 8A',
       'grade': 'Grade 8',
@@ -249,12 +248,47 @@ void main() {
       'fatherPhone': '0911000001',
       'motherName': '',
       'motherPhone': null,
+      'guardianName': 'Someone',
+      'guardianPhone': '0911999999',
     });
     expect(record?.studentId, 'STU-1013');
     expect(record?.schoolId, 'MAL838');
-    expect(record?.dateOfBirth, DateTime(2014, 10, 13));
-    expect(record?.fatherName, 'Abdulaziz');
+    expect(record?.fullName, 'SAMI');
+    expect(record?.className, 'Grade 8A');
+    expect(record?.fatherName, isNull);
+    expect(record?.fatherPhone, isNull);
     expect(record?.motherName, isNull);
+    expect(record?.guardianPhone, isNull);
     expect(ParentStudentVerifyService.recordFromCloud({'ok': false}), isNull);
+    final legacy = ParentStudentVerifyService.recordFromCloud({
+      'ok': true,
+      'schoolId': 'LIA001',
+      'studentId': 'STU-1',
+      'fullName': 'Abebe Kebede',
+      'className': 'KG 1A',
+    });
+    expect(legacy?.fullName, 'Abebe');
+    expect(legacy?.fatherPhone, isNull);
+  });
+
+  test('public verify-student function does not emit guardian PII', () {
+    final src = File(
+      'supabase/functions/school-verify-student/index.ts',
+    ).readAsStringSync();
+    final helper = File(
+      'supabase/functions/_shared/public_student_match.ts',
+    ).readAsStringSync();
+    for (final key in [
+      'fatherPhone',
+      'motherPhone',
+      'guardianPhone',
+      'fatherName',
+      'motherName',
+      'guardianName',
+    ]) {
+      expect(src, isNot(contains(key)), reason: 'index still mentions $key');
+    }
+    expect(helper, contains('givenName'));
+    expect(helper, contains('PUBLIC_STUDENT_MATCH_FORBIDDEN_KEYS'));
   });
 }

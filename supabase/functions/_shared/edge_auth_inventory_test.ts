@@ -30,3 +30,9 @@ Deno.test("no inventory entry is an ungated service-role path", () => {
     assert(row.notes.length > 8, row.name);
   }
 });
+
+Deno.test("school-verify-student is public confirmation, not a JWT desk dump", () => {
+  const row = EDGE_AUTH_INVENTORY.find((e) => e.name === "school-verify-student");
+  assertEquals(row?.mode, "public-rate-limited");
+  assert(row?.notes.includes("never phones"), row?.notes);
+});
