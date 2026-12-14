@@ -262,10 +262,29 @@ class ExamService extends ChangeNotifier {
   int unscoredCount([String? schoolId]) =>
       scoringQueueForCurrentUser(schoolId).length;
 
-  List<ExamQuestion> questionsOnPaper(ExamPaper paper) => [
-        for (final id in paper.questionIds)
-          if (questionById(id) != null) questionById(id)!,
-      ];
+  List<ExamQuestion> questionsOnPaper(ExamPaper paper) {
+    final student =
+        AuthService.currentUser?.roleKey == AuthService.roleStudent;
+    if (student) {
+      if (paper.sittingQuestions.isNotEmpty) {
+        return [for (final q in paper.sittingQuestions) q.withoutAnswerKey()];
+      }
+      return const [];
+    }
+    final fromBank = [
+      for (final id in paper.questionIds)
+        if (questionById(id) != null) questionById(id)!,
+    ];
+    if (fromBank.isNotEmpty) return fromBank;
+    return List.of(paper.sittingQuestions);
+  }
+
+  void _refreshSittingQuestions(ExamPaper paper) {
+    paper.sittingQuestions = [
+      for (final id in paper.questionIds)
+        if (questionById(id) != null) questionById(id)!.withoutAnswerKey(),
+    ];
+  }
 
   /// Unit or section this paper covers: typed label, else the linked unit title.
   String coverageFor(ExamPaper paper) {
@@ -412,6 +431,7 @@ class ExamService extends ChangeNotifier {
           : curriculumUnitId!.trim(),
       coverageLabel: coverageLabel.trim(),
     );
+    _refreshSittingQuestions(paper);
     _papers.add(paper);
     await _persist();
     await CurriculumService.instance.syncExamPaperUnit(
@@ -441,7 +461,10 @@ class ExamService extends ChangeNotifier {
     final paper = paperById(id);
     if (paper == null) return null;
     if (title != null) paper.title = title.trim();
-    if (questionIds != null) paper.questionIds = List.of(questionIds);
+    if (questionIds != null) {
+      paper.questionIds = List.of(questionIds);
+      _refreshSittingQuestions(paper);
+    }
     if (markbookCategoryId != null) {
       paper.markbookCategoryId = markbookCategoryId;
     }
@@ -488,6 +511,7 @@ class ExamService extends ChangeNotifier {
     }
     paper.status = status;
     paper.updatedAt = DateTime.now();
+    _refreshSittingQuestions(paper);
     await _persist();
     return paper;
   }
@@ -964,7 +988,8 @@ class ExamService extends ChangeNotifier {
         attempt.answers = [...attempt.answers, ExamAnswer(questionId: question.id)];
       }
       final current = attempt.answers.firstWhere((a) => a.questionId == question.id);
-      if (question.isMcq) {
+      if (question.isMcq &&
+          (question.correctChoiceId ?? '').trim().isNotEmpty) {
         final ok = current.choiceId != null &&
             current.choiceId == question.correctChoiceId;
         current.pointsAwarded = ok ? question.points : 0;
@@ -1127,7 +1152,9 @@ class ExamService extends ChangeNotifier {
         ..addAll(byId.values);
     }
 
-    if (questions != null) {
+    if (AuthService.currentUser?.roleKey == AuthService.roleStudent) {
+      _questions.clear();
+    } else if (questions != null) {
       mergeList(_questions, questions, (q) => q.id);
     }
     if (papers != null) {

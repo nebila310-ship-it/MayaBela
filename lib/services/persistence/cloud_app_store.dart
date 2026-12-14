@@ -3752,17 +3752,26 @@ class CloudAppStore {
     );
   }
 
-  /// Exam bank, papers, and attempts. Students pull all three so they can
-  /// sit published papers; parents/drivers never receive the bank.
+  /// Exam bank, papers, and attempts. Students never download the vault or
+  /// answer keys; they sit from published papers' sitting snapshots.
   Future<void> _pullExamBank() async {
     final role = AuthService.currentUser?.roleKey;
     if (role == AuthService.roleParent || role == AuthService.roleDriver) {
       return;
     }
-    final questionRows = await _schoolRead(AppCollections.examQuestions);
+    final isStudent = role == AuthService.roleStudent;
+    final questionRows = isStudent
+        ? const <Map<String, dynamic>>[]
+        : await _schoolRead(AppCollections.examQuestions);
     final paperRows = await _schoolRead(AppCollections.examPapers);
     final attemptRows = await _schoolRead(AppCollections.examAttempts);
     if (questionRows.isEmpty && paperRows.isEmpty && attemptRows.isEmpty) {
+      if (isStudent) {
+        ExamService.instance.applyPersistedData(
+          questions: const <ExamQuestion>[],
+          merge: true,
+        );
+      }
       return;
     }
     final questions = <ExamQuestion>[];
@@ -3785,7 +3794,7 @@ class CloudAppStore {
     }
     if (questions.isEmpty && papers.isEmpty && attempts.isEmpty) return;
     ExamService.instance.applyPersistedData(
-      questions: questions.isEmpty ? null : questions,
+      questions: isStudent ? const <ExamQuestion>[] : (questions.isEmpty ? null : questions),
       papers: papers.isEmpty ? null : papers,
       attempts: attempts.isEmpty ? null : attempts,
       merge: true,
