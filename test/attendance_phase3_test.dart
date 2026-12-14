@@ -368,8 +368,8 @@ void main() {
     () {
       final data = SchoolDataService.instance;
       const className = 'Grade 9Z-P3M';
-      final day = DateTime.utc(2026, 12, 12);
-      final lateAt = DateTime.utc(2026, 12, 12, 9, 15);
+      final lateAt = DateTime.now().toUtc().add(const Duration(minutes: 30));
+      final day = DateTime.utc(lateAt.year, lateAt.month, lateAt.day);
 
       expect(
         data.saveAttendanceSession(
@@ -420,7 +420,7 @@ void main() {
               studentName: 'Merge Kid',
               studentId: 'STU-P3M',
               status: AttendanceStatus.absent,
-              updatedAt: DateTime.utc(2026, 12, 12, 8),
+              updatedAt: lateAt.subtract(const Duration(hours: 1)),
             ),
           ],
         ),
@@ -440,7 +440,7 @@ void main() {
               studentName: 'Merge Kid',
               studentId: 'STU-P3M',
               status: AttendanceStatus.excused,
-              updatedAt: DateTime.utc(2026, 12, 12, 10),
+              updatedAt: lateAt.add(const Duration(minutes: 30)),
             ),
           ],
         ),

@@ -64,8 +64,9 @@ export const EDGE_AUTH_INVENTORY: EdgeAuthEntry[] = [
   },
   {
     name: "school-verify-student",
-    mode: "user-jwt",
-    notes: "Desk JWT to confirm a student portal identity.",
+    mode: "public-rate-limited",
+    notes:
+      "No JWT; schoolId+studentId+DOB; 8/15min/IP; given name + class only, never phones.",
   },
   {
     name: "school-register-parent",

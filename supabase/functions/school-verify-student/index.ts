@@ -8,15 +8,16 @@ import {
   getDoc,
   sameCalendarDay,
 } from "../_shared/school_auth.ts";
-
-function clip(value: unknown, max: number): string {
-  return String(value ?? "").trim().slice(0, max);
-}
+import {
+  clipPublicField,
+  publicStudentMatchBody,
+} from "../_shared/public_student_match.ts";
 
 /**
  * Public parent-link check: school + student id + date of birth.
  * No JWT — parents open the invite on a new phone with an empty roster.
- * Returns display/contact fields only (never passwords or medical notes).
+ * Returns a confirmation label only (given name + class). Never parent or
+ * guardian contacts, medical notes, or the rest of the student row.
  */
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -24,8 +25,8 @@ serve(async (req) => {
   }
   try {
     const body = await req.json().catch(() => ({}));
-    const schoolId = clip(body?.schoolId, 24).toUpperCase();
-    const studentId = clip(body?.studentId, 24).toUpperCase();
+    const schoolId = clipPublicField(body?.schoolId, 24).toUpperCase();
+    const studentId = clipPublicField(body?.studentId, 24).toUpperCase();
     const dobIso = calendarDateIso(body?.dateOfBirth);
     if (!schoolId || schoolId.length < 3 || !studentId || !dobIso) {
       return errorResponse(
@@ -40,7 +41,7 @@ serve(async (req) => {
     await assertNotRateLimited(
       sb,
       `public_verify_student_${ip}`,
-      30,
+      8,
       15 * 60 * 1000,
     );
 
@@ -60,21 +61,16 @@ serve(async (req) => {
     const resolvedId = String(found?.id || student.studentId || studentId)
       .trim()
       .toUpperCase();
-    return jsonResponse({
-      ok: true,
+    const payload = publicStudentMatchBody({
       schoolId,
       studentId: resolvedId,
-      fullName: clip(student.fullName, 120),
-      className: clip(student.className, 80),
-      grade: clip(student.grade, 40),
-      dateOfBirth: calendarDateIso(student.dateOfBirth),
-      fatherName: clip(student.fatherName, 80) || null,
-      fatherPhone: clip(student.fatherPhone, 24) || null,
-      motherName: clip(student.motherName, 80) || null,
-      motherPhone: clip(student.motherPhone, 24) || null,
-      guardianName: clip(student.guardianName, 80) || null,
-      guardianPhone: clip(student.guardianPhone, 24) || null,
+      fullName: student.fullName,
+      className: student.className,
     });
+    if (!payload.givenName) {
+      return errorResponse("Student not found.", 404, "not_found");
+    }
+    return jsonResponse(payload);
   } catch (e) {
     const msg = String((e as Error)?.message || e);
     if (msg.includes("rate_limited")) {
