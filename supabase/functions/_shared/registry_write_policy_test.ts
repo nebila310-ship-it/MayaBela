@@ -269,6 +269,114 @@ Deno.test("discipline: teachers file cases, only the desk sets the outcome", () 
   expect(notEscalated.status === "hearingScheduled", "other desks cannot");
 });
 
+Deno.test("a teacher cannot retarget a discipline case or a curriculum note", () => {
+  const storedCase = {
+    id: "dc-9",
+    studentId: "STU1",
+    studentName: "Sara",
+    className: "Grade 5A",
+    reporterId: "teacher1",
+    title: "Fight at break",
+    description: "In the yard",
+    status: "submitted",
+    outcome: "none",
+  };
+  const retarget = guardRegistryRecord(
+    "discipline_cases",
+    {
+      ...storedCase,
+      studentId: "STU9",
+      studentName: "Other",
+      title: "Rewritten",
+      description: "False",
+    },
+    teacher,
+    storedCase,
+  )!;
+  expect(retarget.studentId === "STU1", "reporter cannot move the case");
+  expect(retarget.title === "Fight at break", "reporter cannot rewrite the report");
+
+  const other = callerFromMeta({ role: "teacher", username: "other" });
+  const takeover = guardRegistryRecord(
+    "discipline_cases",
+    { ...storedCase, reporterId: "other", description: "I saw it" },
+    other,
+    storedCase,
+  )!;
+  expect(takeover.reporterId === "teacher1", "another teacher cannot take the case");
+  expect(takeover.description === "In the yard", "another teacher cannot edit the report");
+
+  const deskMove = guardRegistryRecord(
+    "discipline_cases",
+    { ...storedCase, studentId: "STU9", status: "resolved", outcome: "warning" },
+    studentAffairs,
+    storedCase,
+  )!;
+  expect(deskMove.studentId === "STU1", "the desk cannot retarget the student");
+  expect(deskMove.status === "resolved", "the desk can still close the case");
+
+  const forged = guardRegistryRecord(
+    "discipline_cases",
+    { id: "dc-new", reporterId: "principal", studentId: "STU1", status: "resolved" },
+    teacher,
+  )!;
+  expect(forged.reporterId === "teacher1", "a new case is filed by the caller");
+  expect(forged.status === "submitted", "a new case cannot start resolved");
+
+  const storedNote = {
+    id: "CF2",
+    authorUsername: "someone",
+    authorRole: "teacher",
+    curriculumUnitId: "U1",
+    body: "The unit is too fast",
+    status: "open",
+  };
+  const stolen = guardRegistryRecord(
+    "curriculum_feedback",
+    {
+      ...storedNote,
+      authorUsername: "teacher1",
+      curriculumUnitId: "U9",
+      body: "hacked",
+      status: "resolved",
+    },
+    teacher,
+    storedNote,
+  )!;
+  expect(stolen.authorUsername === "someone", "a teacher cannot claim someone else's note");
+  expect(stolen.curriculumUnitId === "U1", "a teacher cannot move the note");
+  expect(stolen.body === "The unit is too fast", "a teacher cannot rewrite the note");
+  expect(stolen.status === "open", "a teacher cannot resolve someone else's note");
+
+  const author = callerFromMeta({ role: "teacher", username: "someone" });
+  const edited = guardRegistryRecord(
+    "curriculum_feedback",
+    { ...storedNote, body: "Slower please", curriculumUnitId: "U9", status: "resolved" },
+    author,
+    storedNote,
+  )!;
+  expect(edited.body === "Slower please", "the author can revise their note");
+  expect(edited.curriculumUnitId === "U1", "the author cannot move their note");
+  expect(edited.status === "open", "the author cannot resolve their own note");
+
+  const resolved = guardRegistryRecord(
+    "curriculum_feedback",
+    {
+      ...storedNote,
+      authorUsername: "pri1",
+      curriculumUnitId: "U9",
+      body: "replaced",
+      status: "resolved",
+    },
+    principal,
+    storedNote,
+  )!;
+  expect(resolved.status === "resolved", "an academic lead can resolve the note");
+  expect(resolved.authorUsername === "someone", "a lead cannot retarget the author");
+  expect(resolved.curriculumUnitId === "U1", "a lead cannot move the note");
+  expect(resolved.body === "The unit is too fast", "a lead cannot rewrite the note");
+});
+
 Deno.test("titled principal copies still hold the principal desk", () => {
   const titled = callerFromMeta({
     role: "teacher",

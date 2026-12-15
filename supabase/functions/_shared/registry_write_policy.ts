@@ -356,6 +356,144 @@ export function isDisciplineDesk(c: RegistryCaller): boolean {
     holdsStaffRole(c.staffRoles, "student_affairs");
 }
 
+/** Academic office that may acknowledge curriculum notes. Matches canManage('academic'). */
+export function isCurriculumLead(caller: RegistryCaller): boolean {
+  return hasAny(
+    caller,
+    "manage_classes",
+    "manage_subjects",
+    "assign_teachers",
+    "manage_timetables",
+  ) ||
+    holdsStaffRole(caller.staffRoles, "department_head") ||
+    holdsStaffRole(caller.staffRoles, "vice_president") ||
+    holdsStaffRole(caller.staffRoles, "section_director");
+}
+
+const DISCIPLINE_IDENTITY_FIELDS = [
+  "studentId",
+  "studentName",
+  "className",
+  "reporterId",
+  "reporterName",
+  "reporterRole",
+  "kind",
+  "title",
+  "description",
+  "conductCode",
+  "createdAt",
+  "schoolId",
+] as const;
+
+const FEEDBACK_LOCKED_FIELDS = [
+  "authorUsername",
+  "authorRole",
+  "authorName",
+  "curriculumUnitId",
+  "schoolId",
+  "createdAt",
+  "status",
+] as const;
+
+function copyPriorField(
+  out: Record<string, unknown>,
+  prior: Record<string, unknown>,
+  field: string,
+) {
+  if (field in prior) out[field] = prior[field];
+  else delete out[field];
+}
+
+function guardDisciplineCase(
+  record: Record<string, unknown>,
+  caller: RegistryCaller,
+  prior?: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  if (
+    caller.role !== "admin" &&
+    caller.role !== "teacher" &&
+    caller.role !== "staff"
+  ) {
+    return null;
+  }
+  const desk = isDisciplineDesk(caller);
+  const escalatedTo = canonicalStaffRole(prior?.escalatedTo);
+  const escalated = Boolean(
+    prior && escalatedTo && holdsStaffRole(caller.staffRoles, escalatedTo),
+  );
+  // Reporters file a case. They cannot retarget it or rewrite it later.
+  // Another teacher who can see the class cannot take the case over.
+  if (prior && !desk && !escalated) return { ...prior };
+
+  const out = { ...record };
+  if (!prior) {
+    if (
+      caller.username &&
+      lowerTrim(out.reporterId) !== caller.username
+    ) {
+      out.reporterId = caller.username;
+    }
+  } else {
+    for (const field of DISCIPLINE_IDENTITY_FIELDS) {
+      copyPriorField(out, prior, field);
+    }
+  }
+  if (!desk && !escalated) {
+    for (const field of DISCIPLINE_DESK_FIELDS) {
+      if (prior) {
+        if (field in prior) out[field] = prior[field];
+        else delete out[field];
+      } else if (field in DISCIPLINE_NEW_CASE_DEFAULTS) {
+        out[field] = DISCIPLINE_NEW_CASE_DEFAULTS[field];
+      } else {
+        delete out[field];
+      }
+    }
+  }
+  return out;
+}
+
+function guardCurriculumFeedback(
+  record: Record<string, unknown>,
+  caller: RegistryCaller,
+  prior?: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  const lead = isCurriculumLead(caller);
+  if (!prior) {
+    if (!caller.username) return null;
+    if (lowerTrim(record.authorUsername) !== caller.username && !lead) {
+      return null;
+    }
+    return {
+      ...record,
+      authorUsername: lowerTrim(record.authorUsername) === caller.username
+        ? record.authorUsername
+        : caller.username,
+      status: "open",
+    };
+  }
+  const owns = caller.username !== "" &&
+    lowerTrim(prior.authorUsername) === caller.username;
+  if (!owns && !lead) return { ...prior };
+  const out = { ...prior };
+  if (owns) {
+    if ("body" in record) out.body = record.body;
+    if ("rating" in record) out.rating = record.rating;
+    if (record.updatedAt != null) out.updatedAt = record.updatedAt;
+  }
+  if (lead) {
+    const status = String(record.status ?? "");
+    if (status === "open" || status === "acknowledged" || status === "resolved") {
+      out.status = status;
+    }
+  }
+  for (const field of FEEDBACK_LOCKED_FIELDS) {
+    if (field === "status" && lead) continue;
+    copyPriorField(out, prior, field);
+  }
+  return out;
+}
+
 /** Admissions are a registrar desk ('admissions' manage = manage_students). */
 export function mayWriteAdmissions(c: RegistryCaller): boolean {
   return hasAny(c, "manage_students");
@@ -490,23 +628,8 @@ export function guardRegistryRecord(
       if (caller.role !== "student" && caller.role !== "parent") return record;
       return guardStudentScholarship(record, caller, prior);
     }
-    case "curriculum_feedback": {
-      // 'academic' module editors acknowledge and resolve everyone's notes.
-      if (
-        hasAny(
-          caller,
-          "manage_classes",
-          "manage_subjects",
-          "assign_teachers",
-          "manage_timetables",
-        )
-      ) {
-        return record;
-      }
-      return lowerTrim(record.authorUsername) === caller.username
-        ? record
-        : null;
-    }
+    case "curriculum_feedback":
+      return guardCurriculumFeedback(record, caller, prior);
     case "mfa_enrollments": {
       // The go-live desk enrols and disables authenticators for others.
       if (hasAny(caller, "manage_school_settings", "manage_digital_ops")) {
@@ -525,28 +648,8 @@ export function guardRegistryRecord(
         ? record
         : null;
     }
-    case "discipline_cases": {
-      if (isDisciplineDesk(caller)) return record;
-      const escalatedTo = canonicalStaffRole(prior?.escalatedTo);
-      if (prior && escalatedTo && holdsStaffRole(caller.staffRoles, escalatedTo)) {
-        return record;
-      }
-      const out = { ...record };
-      for (const field of DISCIPLINE_DESK_FIELDS) {
-        if (prior) {
-          if (field in prior) {
-            out[field] = prior[field];
-          } else {
-            delete out[field];
-          }
-        } else if (field in DISCIPLINE_NEW_CASE_DEFAULTS) {
-          out[field] = DISCIPLINE_NEW_CASE_DEFAULTS[field];
-        } else {
-          delete out[field];
-        }
-      }
-      return out;
-    }
+    case "discipline_cases":
+      return guardDisciplineCase(record, caller, prior);
     default:
       return record;
   }
