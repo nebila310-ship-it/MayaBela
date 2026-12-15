@@ -78,9 +78,11 @@ $$;
 create function t.principal() returns jsonb
 language sql
 as $$
+  -- staffRoles carry approve_grades in the catalog. view_all_school_data is
+  -- still required on the JWT so RLS lets the principal write the row.
   select t.claims('SCH1', 'teacher', 'pri1',
-    '{"staffRoles":["principal"],"permissions":["approve_grades",'
-    '"view_all_grades","view_all_school_data"]}');
+    '{"staffRoles":["principal"],'
+    '"permissions":["view_all_school_data"]}');
 $$;
 
 create function t.admin() returns jsonb

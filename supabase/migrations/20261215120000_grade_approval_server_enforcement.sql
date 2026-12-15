@@ -10,8 +10,20 @@ returns boolean
 language sql
 stable
 as $$
+  -- Match the app: school owner, Full Access, catalog roles that carry
+  -- approve_grades, or a JWT that already lists that permission (custom
+  -- roles). Do not require the permissions array alone — a principal JWT
+  -- can still approve from staffRoles while claims catch up.
   select public.jwt_role() = 'admin'
       or coalesce(public.jwt_staff_roles() ? 'full_access', false)
+      or coalesce(public.jwt_staff_roles() ? 'principal', false)
+      or coalesce(public.jwt_staff_roles() ? 'vice_president', false)
+      or coalesce(public.jwt_staff_roles() ? 'vice_principal', false)
+      or coalesce(public.jwt_staff_roles() ? 'section_director', false)
+      or coalesce(public.jwt_staff_roles() ? 'academic_admin', false)
+      or coalesce(public.jwt_staff_roles() ? 'department_head', false)
+      or coalesce(public.jwt_staff_roles() ? 'general_manager', false)
+      or coalesce(public.jwt_staff_roles() ? 'deputy_general_manager', false)
       or public.jwt_has_permission('approve_grades');
 $$;
 

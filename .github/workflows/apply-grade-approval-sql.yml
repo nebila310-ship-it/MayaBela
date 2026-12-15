@@ -1,0 +1,89 @@
+# Apply only the grade-approval trigger to production.
+# CREATE OR REPLACE / DROP IF EXISTS — safe to re-run. Does not change rows.
+
+name: Apply grade approval SQL
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, cursor/grade-approval-bypass-ff2b]
+    paths:
+      - "supabase/migrations/20261215120000_grade_approval_server_enforcement.sql"
+      - ".github/workflows/apply-grade-approval-sql.yml"
+
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply and verify trigger
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo "::error::GitHub secret SUPABASE_ACCESS_TOKEN is missing."
+            exit 1
+          fi
+          python3 - << 'PY'
+          import json, os, sys, urllib.error, urllib.request
+          from pathlib import Path
+
+          token = os.environ["SUPABASE_ACCESS_TOKEN"]
+          ref = "hwkiihonthueadbhcvfi"
+          sql_path = Path("supabase/migrations/20261215120000_grade_approval_server_enforcement.sql")
+          sql = sql_path.read_text()
+
+          def query(q: str):
+              body = json.dumps({"query": q}).encode()
+              req = urllib.request.Request(
+                  f"https://api.supabase.com/v1/projects/{ref}/database/query",
+                  data=body,
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Content-Type": "application/json",
+                      "User-Agent": "mayabela-grade-approval-apply",
+                  },
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      return resp.status, json.loads(resp.read())
+              except urllib.error.HTTPError as e:
+                  err = e.read().decode("utf-8", "replace")[:800]
+                  print(f"HTTP {e.code}: {err}", file=sys.stderr)
+                  raise SystemExit(1)
+
+          print("Applying", sql_path)
+          status, _ = query(sql)
+          print("apply_status", status)
+
+          verify = """
+          select
+            to_regprocedure('public.app_doc_can_approve_or_publish_grades()') is not null
+              as can_approve_fn,
+            to_regprocedure('public.app_doc_lock_grade_workflow_fields(jsonb,jsonb)') is not null
+              as lock_fn,
+            to_regprocedure('public.app_documents_grade_approval_guard()') is not null
+              as guard_fn,
+            exists (
+              select 1 from pg_trigger
+              where tgrelid = 'public.app_documents'::regclass
+                and not tgisinternal
+                and tgname = 'app_documents_zzz_grade_approval'
+            ) as grade_trigger
+          """
+          status, data = query(verify)
+          row = data[0] if isinstance(data, list) and data else {}
+          print("verify", json.dumps(row, sort_keys=True))
+          needed = ("can_approve_fn", "lock_fn", "guard_fn", "grade_trigger")
+          missing = [k for k in needed if not row.get(k)]
+          if missing:
+              print("missing", ",".join(missing), file=sys.stderr)
+              raise SystemExit(1)
+          print("grade approval trigger is live")
+          PY
