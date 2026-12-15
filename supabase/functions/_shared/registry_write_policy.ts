@@ -142,6 +142,17 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.map((v) => String(v ?? "")) : [];
 }
 
+/** School catalog defaults: Department Head reviews, Vice Principal approves. */
+export type ExamPaperWorkflow = {
+  reviewerRole: string;
+  approverRole: string;
+};
+
+export const DEFAULT_EXAM_PAPER_WORKFLOW: ExamPaperWorkflow = {
+  reviewerRole: "department_head",
+  approverRole: "vice_president",
+};
+
 export function callerFromMeta(meta: Record<string, unknown>): RegistryCaller {
   const studentIds = [
     upperTrim(meta.linkedStudentId || meta.linked_student_id),
@@ -167,6 +178,177 @@ function isOwner(c: RegistryCaller): boolean {
 
 function hasAny(c: RegistryCaller, ...perms: string[]): boolean {
   return isOwner(c) || perms.some((p) => c.permissions.includes(p));
+}
+
+/**
+ * Academic office that may edit any exam item. Matches ExamService.isExamOffice:
+ * school owner, Full Access, Vice Principal, Section Director. approve_grades
+ * alone is not enough — Department Head holds that permission and only reviews.
+ */
+export function isExamOffice(caller: RegistryCaller): boolean {
+  return caller.role === "admin" ||
+    holdsStaffRole(caller.staffRoles, "full_access") ||
+    holdsStaffRole(caller.staffRoles, "vice_president") ||
+    holdsStaffRole(caller.staffRoles, "section_director");
+}
+
+function canonReviewStatus(raw: unknown): string {
+  switch (lowerTrim(raw)) {
+    case "pending":
+      return "pending";
+    case "reviewed":
+      return "reviewed";
+    case "approved":
+      return "approved";
+    case "changesrequested":
+      return "changesRequested";
+    default:
+      return "none";
+  }
+}
+
+function sameExamGate(workflow: ExamPaperWorkflow): boolean {
+  const reviewer = canonicalStaffRole(workflow.reviewerRole);
+  const approver = canonicalStaffRole(workflow.approverRole);
+  return reviewer !== "" && reviewer === approver;
+}
+
+function nextExamReviewStatus(
+  incomingRaw: unknown,
+  priorRaw: unknown,
+  hasPrior: boolean,
+  owner: boolean,
+  reviewer: boolean,
+  approver: boolean,
+  sameGate: boolean,
+): string {
+  const incoming = canonReviewStatus(incomingRaw);
+  const prior = hasPrior ? canonReviewStatus(priorRaw ?? "none") : "none";
+  if (approver && incoming === "approved") {
+    if (!hasPrior) return sameGate ? "approved" : "none";
+    if (prior === "reviewed" || prior === "approved" || sameGate) {
+      return "approved";
+    }
+    return prior;
+  }
+  if (
+    approver &&
+    incoming === "changesRequested" &&
+    hasPrior &&
+    (prior === "reviewed" || prior === "approved")
+  ) {
+    return "changesRequested";
+  }
+  if (
+    reviewer &&
+    hasPrior &&
+    prior === "pending" &&
+    (incoming === "reviewed" || incoming === "changesRequested")
+  ) {
+    return incoming;
+  }
+  if (owner) {
+    if (hasPrior && (prior === "reviewed" || prior === "approved")) return prior;
+    if (incoming === "pending" || incoming === "none") return incoming;
+    if (hasPrior && incoming === "changesRequested") return "changesRequested";
+    return hasPrior ? prior : "none";
+  }
+  return hasPrior ? prior : "none";
+}
+
+function mergeExamReviews(
+  incoming: unknown,
+  prior: Record<string, unknown> | null | undefined,
+  caller: RegistryCaller,
+  allowApproved: boolean,
+): unknown[] {
+  const oldReviews = Array.isArray(prior?.reviews) ? prior.reviews : [];
+  const nextReviews = Array.isArray(incoming) ? incoming : [];
+  if (nextReviews.length !== oldReviews.length + 1) return oldReviews.slice();
+  const last = nextReviews[nextReviews.length - 1];
+  if (!last || typeof last !== "object") return oldReviews.slice();
+  const row = last as Record<string, unknown>;
+  if (lowerTrim(row.reviewerUsername) !== caller.username) return oldReviews.slice();
+  const decision = String(row.decision ?? "");
+  const allowed = decision === "reviewed" ||
+    decision === "changesRequested" ||
+    (allowApproved && decision === "approved");
+  if (!allowed) return oldReviews.slice();
+  return [...oldReviews, last];
+}
+
+function guardExamQuestion(
+  record: Record<string, unknown>,
+  caller: RegistryCaller,
+  prior?: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  if (caller.role !== "admin" && caller.role !== "teacher") return null;
+  if (isExamOffice(caller)) return record;
+  if (!caller.username) return prior ? { ...prior } : null;
+  if (!prior) return { ...record, createdBy: caller.username };
+  const owner = lowerTrim(prior.createdBy);
+  if (owner !== "" && owner === caller.username) {
+    return { ...record, createdBy: prior.createdBy };
+  }
+  return { ...prior };
+}
+
+function guardExamPaper(
+  record: Record<string, unknown>,
+  caller: RegistryCaller,
+  prior: Record<string, unknown> | null | undefined,
+  workflow: ExamPaperWorkflow,
+): Record<string, unknown> | null {
+  if (caller.role !== "admin" && caller.role !== "teacher") return null;
+  if (isExamOffice(caller)) return record;
+  const reviewer = holdsStaffRole(caller.staffRoles, workflow.reviewerRole);
+  const approver = holdsStaffRole(caller.staffRoles, workflow.approverRole);
+  const hasPrior = prior != null;
+  const owner = !hasPrior
+    ? caller.username !== ""
+    : caller.username !== "" && lowerTrim(prior?.createdBy) === caller.username;
+  if (hasPrior && !owner && !reviewer && !approver) return { ...prior };
+  if (!hasPrior && !owner) return null;
+
+  const base: Record<string, unknown> = !owner && hasPrior
+    ? { ...prior }
+    : {
+      ...record,
+      createdBy: hasPrior ? prior?.createdBy ?? caller.username : caller.username,
+    };
+  const next = nextExamReviewStatus(
+    record.reviewStatus,
+    prior?.reviewStatus,
+    hasPrior,
+    owner,
+    reviewer,
+    approver,
+    sameExamGate(workflow),
+  );
+  base.reviewStatus = next;
+  if (owner && !reviewer && !approver) {
+    base.reviews = hasPrior && Array.isArray(prior?.reviews) ? prior.reviews : [];
+  } else if (reviewer || approver) {
+    base.reviews = mergeExamReviews(
+      record.reviews,
+      prior,
+      caller,
+      next === "approved",
+    );
+  }
+  if (owner) {
+    const paperStatus = String(base.status ?? "draft");
+    if (paperStatus === "published" && next !== "approved") {
+      base.status = "draft";
+    } else if (
+      paperStatus === "closed" &&
+      next !== "approved" &&
+      String(prior?.status ?? "") !== "closed"
+    ) {
+      base.status = String(prior?.status ?? "draft");
+    }
+  }
+  return base;
 }
 
 export function isDisciplineDesk(c: RegistryCaller): boolean {
@@ -285,10 +467,20 @@ export function guardRegistryRecord(
   record: Record<string, unknown>,
   caller: RegistryCaller,
   prior?: Record<string, unknown> | null,
+  workflow?: ExamPaperWorkflow | null,
 ): Record<string, unknown> | null {
   switch (collection) {
     case "admission_applications":
       return mayWriteAdmissions(caller) ? record : null;
+    case "exam_questions":
+      return guardExamQuestion(record, caller, prior);
+    case "exam_papers":
+      return guardExamPaper(
+        record,
+        caller,
+        prior,
+        workflow ?? DEFAULT_EXAM_PAPER_WORKFLOW,
+      );
     case "exam_attempts": {
       if (caller.role === "parent") return null;
       if (caller.role !== "student") return record;

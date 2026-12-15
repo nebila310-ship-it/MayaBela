@@ -333,3 +333,208 @@ Deno.test("teacher directory writes keep prior LKG/PKG/UKG assignments", () => {
     "empty classAssignments must not wipe KG rows",
   );
 });
+
+Deno.test("a classroom teacher cannot approve a paper or rewrite another question", () => {
+  const author = callerFromMeta({
+    role: "teacher",
+    username: "Teacher1",
+    staffRoles: [],
+    permissions: ["access_support"],
+  });
+  const other = callerFromMeta({
+    role: "teacher",
+    username: "Other",
+    staffRoles: [],
+  });
+  const forged = guardRegistryRecord(
+    "exam_papers",
+    {
+      id: "P1",
+      title: "Midterm",
+      questionIds: ["Q9"],
+      reviewStatus: "approved",
+      status: "published",
+      reviews: [{ decision: "approved", reviewerUsername: "Teacher1" }],
+      createdBy: "Teacher1",
+    },
+    author,
+  )!;
+  expect(forged.reviewStatus === "none", "new paper cannot be self-approved");
+  expect(forged.status === "draft", "unapproved paper cannot be published");
+  expect(Array.isArray(forged.reviews) && forged.reviews.length === 0, "author cannot forge reviews");
+  expect(forged.createdBy === "teacher1", "new paper is stamped to the caller");
+
+  const stored = {
+    id: "Q1",
+    prompt: "Capital of Kenya",
+    correctChoiceId: "B",
+    createdBy: "Other",
+  };
+  const stolen = guardRegistryRecord(
+    "exam_questions",
+    { ...stored, correctChoiceId: "A", createdBy: "Teacher1" },
+    author,
+    stored,
+  )!;
+  expect(stolen.correctChoiceId === "B", "another author's answer key stays");
+  expect(stolen.createdBy === "Other", "createdBy stays with the author");
+
+  const own = guardRegistryRecord(
+    "exam_questions",
+    { id: "Q2", correctChoiceId: "C", createdBy: "Someone" },
+    author,
+    { id: "Q2", correctChoiceId: "A", createdBy: "Teacher1" },
+  )!;
+  expect(own.correctChoiceId === "C", "author can update their own key");
+  expect(own.createdBy === "Teacher1", "author cannot reassign createdBy");
+
+  const pending = {
+    id: "P1",
+    title: "Midterm",
+    questionIds: ["Q1"],
+    reviewStatus: "pending",
+    status: "draft",
+    reviews: [],
+    createdBy: "Teacher1",
+  };
+  const submitted = guardRegistryRecord(
+    "exam_papers",
+    { ...pending, reviewStatus: "pending" },
+    author,
+    { ...pending, reviewStatus: "none" },
+  )!;
+  expect(submitted.reviewStatus === "pending", "author can submit for review");
+
+  const kept = guardRegistryRecord("exam_papers", pending, other, pending)!;
+  expect(
+    Array.isArray(kept.questionIds) && kept.questionIds[0] === "Q1",
+    "other teacher cannot replace the paper",
+  );
+  expect(kept.reviewStatus === "pending", "other teacher cannot decide the paper");
+});
+
+Deno.test("only the catalog reviewer and approver can move an exam paper", () => {
+  const head = callerFromMeta({
+    role: "teacher",
+    username: "dh1",
+    staffRoles: ["department_head"],
+    permissions: ["approve_grades", "manage_subjects"],
+  });
+  const affairs = callerFromMeta({
+    role: "teacher",
+    username: "sa1",
+    staffRoles: ["student_affairs"],
+    permissions: ["manage_students"],
+  });
+  const office = callerFromMeta({
+    role: "teacher",
+    username: "vp1",
+    staffRoles: ["vice_principal"],
+    permissions: ["approve_grades"],
+  });
+  const pending = {
+    id: "P1",
+    title: "Midterm",
+    questionIds: ["Q1"],
+    reviewStatus: "pending",
+    status: "draft",
+    reviews: [] as unknown[],
+    createdBy: "teacher1",
+  };
+  const selfApproved = guardRegistryRecord(
+    "exam_papers",
+    { ...pending, reviewStatus: "approved" },
+    head,
+    pending,
+  )!;
+  expect(selfApproved.reviewStatus === "pending", "reviewer cannot approve");
+  const reviewed = guardRegistryRecord(
+    "exam_papers",
+    {
+      ...pending,
+      title: "Replaced",
+      questionIds: ["Q9"],
+      reviewStatus: "reviewed",
+      reviews: [{ decision: "reviewed", reviewerUsername: "dh1" }],
+    },
+    head,
+    pending,
+  )!;
+  expect(reviewed.reviewStatus === "reviewed", "reviewer marks a pending paper reviewed");
+  expect(reviewed.title === "Midterm", "reviewer cannot rewrite the paper");
+  expect(
+    Array.isArray(reviewed.reviews) && reviewed.reviews.length === 1,
+    "reviewer appends their own review",
+  );
+
+  const notYet = guardRegistryRecord(
+    "exam_papers",
+    {
+      ...pending,
+      reviewStatus: "approved",
+      reviews: [
+        { decision: "reviewed", reviewerUsername: "dh1" },
+        { decision: "approved", reviewerUsername: "sa1" },
+      ],
+    },
+    affairs,
+    {
+      ...pending,
+      reviewStatus: "pending",
+      reviews: [{ decision: "reviewed", reviewerUsername: "dh1" }],
+    },
+    { reviewerRole: "department_head", approverRole: "student_affairs" },
+  )!;
+  expect(notYet.reviewStatus === "pending", "approver cannot skip a review when the roles differ");
+
+  const approved = guardRegistryRecord(
+    "exam_papers",
+    {
+      ...pending,
+      questionIds: ["Q9"],
+      reviewStatus: "approved",
+      status: "published",
+      reviews: [
+        { decision: "reviewed", reviewerUsername: "dh1" },
+        { decision: "approved", reviewerUsername: "sa1" },
+      ],
+    },
+    affairs,
+    {
+      ...pending,
+      reviewStatus: "reviewed",
+      reviews: [{ decision: "reviewed", reviewerUsername: "dh1" }],
+    },
+    { reviewerRole: "department_head", approverRole: "student_affairs" },
+  )!;
+  expect(approved.reviewStatus === "approved", "approver signs a reviewed paper");
+  expect(
+    (approved.questionIds as string[])[0] === "Q1",
+    "approver cannot replace question ids",
+  );
+  expect(approved.status === "draft", "approver who is not the author does not publish");
+
+  const officeWrite = guardRegistryRecord(
+    "exam_questions",
+    { id: "Q1", correctChoiceId: "A", createdBy: "teacher1" },
+    office,
+    { id: "Q1", correctChoiceId: "B", createdBy: "teacher1" },
+  )!;
+  expect(officeWrite.correctChoiceId === "A", "exam office can edit the bank");
+  const headKey = guardRegistryRecord(
+    "exam_questions",
+    { id: "Q1", correctChoiceId: "A", createdBy: "dh1" },
+    head,
+    { id: "Q1", correctChoiceId: "B", createdBy: "teacher1" },
+  )!;
+  expect(headKey.correctChoiceId === "B", "approve_grades does not unlock another author's key");
+
+  const published = guardRegistryRecord(
+    "exam_papers",
+    { ...pending, reviewStatus: "none", status: "published" },
+    callerFromMeta({ role: "teacher", username: "teacher1" }),
+    { ...pending, reviewStatus: "approved", status: "draft", reviews: [] },
+  )!;
+  expect(published.reviewStatus === "approved", "author cannot clear an approval");
+  expect(published.status === "published", "author can publish an approved paper");
+});
