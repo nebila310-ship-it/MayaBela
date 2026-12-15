@@ -89,5 +89,7 @@ verify_jwt = false
 [functions.school-verify-student]
 verify_jwt = false
 
+# Login help stays callable without a session. A school id is accepted only
+# from the signed-in account; the function checks that itself.
 [functions.product-support-ticket]
 verify_jwt = false

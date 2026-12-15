@@ -141,7 +141,7 @@ export const EDGE_AUTH_INVENTORY: EdgeAuthEntry[] = [
   {
     name: "product-support-ticket",
     mode: "public-rate-limited",
-    notes: "Public support intake; rate-limited by IP; inbox dest stays server-side.",
+    notes: "School id only from a signed-in account. Public login help has no school id. Rate-limited by IP.",
   },
   {
     name: "send-push",

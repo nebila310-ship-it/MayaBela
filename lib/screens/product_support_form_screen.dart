@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
+import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/product_support_service.dart';
 import 'package:mayabela/services/product_support_ticket.dart';
 
@@ -48,6 +49,12 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
 
   AppStrings get s => AppLocale.instance.strings;
 
+  bool get _signedIn => AuthService.currentUser != null;
+
+  String get _defaultRequestType => _signedIn
+      ? ProductSupportTicket.requestTypes.first
+      : 'Login / access problem';
+
   @override
   void initState() {
     super.initState();
@@ -66,7 +73,7 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
     _role = ProductSupportTicket.roles.contains(prefill.role)
         ? prefill.role
         : ProductSupportTicket.roles.first;
-    _requestType = ProductSupportTicket.requestTypes.first;
+    _requestType = _defaultRequestType;
     _module = ProductSupportTicket.modules.first;
     _urgency = ProductSupportTicket.urgencies.first;
   }
@@ -130,7 +137,7 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
     setState(() {
       _submitted = false;
       _ticketId = null;
-      _requestType = ProductSupportTicket.requestTypes.first;
+      _requestType = _defaultRequestType;
       _module = ProductSupportTicket.modules.first;
       _urgency = ProductSupportTicket.urgencies.first;
     });
@@ -297,7 +304,9 @@ class _ProductSupportFormScreenState extends State<ProductSupportFormScreen> {
                                 _dropdown(
                                   label: s.productSupportRequestType,
                                   value: _requestType,
-                                  items: ProductSupportTicket.requestTypes,
+                                  items: _signedIn
+                                      ? ProductSupportTicket.requestTypes
+                                      : const ['Login / access problem'],
                                   onChanged: (v) =>
                                       setState(() => _requestType = v),
                                 ),
