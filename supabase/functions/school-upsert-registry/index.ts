@@ -457,11 +457,17 @@ serve(async (req) => {
       return errorResponse("No valid records to save.", 400, "invalid");
     }
 
+    // Students sit as themselves so the grade-lock trigger runs. Staff
+    // scoring stays on the service role, which that trigger does not rewrite.
+    const writeClient = collection === "exam_attempts" && callerRole === "student"
+      ? authClient
+      : sb;
+
     // Chunk to keep payload reasonable.
     const chunkSize = 80;
     for (let i = 0; i < rows.length; i += chunkSize) {
       const chunk = rows.slice(i, i + chunkSize);
-      const { error: upsertErr } = await sb.from("app_documents").upsert(chunk, {
+      const { error: upsertErr } = await writeClient.from("app_documents").upsert(chunk, {
         onConflict: "collection,school_id,doc_id",
       });
       if (upsertErr) {

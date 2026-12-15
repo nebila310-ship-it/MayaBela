@@ -87,6 +87,8 @@ class DocumentStore {
     'fcm_tokens',
     'app_notifications',
     'material_purchase_requests',
+    // Own sitting only. The database drops score fields on this write.
+    'exam_attempts',
   };
 
   static const driverWritableCollections = {
@@ -436,6 +438,28 @@ class DocumentStore {
     return left.isNotEmpty && left == right;
   }
 
+  /// Same student id, including the `STU-` prefix the registry sometimes omits.
+  static bool _studentOwnsAttempt(
+    Object? studentId, {
+    String? username,
+    List<String> linkedStudentIds = const [],
+  }) {
+    final sid = '${studentId ?? ''}'.trim().toUpperCase();
+    if (sid.isEmpty) return false;
+    String bare(String value) {
+      final upper = value.trim().toUpperCase();
+      return upper.startsWith('STU-') ? upper.substring(4) : upper;
+    }
+
+    final ids = <String>[
+      if (username != null) username,
+      ...linkedStudentIds,
+    ];
+    final target = bare(sid);
+    if (target.isEmpty) return false;
+    return ids.any((id) => bare(id) == target);
+  }
+
   /// Self prefs, own MFA / consent rows, and assigned-class rows.
   ///
   /// A full local snapshot used to POST every seed row. The trigger then
@@ -452,6 +476,7 @@ class DocumentStore {
     List<String> assignedClasses = const [],
     String? username,
     String? jwtSchoolId,
+    List<String> linkedStudentIds = const [],
   }) {
     if (!clientMayWriteCollection(
       roleKey: roleKey,
@@ -488,6 +513,13 @@ class DocumentStore {
       if (name.isEmpty) return false;
       if (docId.trim().toLowerCase() == name) return true;
       return '${data}'.toLowerCase().contains(name);
+    }
+    if (role == 'student' && collection == 'exam_attempts') {
+      return _studentOwnsAttempt(
+        data['studentId'],
+        username: username,
+        linkedStudentIds: linkedStudentIds,
+      );
     }
     if (role == 'student' && collection == 'app_notifications') {
       if (_sameAccount(data['recipientUsername'], username)) return true;
@@ -608,6 +640,11 @@ class DocumentStore {
       assignedClasses: SchoolAuthCloudService.accessTokenClassNames(),
       username: user?.username,
       jwtSchoolId: SchoolAuthCloudService.accessTokenSchoolId(),
+      linkedStudentIds: [
+        ...?user?.linkedStudentIds,
+        if ((user?.linkedStudentId ?? '').trim().isNotEmpty)
+          user!.linkedStudentId!,
+      ],
     );
   }
 

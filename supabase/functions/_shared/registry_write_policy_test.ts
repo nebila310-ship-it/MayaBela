@@ -100,15 +100,28 @@ Deno.test("students write only their own exam attempts", () => {
       status: "scored",
       pushedToMarkbook: true,
       scoredBy: "Teacher1",
-      answers: [{ questionId: "q1", choiceId: "c", pointsAwarded: 99 }],
+      maxPoints: 1,
+      awardedPoints: 99,
+      percent: 100,
+      answers: [{
+        questionId: "q1",
+        choiceId: "c",
+        pointsAwarded: 99,
+        score: 99,
+      }],
     },
     student,
   );
   expect(graded?.status === "submitted", "a student cannot mark an attempt scored");
   expect(graded?.pushedToMarkbook === false, "a student cannot push to the markbook");
   expect(graded?.scoredBy === undefined, "a student cannot name the scorer");
+  expect(graded?.maxPoints === undefined, "a student cannot set the total");
+  expect(graded?.awardedPoints === undefined, "a student cannot set awarded points");
+  expect(graded?.percent === undefined, "a student cannot set the percent");
   const answers = graded?.answers as Array<Record<string, unknown>>;
   expect(answers?.[0]?.pointsAwarded === undefined, "a student cannot set the score");
+  expect(answers?.[0]?.score === undefined, "a student cannot set an alias score");
+  expect(answers?.[0]?.choiceId === "c", "the chosen answer is kept");
   const kept = guardRegistryRecord(
     "exam_attempts",
     {
