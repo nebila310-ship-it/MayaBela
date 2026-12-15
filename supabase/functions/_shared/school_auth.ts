@@ -1105,16 +1105,97 @@ export async function assertPlatformAuthedRateLimit(
   );
 }
 
+async function sha256Hex(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(hash)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function constantTimeStringEqual(a: string, b: string): boolean {
+  let diff = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i += 1) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+/** `sha256:<salt>:<hex>` as written by PasswordHashService (`salt::password`). */
+async function verifyLegacySha256(plain: string, stored: string): Promise<boolean> {
+  if (!stored.startsWith("sha256:")) return false;
+  const body = stored.slice("sha256:".length);
+  const parts = body.split(":");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
+  const digest = await sha256Hex(`${parts[0]}::${plain}`);
+  return constantTimeStringEqual(digest, parts[1]);
+}
+
+function passwordHashRank(data: Record<string, unknown> | null | undefined): number {
+  const hash = typeof data?.passwordHash === "string" ? data.passwordHash : "";
+  if (hash.startsWith("$2")) return 2;
+  if (hash.startsWith("sha256:")) return 1;
+  return 0;
+}
+
+/**
+ * Pick the secret row login should verify.
+ * An empty shell written at the school-scoped id must not hide a legacy
+ * row that still has the hash. A real bcrypt hash wins over an older
+ * sha256 hash so a changed password cannot be bypassed.
+ */
+export function chooseLoginSecrets(
+  rows: Array<{ schoolId?: string | null; data: Record<string, unknown> }>,
+  schoolId: string,
+): Record<string, unknown>[] {
+  const sid = String(schoolId || "").trim().toUpperCase();
+  const kept: Record<string, unknown>[] = [];
+  for (const row of rows) {
+    const data = row?.data;
+    if (!data || typeof data !== "object") continue;
+    const columnSchool = String(row.schoolId || "").trim().toUpperCase();
+    const dataSchool = String(data.schoolId || "").trim().toUpperCase();
+    const effective = columnSchool || dataSchool;
+    if (sid && effective && effective !== sid) continue;
+    kept.push(data);
+  }
+  if (!kept.length) return [];
+  kept.sort((a, b) => passwordHashRank(b) - passwordHashRank(a));
+  const bestRank = passwordHashRank(kept[0]);
+  const pool = bestRank > 0
+    ? kept.filter((data) => passwordHashRank(data) === bestRank)
+    : kept;
+  return pool.map((data) => {
+    const merged: Record<string, unknown> = { ...data };
+    for (const row of kept) {
+      if (!merged.authUserId && row.authUserId) merged.authUserId = row.authUserId;
+      if (!merged.sessionPassword && row.sessionPassword) {
+        merged.sessionPassword = row.sessionPassword;
+      }
+    }
+    return merged;
+  });
+}
+
 export async function verifySecret(
   plain: string,
   secretData: Record<string, unknown> | null,
-  _legacyPassword: unknown,
+  legacyPassword: unknown,
 ): Promise<boolean> {
   // Denylist applies when setting a new password, not when signing in.
-  if (secretData && typeof secretData.passwordHash === "string") {
-    const hash = secretData.passwordHash as string;
-    if (!hash.startsWith("$2")) return false;
+  // Plaintext passwords on the account document stay rejected.
+  const hash = secretData && typeof secretData.passwordHash === "string"
+    ? secretData.passwordHash
+    : "";
+  if (hash.startsWith("$2")) {
     return await bcryptCompare(plain, hash);
+  }
+  if (hash.startsWith("sha256:")) {
+    return await verifyLegacySha256(plain, hash);
+  }
+  if (typeof legacyPassword === "string" && legacyPassword.startsWith("sha256:")) {
+    return await verifyLegacySha256(plain, legacyPassword);
   }
   return false;
 }
@@ -1155,36 +1236,56 @@ export async function upsertSecret(
   }, sid || null);
 }
 
+export async function loadLoginSecrets(
+  sb: SupabaseClient,
+  username: string,
+  schoolId?: string | null,
+  accountDocIdHint?: string | null,
+): Promise<Record<string, unknown>[]> {
+  const key = normalizeUsername(username);
+  const phoneKey = ethiopianLoginKey(username);
+  const keys = [...new Set([key, phoneKey].filter((k) => !!k))];
+  const sid = String(schoolId || "").trim().toUpperCase();
+  const ids = new Set<string>();
+  if (accountDocIdHint) ids.add(String(accountDocIdHint).trim());
+  for (const lookup of keys) {
+    ids.add(lookup);
+    if (sid) ids.add(accountDocId(sid, lookup));
+  }
+  const docIds = [...ids].filter((id) => id.length > 0);
+  if (!docIds.length) return [];
+
+  const { data, error } = await sb
+    .from("app_documents")
+    .select("doc_id, school_id, data")
+    .eq("collection", "auth_secrets")
+    .in("doc_id", docIds);
+  if (error) throw error;
+
+  const allowed = new Set(keys);
+  const rows = (data || []).flatMap((row) => {
+    const secret = { ...(row.data as Record<string, unknown>) };
+    const storedName = normalizeUsername(secret.username);
+    if (storedName) {
+      const storedKey = ethiopianLoginKey(secret.username) || storedName;
+      if (!allowed.has(storedName) && !allowed.has(storedKey)) return [];
+    }
+    return [{
+      schoolId: (row.school_id as string) || null,
+      data: secret,
+    }];
+  });
+  return chooseLoginSecrets(rows, sid);
+}
+
 export async function loadSecret(
   sb: SupabaseClient,
   username: string,
   schoolId?: string | null,
   accountDocIdHint?: string | null,
 ): Promise<Record<string, unknown> | null> {
-  const key = normalizeUsername(username);
-  const phoneKey = ethiopianLoginKey(username);
-  const keys = [...new Set([key, phoneKey].filter((k) => !!k))];
-  const sid = String(schoolId || "").trim().toUpperCase();
-  if (accountDocIdHint) {
-    const byHint = await getDoc(sb, "auth_secrets", accountDocIdHint, sid || null);
-    if (byHint) return byHint;
-  }
-  if (sid) {
-    for (const lookup of keys) {
-      const composite = await getDoc(
-        sb,
-        "auth_secrets",
-        accountDocId(sid, lookup),
-        sid,
-      );
-      if (composite) return composite;
-    }
-  }
-  for (const lookup of keys) {
-    const legacy = await getDoc(sb, "auth_secrets", lookup);
-    if (legacy) return legacy;
-  }
-  return null;
+  const secrets = await loadLoginSecrets(sb, username, schoolId, accountDocIdHint);
+  return secrets[0] ?? null;
 }
 
 function generateSessionPassword(): string {

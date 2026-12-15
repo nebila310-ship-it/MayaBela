@@ -9,6 +9,7 @@ import {
   enrichAccessProfile,
   ethiopianLoginKey,
   findAccountDoc,
+  loadLoginSecrets,
   loadSecret,
   normalizeUsername,
   permissionsForRoles,
@@ -114,8 +115,24 @@ serve(async (req) => {
       return errorResponse("Role mismatch.", 403, "invalid");
     }
 
-    const secret = await loadSecret(sb, username, profileSchoolId, found.id);
-    let ok = await verifySecret(password, secret, found.data.password);
+    const loginSecrets = await loadLoginSecrets(
+      sb,
+      username,
+      profileSchoolId,
+      found.id,
+    );
+    let secret: Record<string, unknown> | null = loginSecrets[0] ?? null;
+    let ok = false;
+    for (const candidate of loginSecrets) {
+      if (await verifySecret(password, candidate, found.data.password)) {
+        ok = true;
+        secret = candidate;
+        break;
+      }
+    }
+    if (!ok && loginSecrets.length === 0) {
+      ok = await verifySecret(password, null, found.data.password);
+    }
     const hasStoredSecret = !!(secret?.passwordHash || found.data.password);
     if (
       !ok &&
@@ -174,8 +191,14 @@ serve(async (req) => {
       }
     }
 
-    if (!secret?.passwordHash && !passwordPolicyError(String(password), username)) {
+    const verifiedHash = typeof secret?.passwordHash === "string"
+      ? secret.passwordHash
+      : "";
+    // Upgrade a legacy sha256 secret (or a hash that lived only on the
+    // account document) to bcrypt after the password has been proven.
+    if (!verifiedHash.startsWith("$2") && !passwordPolicyError(String(password), username)) {
       await upsertSecret(sb, username, password, profileSchoolId);
+      secret = await loadSecret(sb, username, profileSchoolId, found.id);
     }
 
     const staffRoles = normalizeStaffRoles(found.data.staffRoles);

@@ -2,8 +2,20 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   acceptedStudentFirstLoginPasswords,
   bcryptHash,
+  chooseLoginSecrets,
   verifySecret,
 } from "./school_auth.ts";
+
+async function legacySha256(plain: string, salt: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${salt}::${plain}`),
+  );
+  const hex = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `sha256:${salt}:${hex}`;
+}
 
 Deno.test("existing Welcome12! hashes still verify for login", async () => {
   const hash = await bcryptHash("Welcome12!");
@@ -15,6 +27,65 @@ Deno.test("existing Welcome12! hashes still verify for login", async () => {
     await verifySecret("WrongPass1!", { passwordHash: hash }, null),
     false,
   );
+});
+
+Deno.test("legacy sha256 secrets still verify and plaintext does not", async () => {
+  const hash = await legacySha256("LegacyPass1!", "saltvalue");
+  assertEquals(
+    await verifySecret("LegacyPass1!", { passwordHash: hash }, null),
+    true,
+  );
+  assertEquals(
+    await verifySecret("LegacyPass1!", null, hash),
+    true,
+  );
+  assertEquals(
+    await verifySecret("OtherPass1!", { passwordHash: hash }, null),
+    false,
+  );
+  assertEquals(
+    await verifySecret("LegacyPass1!", null, "LegacyPass1!"),
+    false,
+  );
+});
+
+Deno.test("an empty secret shell does not hide a legacy hash", () => {
+  const chosen = chooseLoginSecrets([
+    {
+      schoolId: "MAL838",
+      data: { username: "0911000001", authUserId: "shell-user" },
+    },
+    {
+      schoolId: "MAL838",
+      data: {
+        username: "0911000001",
+        passwordHash: "sha256:salt:abc",
+      },
+    },
+    {
+      schoolId: "OTHER",
+      data: { username: "0911000001", passwordHash: "$2b$other" },
+    },
+  ], "MAL838");
+  assertEquals(chosen.length, 1);
+  assertEquals(chosen[0]?.passwordHash, "sha256:salt:abc");
+  assertEquals(chosen[0]?.authUserId, "shell-user");
+});
+
+Deno.test("a bcrypt secret wins over an older sha256 secret", () => {
+  const chosen = chooseLoginSecrets([
+    {
+      schoolId: "MAL838",
+      data: { passwordHash: "sha256:salt:abc", authUserId: "old" },
+    },
+    {
+      schoolId: "MAL838",
+      data: { passwordHash: "$2b$current", authUserId: "new" },
+    },
+  ], "MAL838");
+  assertEquals(chosen.length, 1);
+  assertEquals(chosen[0]?.passwordHash, "$2b$current");
+  assertEquals(chosen[0]?.authUserId, "new");
 });
 
 Deno.test("school first-login template is accepted even if denylisted", () => {
