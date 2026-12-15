@@ -26,4 +26,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy site --project-name=majobridge-smartschool --commit-dirty=true
+          # Run inside site/ so Wrangler does not treat the Firebase
+          # functions/ folder at the repo root as a Pages Function.
+          workingDirectory: site
+          command: pages deploy . --project-name=majobridge-smartschool --commit-dirty=true
