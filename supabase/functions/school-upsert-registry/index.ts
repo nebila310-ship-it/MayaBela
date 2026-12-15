@@ -3,10 +3,12 @@ import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors
 import { adminClient } from "../_shared/school_auth.ts";
 import {
   callerFromMeta,
+  DEFAULT_EXAM_PAPER_WORKFLOW,
   guardRegistryRecord,
   isDisciplineDesk,
   mayWriteAdmissions,
   preserveTeacherClassAssignments,
+  type ExamPaperWorkflow,
 } from "../_shared/registry_write_policy.ts";
 
 const ALLOWED = new Set([
@@ -211,6 +213,8 @@ serve(async (req) => {
       );
     }
     // Exam bank / papers: staff only. Attempts: staff + the student sitting.
+    // Approval fields and other authors' answer keys are locked below;
+    // this service-role upsert does not run the SQL write trigger.
     if (
       (collection === "exam_questions" || collection === "exam_papers") &&
       callerRole !== "admin" &&
@@ -287,7 +291,10 @@ serve(async (req) => {
     const sb = adminClient();
 
     const priorRows = new Map<string, Record<string, unknown>>();
+    const examBank =
+      collection === "exam_questions" || collection === "exam_papers";
     const needsStoredRow =
+      examBank ||
       (collection === "discipline_cases" && !isDisciplineDesk(writer)) ||
       ((collection === "scholarships" || collection === "exam_attempts") &&
         (callerRole === "student" || callerRole === "parent"));
@@ -323,6 +330,30 @@ serve(async (req) => {
           );
         }
       }
+    }
+
+    let examWorkflow: ExamPaperWorkflow = DEFAULT_EXAM_PAPER_WORKFLOW;
+    if (collection === "exam_papers") {
+      const { data: catalogs, error: catalogErr } = await sb
+        .from("app_documents")
+        .select("data")
+        .eq("collection", "school_role_catalogs")
+        .eq("school_id", schoolId)
+        .limit(1);
+      if (catalogErr) {
+        return errorResponse(
+          `Registry save failed: ${catalogErr.message}`,
+          500,
+          "invalid",
+        );
+      }
+      const catalog = (catalogs?.[0]?.data ?? {}) as Record<string, unknown>;
+      const reviewerRole = String(catalog.examPaperReviewerRoleKey || "").trim();
+      const approverRole = String(catalog.examPaperApproverRoleKey || "").trim();
+      examWorkflow = {
+        reviewerRole: reviewerRole || DEFAULT_EXAM_PAPER_WORKFLOW.reviewerRole,
+        approverRole: approverRole || DEFAULT_EXAM_PAPER_WORKFLOW.approverRole,
+      };
     }
 
     const rows: Array<{
@@ -433,6 +464,7 @@ serve(async (req) => {
         normalized.record,
         writer,
         priorRows.get(normalized.docId),
+        collection === "exam_papers" ? examWorkflow : undefined,
       );
       if (!guarded) {
         skipped++;
