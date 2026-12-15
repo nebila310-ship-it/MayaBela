@@ -286,12 +286,19 @@ serve(async (req) => {
 
     const sb = adminClient();
 
-    const priorDisciplineCases = new Map<string, Record<string, unknown>>();
-    if (collection === "discipline_cases" && !isDisciplineDesk(writer)) {
+    const priorRows = new Map<string, Record<string, unknown>>();
+    const needsStoredRow =
+      (collection === "discipline_cases" && !isDisciplineDesk(writer)) ||
+      ((collection === "scholarships" || collection === "exam_attempts") &&
+        (callerRole === "student" || callerRole === "parent"));
+    if (needsStoredRow) {
+      const fallbackDocId = typeof body?.docId === "string"
+        ? body.docId.trim()
+        : "";
       const ids = rawList
         .map((raw) =>
           raw && typeof raw === "object"
-            ? String((raw as Record<string, unknown>).id || "").trim()
+            ? String((raw as Record<string, unknown>).id || fallbackDocId).trim()
             : ""
         )
         .filter((id) => id.length > 0);
@@ -310,7 +317,7 @@ serve(async (req) => {
           );
         }
         for (const row of prior ?? []) {
-          priorDisciplineCases.set(
+          priorRows.set(
             String(row.doc_id),
             (row.data ?? {}) as Record<string, unknown>,
           );
@@ -425,7 +432,7 @@ serve(async (req) => {
         collection,
         normalized.record,
         writer,
-        priorDisciplineCases.get(normalized.docId),
+        priorRows.get(normalized.docId),
       );
       if (!guarded) {
         skipped++;

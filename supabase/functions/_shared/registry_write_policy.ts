@@ -179,6 +179,92 @@ export function mayWriteAdmissions(c: RegistryCaller): boolean {
   return hasAny(c, "manage_students");
 }
 
+function ownsStudent(caller: RegistryCaller, studentId: string): boolean {
+  return studentId.length > 0 && caller.studentIds.includes(studentId);
+}
+
+/**
+ * A student or parent may apply only. Award, decline, and the stored
+ * student id stay with the row that is already saved. Putting their own
+ * studentId on someone else's docId does not take that scholarship.
+ */
+function guardStudentScholarship(
+  record: Record<string, unknown>,
+  caller: RegistryCaller,
+  prior?: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  const priorSid = upperTrim(prior?.studentId);
+  const incomingSid = upperTrim(record.studentId);
+  if (prior) {
+    if (!ownsStudent(caller, priorSid)) return null;
+  } else if (!ownsStudent(caller, incomingSid)) {
+    return null;
+  }
+  const out: Record<string, unknown> = {
+    ...record,
+    studentId: prior ? priorSid : incomingSid,
+  };
+  if (prior) {
+    out.status = prior.status ?? "applied";
+    if ("snapshotAverage" in prior) out.snapshotAverage = prior.snapshotAverage;
+    if ("minAverage" in prior) out.minAverage = prior.minAverage;
+    if ("createdBy" in prior) out.createdBy = prior.createdBy;
+  } else {
+    out.status = "applied";
+  }
+  return out;
+}
+
+/**
+ * Students save their own sitting. They cannot grade it, push it to the
+ * markbook, name a teacher as the scorer, or re-bind another student's
+ * attempt by swapping studentId on that docId.
+ */
+function guardStudentExamAttempt(
+  record: Record<string, unknown>,
+  caller: RegistryCaller,
+  prior?: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  const priorSid = upperTrim(prior?.studentId);
+  const incomingSid = upperTrim(record.studentId);
+  if (prior) {
+    if (!ownsStudent(caller, priorSid)) return null;
+  } else if (incomingSid && !ownsStudent(caller, incomingSid)) {
+    return null;
+  }
+  const sid = priorSid || incomingSid || caller.studentIds[0] || "";
+  if (!sid) return null;
+  const out: Record<string, unknown> = { ...record, studentId: sid };
+  const priorStatus = String(prior?.status ?? "");
+  if (prior && (priorStatus === "scored" || priorStatus === "submitted")) {
+    out.status = prior.status;
+    out.answers = prior.answers ?? [];
+    if ("scoredBy" in prior) out.scoredBy = prior.scoredBy;
+    else delete out.scoredBy;
+    if ("scoredAt" in prior) out.scoredAt = prior.scoredAt;
+    else delete out.scoredAt;
+    out.pushedToMarkbook = prior.pushedToMarkbook === true;
+    if ("maxPoints" in prior) out.maxPoints = prior.maxPoints;
+    return out;
+  }
+  out.pushedToMarkbook = false;
+  delete out.scoredBy;
+  delete out.scoredAt;
+  const status = String(out.status ?? "inProgress");
+  out.status = status === "submitted" || status === "scored"
+    ? "submitted"
+    : "inProgress";
+  if (Array.isArray(out.answers)) {
+    out.answers = out.answers.map((answer) => {
+      if (!answer || typeof answer !== "object") return answer;
+      const copy = { ...(answer as Record<string, unknown>) };
+      delete copy.pointsAwarded;
+      return copy;
+    });
+  }
+  return out;
+}
+
 /**
  * Returns the record to store, or null when this caller may not write it.
  * [prior] is the stored row, when the collection needs it.
@@ -193,16 +279,13 @@ export function guardRegistryRecord(
     case "admission_applications":
       return mayWriteAdmissions(caller) ? record : null;
     case "exam_attempts": {
+      if (caller.role === "parent") return null;
       if (caller.role !== "student") return record;
-      const sid = upperTrim(record.studentId);
-      // Attempts started before the device knew the student's id arrive
-      // without one; they belong to the signed-in student.
-      if (!sid) {
-        return caller.studentIds.length > 0
-          ? { ...record, studentId: caller.studentIds[0] }
-          : null;
-      }
-      return caller.studentIds.includes(sid) ? record : null;
+      return guardStudentExamAttempt(record, caller, prior);
+    }
+    case "scholarships": {
+      if (caller.role !== "student" && caller.role !== "parent") return record;
+      return guardStudentScholarship(record, caller, prior);
     }
     case "curriculum_feedback": {
       // 'academic' module editors acknowledge and resolve everyone's notes.
