@@ -5,7 +5,6 @@ import {
   callerFromMeta,
   DEFAULT_EXAM_PAPER_WORKFLOW,
   guardRegistryRecord,
-  isDisciplineDesk,
   mayWriteAdmissions,
   preserveTeacherClassAssignments,
   type ExamPaperWorkflow,
@@ -295,7 +294,8 @@ serve(async (req) => {
       collection === "exam_questions" || collection === "exam_papers";
     const needsStoredRow =
       examBank ||
-      (collection === "discipline_cases" && !isDisciplineDesk(writer)) ||
+      collection === "discipline_cases" ||
+      collection === "curriculum_feedback" ||
       ((collection === "scholarships" || collection === "exam_attempts") &&
         (callerRole === "student" || callerRole === "parent"));
     if (needsStoredRow) {
