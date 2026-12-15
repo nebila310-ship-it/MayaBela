@@ -71,7 +71,8 @@ export const EDGE_AUTH_INVENTORY: EdgeAuthEntry[] = [
   {
     name: "school-register-parent",
     mode: "public-rate-limited",
-    notes: "Invite/DOB gated; new parent account in one school.",
+    notes:
+      "No JWT. A new account is created only after a student id and date of birth match that school. The link stays pending.",
   },
   {
     name: "school-invite-parent",
