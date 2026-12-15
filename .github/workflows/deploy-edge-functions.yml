@@ -49,6 +49,10 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: latest
+          # "latest" asks GitHub for the newest CLI release. Without a token
+          # that call is unauthenticated and fails with "rate limit exceeded",
+          # which skips the function deploy.
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy reset functions
         env:
