@@ -316,8 +316,9 @@ select t.denied('teacher: attendance for another class still refused',
 select t.allowed('teacher: homework for own class still works',
   t.upsert(t.as_('teacher'), 'homework', 'hw-2',
     '{"id":"hw-2","className":"Grade 5A","subject":"English"}'));
-select t.allowed('teacher: announcements still work',
-  t.upsert(t.as_('teacher'), 'app_announcements', 'ann-1', '{"id":"ann-1","title":"Trip"}'));
+select t.allowed('teacher: announcements for own class still work',
+  t.upsert(t.as_('teacher'), 'app_announcements', 'ann-1',
+    '{"id":"ann-1","title":"Trip","className":"Grade 5A"}'));
 select t.allowed('teacher: own MFA enrolment still works',
   t.upsert(t.as_('teacher'), 'mfa_enrollments', 'mfa-teacher1',
     '{"id":"mfa-teacher1","username":"teacher1"}'));

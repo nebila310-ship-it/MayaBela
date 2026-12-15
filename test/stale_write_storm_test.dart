@@ -249,7 +249,61 @@ void main() {
         collection: 'inventory_items',
         mayReadAllSchoolData: true,
       ),
+      isFalse,
+    );
+    expect(
+      DocumentStore.clientMayWriteCollection(
+        roleKey: 'teacher',
+        collection: 'inventory_items',
+        permissions: const {'receive_stock'},
+      ),
       isTrue,
+    );
+    expect(
+      DocumentStore.clientMayWriteCollection(
+        roleKey: 'teacher',
+        collection: 'payroll_runs',
+        mayReadAllSchoolData: true,
+      ),
+      isFalse,
+    );
+    expect(
+      DocumentStore.clientMayWriteCollection(
+        roleKey: 'teacher',
+        collection: 'teacher_registry',
+      ),
+      isFalse,
+    );
+    expect(
+      DocumentStore.clientMayWriteRow(
+        roleKey: 'teacher',
+        collection: 'app_announcements',
+        docId: 'ann-own',
+        data: const {'className': 'Grade 5B', 'title': 'Trip'},
+        assignedClasses: const ['Grade 5B'],
+      ),
+      isTrue,
+    );
+    expect(
+      DocumentStore.clientMayWriteRow(
+        roleKey: 'teacher',
+        collection: 'app_announcements',
+        docId: 'ann-school',
+        data: const {'title': 'Whole school'},
+        assignedClasses: const ['Grade 5B'],
+      ),
+      isFalse,
+    );
+    expect(
+      DocumentStore.clientMayWriteRow(
+        roleKey: 'teacher',
+        collection: 'exam_questions',
+        docId: 'q-other',
+        data: const {'className': 'Grade 9B'},
+        assignedClasses: const ['Grade 5B'],
+        mayReadAllSchoolData: true,
+      ),
+      isFalse,
     );
     expect(
       DocumentStore.clientMayWriteCollection(
