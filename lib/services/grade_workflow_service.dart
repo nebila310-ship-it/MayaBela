@@ -30,11 +30,18 @@ abstract final class GradeWorkflowService {
     return chain[index];
   }
 
+  /// School admin, Full Access, or [SchoolPermissions.approveGrades]
+  /// (Section Director, principal, …). Homeroom/subject teachers do not.
+  static bool canPublishOrApprove() {
+    final user = AuthService.currentUser;
+    if (user == null) return false;
+    if (user.roleKey == AuthService.roleAdmin) return true;
+    return AuthService.hasPermission(SchoolPermissions.approveGrades);
+  }
+
   /// Owner or any staff role with [SchoolPermissions.approveGrades]
   /// (Section Director, academic coordinator, etc.).
-  static bool get _hasExamApprovalPermission =>
-      AuthService.currentUser?.roleKey == AuthService.roleAdmin ||
-      AuthService.hasPermission(SchoolPermissions.approveGrades);
+  static bool get _hasExamApprovalPermission => canPublishOrApprove();
 
   static bool canUserApprove({
     required SubjectGrade grade,
@@ -45,19 +52,21 @@ abstract final class GradeWorkflowService {
     if (grade.status != SubjectGradeStatus.pendingApproval) return false;
     final role = roleKey ?? AuthService.currentUser?.roleKey;
     if (role == null) return false;
+    // Server RLS/triggers also require this. A homeroom teacher cannot
+    // self-approve by being next in the chain.
+    if (!_hasExamApprovalPermission) return false;
 
     final pending = pendingApproverRole(grade, schoolId);
     if (pending == null) return false;
 
     return switch (pending) {
-      GradeApprovalRole.admin => _hasExamApprovalPermission,
+      GradeApprovalRole.admin => true,
       GradeApprovalRole.homeroomTeacher =>
         role == AuthService.roleTeacher &&
             TeacherAccessService.instance.isHomeroomFor(className),
-      // Section Director (and VP escalate) — not homeroom self-approval.
       GradeApprovalRole.academicCoordinator ||
       GradeApprovalRole.vicePrincipal =>
-        _hasExamApprovalPermission,
+        true,
     };
   }
 

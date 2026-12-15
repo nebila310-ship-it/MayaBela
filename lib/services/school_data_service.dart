@@ -5845,7 +5845,8 @@ class SchoolDataService {
     String? teacherId,
   }) {
     final schoolId = AuthService.activeSchoolId;
-    if (GradeWorkflowService.requireApproval(schoolId)) {
+    if (GradeWorkflowService.requireApproval(schoolId) ||
+        !GradeWorkflowService.canPublishOrApprove()) {
       return submitSubjectGradeForApproval(
         studentName: studentName,
         className: className,
@@ -5888,7 +5889,8 @@ class SchoolDataService {
     final settings = GradeWorkflowService.settingsForSchool(schoolId);
     final before = subjectGrade.status;
 
-    if (!settings.requireApproval) {
+    if (!settings.requireApproval &&
+        GradeWorkflowService.canPublishOrApprove()) {
       return _finalizeGradeApproval(
         report: report,
         subjectGrade: subjectGrade,
@@ -6173,6 +6175,7 @@ class SchoolDataService {
       subject: subject,
     );
     if (report == null || subjectGrade == null) return false;
+    if (!GradeWorkflowService.canPublishOrApprove()) return false;
     return _finalizeGradeApproval(
       report: report,
       subjectGrade: subjectGrade,
@@ -6191,6 +6194,7 @@ class SchoolDataService {
     String? reviewerName,
     String? reviewerRole,
   }) {
+    if (!GradeWorkflowService.canPublishOrApprove()) return false;
     final before = subjectGrade.status;
     subjectGrade.status = SubjectGradeStatus.approved;
     subjectGrade.publishedToParents = true;
@@ -6748,8 +6752,13 @@ class SchoolDataService {
       report.attendanceAbsent = snap.absent;
     }
     if (publish != null) {
-      report.reportCardPublished = publish;
-      report.reportCardPublishedAt = publish ? DateTime.now() : null;
+      if (publish && !GradeWorkflowService.canPublishOrApprove()) {
+        // Classroom teachers may draft comments. Publication is an
+        // approver/admin action and is also enforced in Postgres.
+      } else {
+        report.reportCardPublished = publish;
+        report.reportCardPublishedAt = publish ? DateTime.now() : null;
+      }
     }
     _persistGradeReports();
     return true;
