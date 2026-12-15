@@ -1,3 +1,4 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
 import {
   sendPlainEmail,
@@ -16,6 +17,11 @@ import {
   parseInboxWebAppResult,
   type InboxChannelResult,
 } from "../_shared/product_support_delivery.ts";
+import {
+  bindSupportSchool,
+  type RegisteredSchool,
+  type SupportCaller,
+} from "../_shared/product_support_auth.ts";
 import {
   adminClient,
   assertNotRateLimited,
@@ -61,6 +67,8 @@ type Ticket = {
   urgency: string;
   summary: string;
   details: string;
+  schoolVerified: boolean;
+  submittedBy: string;
 };
 
 function clip(value: unknown, max: number): string {
@@ -225,6 +233,46 @@ function parseTicket(body: Record<string, unknown>): Ticket | string {
     urgency,
     summary,
     details,
+    schoolVerified: false,
+    submittedBy: "",
+  };
+}
+
+function schoolFromDoc(
+  schoolId: string,
+  doc: Record<string, unknown> | null,
+): RegisteredSchool | null {
+  if (!doc) return null;
+  const campuses = Array.isArray(doc.campuses)
+    ? doc.campuses.map((item) => String(item ?? "").trim()).filter(Boolean)
+    : [];
+  return {
+    id: schoolId,
+    name: String(doc.name ?? "").trim(),
+    city: String(doc.city ?? "").trim(),
+    campuses,
+  };
+}
+
+async function readSupportCaller(req: Request): Promise<SupportCaller | null> {
+  const header = req.headers.get("Authorization") || "";
+  const jwt = header.replace(/^Bearer\s+/i, "").trim();
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  if (!jwt || (anon && jwt === anon)) return null;
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  if (!url || !anon) return null;
+  const authClient = createClient(url, anon, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+  });
+  const { data, error } = await authClient.auth.getUser(jwt);
+  if (error || !data.user) return null;
+  const meta = (data.user.app_metadata || {}) as Record<string, unknown>;
+  return {
+    userId: data.user.id,
+    username: String(meta.username || meta.userName || data.user.email || "")
+      .trim(),
+    role: String(meta.role || "").trim(),
+    schoolId: String(meta.schoolId || meta.school_id || "").trim().toUpperCase(),
   };
 }
 
@@ -247,8 +295,12 @@ function ticketBody(ticket: Ticket): string {
     `Email: ${ticket.email || "—"}`,
     "",
     "SCHOOL",
+    ticket.schoolVerified
+      ? "School identity: verified from the signed-in account"
+      : "School identity: not verified — sender is not signed in",
+    `Signed in as: ${ticket.submittedBy || "—"}`,
     `School name: ${ticket.schoolName}`,
-    `School ID: ${ticket.schoolId || "—"}`,
+    `School ID: ${ticket.schoolVerified ? ticket.schoolId || "—" : "not verified"}`,
     `City / region: ${ticket.city}`,
     `Campus: ${ticket.campus || "—"}`,
     "",
@@ -293,6 +345,10 @@ function inboxPayload(ticket: Ticket, text: string): Record<string, string> {
     school_name: ticket.schoolName,
     schoolId: ticket.schoolId,
     school_id: ticket.schoolId,
+    schoolVerified: ticket.schoolVerified ? "true" : "false",
+    school_verified: ticket.schoolVerified ? "true" : "false",
+    submittedBy: ticket.submittedBy,
+    submitted_by: ticket.submittedBy,
     city: ticket.city,
     campus: ticket.campus,
     requestType: ticket.requestType,
@@ -559,6 +615,29 @@ serve(async (req) => {
     const sb = adminClient();
     const ip = clientIp(req);
     await assertNotRateLimited(sb, `product_support_${ip}`, 12, 15 * 60 * 1000);
+
+    const caller = await readSupportCaller(req);
+    const schoolDoc = caller?.schoolId
+      ? await getDoc(sb, "school_registry", caller.schoolId, caller.schoolId)
+      : null;
+    const bound = bindSupportSchool({
+      requestType: ticket.requestType,
+      claimedSchoolId: ticket.schoolId,
+      claimedSchoolName: ticket.schoolName,
+      claimedCity: ticket.city,
+      claimedCampus: ticket.campus,
+      caller,
+      school: schoolFromDoc(caller?.schoolId || "", schoolDoc),
+    });
+    if ("error" in bound) {
+      return errorResponse(bound.error, bound.status, "denied");
+    }
+    ticket.schoolId = bound.schoolId;
+    ticket.schoolName = bound.schoolName;
+    ticket.city = bound.city;
+    ticket.campus = bound.campus;
+    ticket.schoolVerified = bound.schoolVerified;
+    ticket.submittedBy = bound.submittedBy;
 
     const text = ticketBody(ticket);
     const envSecrets = secretsFromEnv();
