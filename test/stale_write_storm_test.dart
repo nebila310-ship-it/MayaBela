@@ -182,6 +182,35 @@ void main() {
     expect(
       DocumentStore.clientMayWriteCollection(
         roleKey: 'student',
+        collection: 'exam_attempts',
+      ),
+      isTrue,
+    );
+    expect(
+      DocumentStore.clientMayWriteRow(
+        roleKey: 'student',
+        collection: 'exam_attempts',
+        docId: 'AT1',
+        data: {'studentId': 'STU1', 'status': 'scored'},
+        username: 'sara',
+        linkedStudentIds: const ['STU1'],
+      ),
+      isTrue,
+    );
+    expect(
+      DocumentStore.clientMayWriteRow(
+        roleKey: 'student',
+        collection: 'exam_attempts',
+        docId: 'AT2',
+        data: {'studentId': 'STU2', 'status': 'scored'},
+        username: 'sara',
+        linkedStudentIds: const ['STU1'],
+      ),
+      isFalse,
+    );
+    expect(
+      DocumentStore.clientMayWriteCollection(
+        roleKey: 'student',
         collection: 'grade_reports',
       ),
       isFalse,

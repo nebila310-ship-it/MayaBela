@@ -250,6 +250,13 @@ function guardStudentExamAttempt(
   out.pushedToMarkbook = false;
   delete out.scoredBy;
   delete out.scoredAt;
+  delete out.maxPoints;
+  delete out.awardedPoints;
+  delete out.percent;
+  delete out.grade;
+  delete out.marks;
+  delete out.score;
+  delete out.totalScore;
   const status = String(out.status ?? "inProgress");
   out.status = status === "submitted" || status === "scored"
     ? "submitted"
@@ -259,6 +266,10 @@ function guardStudentExamAttempt(
       if (!answer || typeof answer !== "object") return answer;
       const copy = { ...(answer as Record<string, unknown>) };
       delete copy.pointsAwarded;
+      delete copy.points;
+      delete copy.score;
+      delete copy.marks;
+      delete copy.grade;
       return copy;
     });
   }
