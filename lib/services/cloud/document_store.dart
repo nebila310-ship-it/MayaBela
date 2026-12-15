@@ -391,6 +391,9 @@ class DocumentStore {
       'privacy_consents',
       'data_rights_requests',
       'fcm_tokens',
+      // Own prefs are allowed before the teacher matrix. The row check
+      // still requires this account.
+      'user_preferences',
       'user_presence',
       'grade_audit_log',
       'conversations',
