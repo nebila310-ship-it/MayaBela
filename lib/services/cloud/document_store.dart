@@ -121,6 +121,16 @@ class DocumentStore {
     'homework',
     'daily_activities',
     'parent_link_requests',
+    'lesson_plans',
+    'exam_attempts',
+    'qr_scans',
+    'app_announcements',
+    'gallery_posts',
+    'calendar_events',
+    'learning_materials',
+    'class_timetables',
+    'exam_questions',
+    'exam_papers',
   };
 
   /// Whether this signed-in role may POST [collection].
@@ -181,6 +191,9 @@ class DocumentStore {
     bool roleAny(List<String> keys) =>
         keys.any((key) => StaffRoles.holds(staffRoles, key));
     bool perm(String key) => permissions.contains(key);
+    // See-all widens class rows in [clientMayWriteRow]. It does not open
+    // a collection this gate refuses, including an empty name.
+    if (mayReadAllSchoolData && collection.isEmpty) return false;
     const affairsLeaders = [
       StaffRoles.studentAffairs,
       StaffRoles.vicePresident,
@@ -234,6 +247,7 @@ class DocumentStore {
       'teaching_observations',
       'academic_audits',
       'qa_surveys',
+      'qa_findings',
       'action_research',
     };
     if (qa.contains(collection)) {
@@ -245,15 +259,115 @@ class DocumentStore {
           ]) ||
           perm(SchoolPermissions.manageQaFindings);
     }
-    // SQL returns true here for school-wide readers, before inventory and
-    // class-scoped checks. ICT / affairs / QA above stay denied.
-    if (mayReadAllSchoolData) return true;
-    const stock = {'inventory_items', 'classroom_inventory', 'suppliers'};
-    if (stock.contains(collection)) {
-      return perm(SchoolPermissions.adjustStock) ||
+    const moduleEdited = {
+      'payroll_profiles',
+      'payroll_runs',
+      'employee_registry',
+      'student_password_resets',
+      'mfa_policies',
+      'campus_cameras',
+      'institution_records',
+      'assets',
+      'stock_transactions',
+      'student_issued_items',
+      'maintenance_reports',
+      'inventory_items',
+      'classroom_inventory',
+      'suppliers',
+    };
+    if (moduleEdited.contains(collection)) {
+      if (collection == 'payroll_profiles' || collection == 'payroll_runs') {
+        return roleAny([StaffRoles.fullAccess]) ||
+            perm(SchoolPermissions.manageStaffAccounts) ||
+            perm(SchoolPermissions.manageBuses) ||
+            perm(SchoolPermissions.manageDrivers);
+      }
+      if (collection == 'employee_registry') {
+        return roleAny([StaffRoles.fullAccess]) ||
+            perm(SchoolPermissions.manageStaffAccounts) ||
+            perm(SchoolPermissions.manageBuses) ||
+            perm(SchoolPermissions.manageDrivers) ||
+            perm(SchoolPermissions.assignRoles);
+      }
+      if (collection == 'student_password_resets') {
+        return roleAny([StaffRoles.fullAccess]) ||
+            perm(SchoolPermissions.manageStudents) ||
+            perm(SchoolPermissions.viewStudents);
+      }
+      if (collection == 'mfa_policies' || collection == 'campus_cameras') {
+        return roleAny([StaffRoles.fullAccess]) ||
+            perm(SchoolPermissions.manageSchoolSettings) ||
+            perm(SchoolPermissions.manageDigitalOps);
+      }
+      if (collection == 'institution_records') {
+        return roleAny([StaffRoles.fullAccess]);
+      }
+      return roleAny([StaffRoles.fullAccess]) ||
           perm(SchoolPermissions.receiveStock) ||
           perm(SchoolPermissions.issueStock) ||
-          perm(SchoolPermissions.enterPurchasedItems);
+          perm(SchoolPermissions.adjustStock) ||
+          perm(SchoolPermissions.createIssueRequests) ||
+          perm(SchoolPermissions.enterPurchasedItems) ||
+          perm(SchoolPermissions.manageSuppliers) ||
+          perm(SchoolPermissions.createPurchaseRequests) ||
+          perm(SchoolPermissions.approvePurchaseRequests) ||
+          perm(SchoolPermissions.approveIssueRequests);
+    }
+    if (collection == 'teacher_registry') {
+      return roleAny([
+            StaffRoles.fullAccess,
+            StaffRoles.humanResource,
+            StaffRoles.hrAdmin,
+          ]) ||
+          perm(SchoolPermissions.manageStaffAccounts) ||
+          perm(SchoolPermissions.assignTeachers);
+    }
+    if (collection == 'driver_registry') {
+      return roleAny([
+            StaffRoles.fullAccess,
+            StaffRoles.transportAdmin,
+            StaffRoles.transportHead,
+          ]) ||
+          perm(SchoolPermissions.manageDrivers) ||
+          perm(SchoolPermissions.manageBuses);
+    }
+    if (collection == 'admission_applications') {
+      return roleAny([
+            StaffRoles.fullAccess,
+            StaffRoles.registrar,
+            StaffRoles.studentAffairs,
+          ]) ||
+          perm(SchoolPermissions.manageStudents);
+    }
+    if (collection == 'parents') {
+      return roleAny([
+            StaffRoles.fullAccess,
+            StaffRoles.registrar,
+            StaffRoles.studentAffairs,
+          ]) ||
+          perm(SchoolPermissions.manageParentLinks) ||
+          perm(SchoolPermissions.manageStudents);
+    }
+    if (collection == 'campus_rooms') {
+      return roleAny([StaffRoles.fullAccess]) ||
+          perm(SchoolPermissions.manageCampuses) ||
+          perm(SchoolPermissions.manageSchoolSettings);
+    }
+    if (collection == 'golive_signoffs') {
+      return roleAny([StaffRoles.fullAccess, StaffRoles.principal]) ||
+          perm(SchoolPermissions.manageDigitalOps) ||
+          perm(SchoolPermissions.manageSchoolSettings);
+    }
+    if (collection == 'library_copies' ||
+        collection == 'library_rentals' ||
+        collection == 'material_access') {
+      return roleAny([StaffRoles.fullAccess, StaffRoles.librarian]) ||
+          perm(SchoolPermissions.manageLearningMaterials) ||
+          perm(SchoolPermissions.manageMaterialAccess);
+    }
+    if (collection == 'curriculum_units' ||
+        collection == 'academic_meetings') {
+      return _academicEditor(staffRoles, permissions);
     }
     // Write-guard gates that run before `app_doc_teacher_may_write`.
     if (collection == 'purchase_requests') {
@@ -272,7 +386,45 @@ class DocumentStore {
           perm(SchoolPermissions.approveTransfers);
     }
     if (collection == 'buses') return perm(SchoolPermissions.manageBuses);
-    return true;
+    const teacherRowScoped = {
+      'mfa_enrollments',
+      'privacy_consents',
+      'data_rights_requests',
+      'fcm_tokens',
+      'user_presence',
+      'grade_audit_log',
+      'conversations',
+      'app_notifications',
+      'curriculum_feedback',
+      'support_requests',
+      'qa_survey_responses',
+      'lesson_plan_reviews',
+      'teacher_evaluations',
+      ...teacherClassScopedCollections,
+    };
+    if (teacherRowScoped.contains(collection)) return true;
+    // See-all is not a write grant. Unnamed collections stay refused.
+    return false;
+  }
+
+  static bool _academicEditor(
+    List<String> staffRoles,
+    Set<String> permissions,
+  ) {
+    bool roleAny(List<String> keys) =>
+        keys.any((key) => StaffRoles.holds(staffRoles, key));
+    return roleAny([
+          StaffRoles.fullAccess,
+          StaffRoles.principal,
+          StaffRoles.vicePresident,
+          StaffRoles.vicePrincipal,
+          StaffRoles.sectionDirector,
+          StaffRoles.departmentHead,
+          StaffRoles.academicAdmin,
+        ]) ||
+        permissions.contains(SchoolPermissions.manageSubjects) ||
+        permissions.contains(SchoolPermissions.manageClasses) ||
+        permissions.contains(SchoolPermissions.approveGrades);
   }
 
   static bool _sameAccount(Object? value, String? username) {
@@ -318,9 +470,37 @@ class DocumentStore {
           id == name ||
           (school.isNotEmpty && id == '${school}__$name');
     }
+    if (role == 'parent' && collection == 'parents') {
+      if (_sameAccount(docId, username)) return true;
+      final named = _sameAccount(data['username'], username) ||
+          _sameAccount(data['parentUsername'], username);
+      if (!named) return false;
+      final id = docId.trim().toLowerCase();
+      if (id.isEmpty) return true;
+      final dataId = '${data['id'] ?? ''}'.trim().toLowerCase();
+      return id == dataId;
+    }
+    if (role == 'student' && collection == 'conversations') {
+      final name = username?.trim().toLowerCase() ?? '';
+      if (name.isEmpty) return false;
+      if (docId.trim().toLowerCase() == name) return true;
+      return '${data}'.toLowerCase().contains(name);
+    }
+    if (role == 'student' && collection == 'app_notifications') {
+      if (_sameAccount(data['recipientUsername'], username)) return true;
+      final many = data['recipientUsernames'];
+      if (many is List) {
+        return many.any((entry) => _sameAccount(entry, username));
+      }
+      return false;
+    }
     if (role != 'teacher') return true;
     if (collection == 'mfa_enrollments') {
       return _sameAccount(data['username'], username);
+    }
+    if (collection == 'fcm_tokens') {
+      return _sameAccount(docId, username) ||
+          _sameAccount(data['username'], username);
     }
     if (collection == 'privacy_consents' ||
         collection == 'data_rights_requests') {
@@ -333,8 +513,70 @@ class DocumentStore {
       }
       return _sameAccount(data['authorUsername'], username);
     }
-    if (mayReadAllSchoolData) return true;
+    if (collection == 'exam_questions' || collection == 'exam_papers') {
+      if (_academicEditor(staffRoles, permissions)) return true;
+      return _assignedClassRow(data, assignedClasses);
+    }
+    if (collection == 'app_announcements' ||
+        collection == 'gallery_posts' ||
+        collection == 'calendar_events') {
+      if (permissions.contains(SchoolPermissions.sendAnnouncements) ||
+          staffRoles.any(
+            (role) => StaffRoles.holds([role], StaffRoles.fullAccess),
+          )) {
+        return true;
+      }
+      return _assignedClassRow(data, assignedClasses);
+    }
+    if (collection == 'learning_materials') {
+      if (permissions.contains(SchoolPermissions.manageLearningMaterials) ||
+          permissions.contains(SchoolPermissions.manageMaterialAccess) ||
+          staffRoles.any(
+            (role) =>
+                StaffRoles.holds([role], StaffRoles.fullAccess) ||
+                StaffRoles.holds([role], StaffRoles.librarian),
+          )) {
+        return true;
+      }
+      return _assignedClassRow(data, assignedClasses);
+    }
+    if (collection == 'class_timetables') {
+      if (permissions.contains(SchoolPermissions.manageTimetables) ||
+          staffRoles.any(
+            (role) => StaffRoles.holds([role], StaffRoles.fullAccess),
+          )) {
+        return true;
+      }
+      return _assignedClassRow(data, assignedClasses);
+    }
+    const seeAllClassWrites = {
+      'student_registry',
+      'grade_reports',
+      'fees',
+      'discipline_cases',
+      'leave_requests',
+      'student_medical',
+      'transport_passenger_status',
+      'transport_scans',
+      'attendance_sessions',
+      'homework',
+      'daily_activities',
+      'parent_link_requests',
+      'lesson_plans',
+      'exam_attempts',
+      'qr_scans',
+    };
+    if (mayReadAllSchoolData && seeAllClassWrites.contains(collection)) {
+      return true;
+    }
     if (!teacherClassScopedCollections.contains(collection)) return true;
+    return _assignedClassRow(data, assignedClasses);
+  }
+
+  static bool _assignedClassRow(
+    Map<String, dynamic> data,
+    List<String> assignedClasses,
+  ) {
     final classes = assignedClasses
         .map((c) => c.trim())
         .where((c) => c.isNotEmpty)
