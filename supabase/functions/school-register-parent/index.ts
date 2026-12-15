@@ -20,6 +20,7 @@ import {
   usernamesMatch,
   verifySecret,
 } from "../_shared/school_auth.ts";
+import { blockUnverifiedParentSignup } from "../_shared/parent_registration.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -88,8 +89,6 @@ serve(async (req) => {
       if (!passwordOk) {
         return errorResponse("Account already exists.", 409, "exists");
       }
-    } else {
-      await upsertSecret(sb, username, password, schoolId);
     }
 
     // Never trust client-supplied student links at registration time.
@@ -118,6 +117,30 @@ serve(async (req) => {
       .eq("school_id", schoolId)
       .limit(500);
     if (linkError) throw linkError;
+
+    let verifiedChildren = 0;
+    for (const child of children) {
+      const studentId = String(child?.studentId || "").trim().toUpperCase();
+      if (!studentId) continue;
+      const found = await findStudentRegistryRecord(sb, studentId, schoolId);
+      const student = found?.data;
+      if (!student || student.isActive === false) continue;
+      if (String(student.schoolId || "").trim().toUpperCase() !== schoolId) {
+        continue;
+      }
+      if (!sameCalendarDay(student.dateOfBirth, child?.dateOfBirth)) continue;
+      verifiedChildren += 1;
+    }
+    const signupBlock = blockUnverifiedParentSignup(
+      !!existingAccount,
+      verifiedChildren,
+    );
+    if (signupBlock) {
+      return errorResponse(signupBlock, 403, "student_mismatch");
+    }
+    if (!existingAccount) {
+      await upsertSecret(sb, username, password, schoolId);
+    }
 
     const reopenedStudentIds: string[] = [];
 
