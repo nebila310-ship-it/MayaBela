@@ -78,6 +78,103 @@ Deno.test("students write only their own exam attempts", () => {
   );
   const unlabelled = guardRegistryRecord("exam_attempts", { id: "a4" }, student);
   expect(unlabelled?.studentId === "STU1", "attempt without an id is the student's own");
+  const hijack = guardRegistryRecord(
+    "exam_attempts",
+    {
+      id: "a2",
+      studentId: "STU1",
+      status: "scored",
+      pushedToMarkbook: true,
+      scoredBy: "Teacher1",
+      answers: [{ questionId: "q1", pointsAwarded: 10 }],
+    },
+    student,
+    { studentId: "STU2", status: "submitted", answers: [] },
+  );
+  expect(hijack === null, "cannot rebind another student's attempt");
+  const graded = guardRegistryRecord(
+    "exam_attempts",
+    {
+      id: "a1",
+      studentId: "STU1",
+      status: "scored",
+      pushedToMarkbook: true,
+      scoredBy: "Teacher1",
+      answers: [{ questionId: "q1", choiceId: "c", pointsAwarded: 99 }],
+    },
+    student,
+  );
+  expect(graded?.status === "submitted", "a student cannot mark an attempt scored");
+  expect(graded?.pushedToMarkbook === false, "a student cannot push to the markbook");
+  expect(graded?.scoredBy === undefined, "a student cannot name the scorer");
+  const answers = graded?.answers as Array<Record<string, unknown>>;
+  expect(answers?.[0]?.pointsAwarded === undefined, "a student cannot set the score");
+  const kept = guardRegistryRecord(
+    "exam_attempts",
+    {
+      id: "a1",
+      studentId: "STU1",
+      status: "inProgress",
+      pushedToMarkbook: false,
+      answers: [{ questionId: "q1", pointsAwarded: 0 }],
+    },
+    student,
+    {
+      studentId: "STU1",
+      status: "scored",
+      scoredBy: "Teacher1",
+      pushedToMarkbook: true,
+      answers: [{ questionId: "q1", pointsAwarded: 8 }],
+    },
+  );
+  expect(kept?.status === "scored", "a saved score stays");
+  expect(kept?.pushedToMarkbook === true, "a saved markbook flag stays");
+  expect(kept?.scoredBy === "Teacher1", "the stored scorer stays");
+});
+
+Deno.test("students and parents cannot award or hijack scholarships", () => {
+  const awarded = guardRegistryRecord(
+    "scholarships",
+    { id: "SCH1", studentId: "STU1", status: "awarded", snapshotAverage: 99 },
+    student,
+  );
+  expect(awarded?.status === "applied", "a new application stays applied");
+  expect(awarded?.studentId === "STU1", "the application stays on the caller");
+  const hijack = guardRegistryRecord(
+    "scholarships",
+    { id: "SCH9", studentId: "STU1", status: "awarded" },
+    student,
+    { studentId: "STU2", status: "eligible" },
+  );
+  expect(hijack === null, "cannot overwrite another student's scholarship");
+  const parentHijack = guardRegistryRecord(
+    "scholarships",
+    { id: "SCH9", studentId: "STU1", status: "awarded" },
+    parent,
+    { studentId: "STU2", status: "applied" },
+  );
+  expect(parentHijack === null, "a parent cannot hijack a scholarship");
+  const frozen = guardRegistryRecord(
+    "scholarships",
+    { id: "SCH1", studentId: "STU1", status: "awarded", snapshotAverage: 100 },
+    parent,
+    { studentId: "STU1", status: "eligible", snapshotAverage: 70 },
+  );
+  expect(frozen?.status === "eligible", "the stored decision stays");
+  expect(frozen?.snapshotAverage === 70, "the stored average stays");
+  expect(
+    guardRegistryRecord(
+      "scholarships",
+      { id: "SCH3", studentId: "STU9", status: "awarded" },
+      studentAffairs,
+    )?.status === "awarded",
+    "the desk can still award",
+  );
+  expect(
+    guardRegistryRecord("exam_attempts", { id: "a9", studentId: "STU1" }, parent) ===
+      null,
+    "a parent cannot write an exam attempt",
+  );
 });
 
 Deno.test("curriculum feedback: authors own notes, academic leads review all", () => {
