@@ -35,10 +35,25 @@ function schoolForClient(
   const copy: Record<string, unknown> = school
     ? { ...school, id: schoolId }
     : { id: schoolId, name: schoolId, status: "active" };
-  delete copy.password;
-  delete copy.passwordHash;
-  delete copy.pin;
-  delete copy.ownerPin;
+  for (const key of [
+    "password",
+    "passwordHash",
+    "pin",
+    "ownerPin",
+    "adminInitialPassword",
+    "adminFullName",
+    "adminEmail",
+    "adminContactPhone",
+    "officePhone",
+    "address",
+    "notes",
+    "subscriptionExpiresAt",
+    "contractedSeats",
+    "ratePerStudentMonthEtb",
+    "minimumMonthlyEtb",
+  ]) {
+    delete copy[key];
+  }
   const portal = copy.studentPortal;
   if (portal && typeof portal === "object") {
     const next = { ...(portal as Record<string, unknown>) };

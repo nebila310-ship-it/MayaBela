@@ -39,8 +39,6 @@ import 'package:mayabela/widgets/login_brand_header.dart';
 import 'package:mayabela/widgets/dom_backed_text_field.dart';
 import 'package:mayabela/web_erp/login/web_login_shell.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
-import 'package:mayabela/app_version.dart';
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -379,7 +377,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return 'Cloud login failed on this APK. $detail';
     }
     return 'Cloud login failed on this APK. Check mobile data/Wi-Fi, '
-        'uninstall the old MayaBela app, then install App $kMayaBelaVersion.';
+        'uninstall the old MayaBela app, then install the latest build.';
   }
 
   Future<String?> _askAuthenticatorCode() async {
@@ -1666,17 +1664,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: _buildTopBar(theme),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      'App $kMayaBelaVersion',
-                      key: const ValueKey('apk-app-version'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: theme.onPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     LoginBrandHeader(
                       schoolId: schoolId.text,
                       onSecretTap: _onLogoTap,
@@ -1834,15 +1821,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontWeight: FontWeight.w600,
                         color: theme.onPrimary.withValues(alpha: 0.92),
                         height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'App $kMayaBelaVersion',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: theme.onPrimary.withValues(alpha: 0.7),
                       ),
                     ),
                     const SizedBox(height: 12),

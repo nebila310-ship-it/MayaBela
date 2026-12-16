@@ -14,6 +14,9 @@
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/sitemap.xml
+  Cache-Control: no-store
+
 /support.html
   Cache-Control: no-cache, no-store, must-revalidate
 
