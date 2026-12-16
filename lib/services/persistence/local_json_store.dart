@@ -51,6 +51,11 @@ abstract final class LocalJsonStore {
     return prefs.getInt(key);
   }
 
+  static Future<void> writeInt(String key, int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(key, value);
+  }
+
   static Future<void> clearOnLogout() async {
     const keep = {
       'app_language_code',
