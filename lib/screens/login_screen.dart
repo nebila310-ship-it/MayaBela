@@ -382,6 +382,35 @@ class _LoginScreenState extends State<LoginScreen> {
         'uninstall the old MayaBela app, then install App $kMayaBelaVersion.';
   }
 
+  Future<String?> _askAuthenticatorCode() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Authenticator'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: '6-digit code'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return code;
+  }
+
   Future<void> login() async {
     setState(() {
       message = '';
@@ -400,6 +429,24 @@ class _LoginScreenState extends State<LoginScreen> {
       password: password.text,
       schoolId: schoolId.text.trim().toUpperCase(),
     );
+    if (error == 'mfa_required' && mounted) {
+      final code = await _askAuthenticatorCode();
+      if (!mounted) return;
+      if (code == null || code.isEmpty) {
+        setState(() {
+          _loggingIn = false;
+          message = 'Authenticator code required.';
+        });
+        return;
+      }
+      error = await AuthService.validateLoginAsync(
+        roleKey: AuthService.apiRoleKeyForLogin(selectedRole),
+        username: _loginIdentifierValue(),
+        password: password.text,
+        schoolId: schoolId.text.trim().toUpperCase(),
+        totp: code,
+      );
+    }
 
     if (error != null) {
       setState(() {
@@ -447,25 +494,14 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // Teacher tile = classroom only; Administration Staff tile = staff roles only.
+    // The account's staff desk is authoritative. A remembered tile that
+    // does not match must not delete the session that just succeeded.
     if (selectedRole == AuthService.roleTeacher &&
         AuthService.isAdministrationStaff) {
-      setState(() {
-        _loggingIn = false;
-        message =
-            'This account is Administration Staff. Sign in as Administration Staff.';
-      });
-      await AuthService.clearSession();
-      return;
-    }
-    if (selectedRole == AuthService.roleStaff &&
+      selectedRole = AuthService.roleStaff;
+    } else if (selectedRole == AuthService.roleStaff &&
         !AuthService.isAdministrationStaff) {
-      setState(() {
-        _loggingIn = false;
-        message = 'This account is a classroom Teacher. Sign in as Teacher.';
-      });
-      await AuthService.clearSession();
-      return;
+      selectedRole = AuthService.roleTeacher;
     }
 
     if (selectedRole == AuthService.roleParent ||

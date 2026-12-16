@@ -38,6 +38,8 @@ export function corsHeaders(req?: Request): Record<string, string> {
       "authorization, x-client-info, apikey, content-type, x-supabase-api-version, prefer, accept, x-region",
     Vary: "Origin",
     "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+    Pragma: "no-cache",
   };
   if (originAllowed(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;

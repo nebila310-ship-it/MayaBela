@@ -234,7 +234,7 @@ void main() {
     );
   });
 
-  test('cloud payload parser keeps a confirm name and drops contact fields', () {
+  test('cloud payload parser ignores profile fields', () {
     final record = ParentStudentVerifyService.recordFromCloud({
       'ok': true,
       'schoolId': 'mal838',
@@ -253,8 +253,8 @@ void main() {
     });
     expect(record?.studentId, 'STU-1013');
     expect(record?.schoolId, 'MAL838');
-    expect(record?.fullName, 'SAMI');
-    expect(record?.className, 'Grade 8A');
+    expect(record?.fullName, 'STU-1013');
+    expect(record?.className, isEmpty);
     expect(record?.fatherName, isNull);
     expect(record?.fatherPhone, isNull);
     expect(record?.motherName, isNull);
@@ -267,7 +267,8 @@ void main() {
       'fullName': 'Abebe Kebede',
       'className': 'KG 1A',
     });
-    expect(legacy?.fullName, 'Abebe');
+    expect(legacy?.fullName, 'STU-1');
+    expect(legacy?.className, isEmpty);
     expect(legacy?.fatherPhone, isNull);
   });
 
@@ -288,7 +289,7 @@ void main() {
     ]) {
       expect(src, isNot(contains(key)), reason: 'index still mentions $key');
     }
-    expect(helper, contains('givenName'));
+    expect(helper, contains('["ok"]'));
     expect(helper, contains('PUBLIC_STUDENT_MATCH_FORBIDDEN_KEYS'));
   });
 }

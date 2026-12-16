@@ -1217,6 +1217,7 @@ class AuthService {
     required String username,
     required String password,
     String? schoolId,
+    String? totp,
   }) async {
     lastCloudLoginDetail = null;
     if (username.trim().isEmpty || password.isEmpty) {
@@ -1276,6 +1277,7 @@ class AuthService {
         username: cloudUsername,
         password: password,
         schoolId: schoolId,
+        totp: totp,
       );
       lastCloudLoginDetail = cloud.errorMessage;
       if (cloud.ok) {

@@ -1,6 +1,10 @@
 # A string used to distinguish different Supabase projects on the same host.
 project_id = "mayabela"
 
+[auth]
+enabled = true
+enable_signup = false
+
 [api]
 enabled = true
 port = 54321

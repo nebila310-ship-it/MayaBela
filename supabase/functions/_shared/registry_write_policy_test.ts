@@ -321,6 +321,8 @@ Deno.test("a teacher cannot retarget a discipline case or a curriculum note", ()
     teacher,
   )!;
   expect(forged.reporterId === "teacher1", "a new case is filed by the caller");
+  expect(forged.reporterName === "teacher1", "a new case cannot name another reporter");
+  expect(forged.reporterRole === "teacher", "a new case cannot claim another role");
   expect(forged.status === "submitted", "a new case cannot start resolved");
 
   const storedNote = {

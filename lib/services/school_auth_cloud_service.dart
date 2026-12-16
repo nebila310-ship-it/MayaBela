@@ -580,6 +580,7 @@ class SchoolAuthCloudService {
     required String username,
     required String password,
     String? schoolId,
+    String? totp,
   }) async {
     if (!isAvailable) {
       return const SchoolAuthCloudResult(
@@ -607,6 +608,7 @@ class SchoolAuthCloudService {
         'roleKey': roleKey,
         if (schoolId != null && schoolId.trim().isNotEmpty)
           'schoolId': schoolId.trim().toUpperCase(),
+        if (totp != null && totp.trim().isNotEmpty) 'totp': totp.trim(),
       });
 
       if (data == null || data['error'] != null) {

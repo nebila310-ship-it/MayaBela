@@ -156,8 +156,14 @@ select t.check('admin can read staff presence',
   t.can_read(t.claims('admin', 'owner1'), 'user_presence', '0911000099'));
 select t.check('admin cannot read another authenticator seed',
   not t.can_read(t.claims('admin', 'owner1'), 'mfa_enrollments', 'MFA-VAPT'));
-select t.check('account holder can read their own authenticator row',
+select t.check('account holder can read their authenticator row',
   t.can_read(t.claims('teacher', 'other-vapt'), 'mfa_enrollments', 'MFA-VAPT'));
+select t.check('the authenticator row has no seed',
+  coalesce((
+    select data ->> 'secret'
+    from public.app_documents
+    where collection = 'mfa_enrollments' and doc_id = 'MFA-VAPT'
+  ), '') = '');
 select t.check('section director cannot read every parent link',
   not t.can_read(
     t.claims('teacher', 'sd1',

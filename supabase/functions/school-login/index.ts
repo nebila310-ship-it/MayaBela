@@ -21,10 +21,32 @@ import {
   normalizeStaffRoles,
   acceptedStudentFirstLoginPasswords,
   findStudentRegistryForLogin,
+  getDoc,
   provisionStudentAccountFromRegistry,
   studentMayUsePortalTempPassword,
   studentPortalLoginBlock,
 } from "../_shared/school_auth.ts";
+import { totpMatches } from "../_shared/totp.ts";
+
+function schoolForClient(
+  school: Record<string, unknown> | null,
+  schoolId: string,
+): Record<string, unknown> {
+  const copy: Record<string, unknown> = school
+    ? { ...school, id: schoolId }
+    : { id: schoolId, name: schoolId, status: "active" };
+  delete copy.password;
+  delete copy.passwordHash;
+  delete copy.pin;
+  delete copy.ownerPin;
+  const portal = copy.studentPortal;
+  if (portal && typeof portal === "object") {
+    const next = { ...(portal as Record<string, unknown>) };
+    delete next.tempPasswordTemplate;
+    copy.studentPortal = next;
+  }
+  return copy;
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -68,7 +90,27 @@ serve(async (req) => {
     );
 
     const schoolDoc = await assertSchoolAccessible(sb, schoolIdInput);
-    const firstLoginPasswords = acceptedStudentFirstLoginPasswords(schoolDoc);
+    let schoolForAuth = schoolDoc;
+    if (schoolForAuth) {
+      const portalSecret = await getDoc(
+        sb,
+        "school_portal_secrets",
+        schoolIdInput,
+        schoolIdInput,
+      );
+      const template = String(portalSecret?.tempPasswordTemplate || "").trim();
+      if (template) {
+        const portal = schoolForAuth.studentPortal &&
+            typeof schoolForAuth.studentPortal === "object"
+          ? schoolForAuth.studentPortal as Record<string, unknown>
+          : {};
+        schoolForAuth = {
+          ...schoolForAuth,
+          studentPortal: { ...portal, tempPasswordTemplate: template },
+        };
+      }
+    }
+    const firstLoginPasswords = acceptedStudentFirstLoginPasswords(schoolForAuth);
 
     // Enrolling a student writes student_registry, but the login account is a
     // separate staff-account upsert. If that upsert was denied, provision it
@@ -249,6 +291,32 @@ serve(async (req) => {
       return await sb.auth.signInWithPassword({ email, password: sessionPassword });
     }
 
+    const { data: mfaRows } = await sb
+      .from("mfa_secret_store")
+      .select("secret, doc_id")
+      .eq("school_id", profileSchoolId);
+    const { data: enrollmentRows } = await sb
+      .from("app_documents")
+      .select("doc_id, data")
+      .eq("collection", "mfa_enrollments")
+      .eq("school_id", profileSchoolId);
+    const enrollment = (enrollmentRows ?? []).find((row) => {
+      const data = (row.data ?? {}) as Record<string, unknown>;
+      return String(data.username || "").trim().toLowerCase() ===
+          username.toLowerCase() && data.enabled === true;
+    });
+    if (enrollment) {
+      const stored = (mfaRows ?? []).find((row) => row.doc_id === enrollment.doc_id);
+      const code = String(body?.totp || body?.mfaCode || "").replace(/\s/g, "");
+      if (!(await totpMatches(String(stored?.secret || ""), code))) {
+        return errorResponse(
+          "Authenticator code required.",
+          401,
+          "mfa_required",
+        );
+      }
+    }
+
     let sessionResult = await mintSession(false);
     if (sessionResult.error || !sessionResult.data.session) {
       sessionResult = await mintSession(true);
@@ -261,13 +329,7 @@ serve(async (req) => {
       );
     }
 
-    const school = schoolDoc
-      ? { ...schoolDoc, id: profileSchoolId }
-      : {
-        id: profileSchoolId,
-        name: profileSchoolId,
-        status: "active",
-      };
+    const school = schoolForClient(schoolDoc, profileSchoolId);
 
     return jsonResponse({
       access_token: sessionResult.data.session.access_token,
@@ -289,7 +351,7 @@ serve(async (req) => {
       school,
     });
   } catch (e) {
-    const msg = String(e?.message || e);
+    const msg = String((e as { message?: string })?.message || e);
     if (msg.includes("rate_limited")) {
       return errorResponse(
         "Too many attempts. Try again later.",

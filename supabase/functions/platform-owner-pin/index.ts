@@ -22,7 +22,7 @@ import {
  * plaintext PIN; the server verifies against the stored hash.
  *
  * Actions:
- *   status  → { configured: boolean }
+ *   status / load → 401. The configured flag is not public.
  *   verify  → { ok: true } when ownerPin matches
  *   save    → set/change PIN (first setup or currentOwnerPin + newPin)
  */
@@ -47,27 +47,14 @@ serve(async (req) => {
     const sb = adminClient();
     const ip = clientIp(req);
 
-    if (action === "load") {
-      // Backward-compatible alias — never returns the hash.
+    if (action === "load" || action === "status") {
       await assertNotRateLimited(
         sb,
         `platform_pin_status_${ip}`,
         PLATFORM_AUTHED_RATE_LIMIT,
         PLATFORM_AUTHED_RATE_WINDOW_MS,
       );
-      const existing = await loadOwnerPinHash(sb);
-      return jsonResponse({ configured: !!existing, pinHash: null });
-    }
-
-    if (action === "status") {
-      await assertNotRateLimited(
-        sb,
-        `platform_pin_status_${ip}`,
-        PLATFORM_AUTHED_RATE_LIMIT,
-        PLATFORM_AUTHED_RATE_WINDOW_MS,
-      );
-      const existing = await loadOwnerPinHash(sb);
-      return jsonResponse({ configured: !!existing });
+      return errorResponse("Authentication required.", 401, "unauthorized");
     }
 
     if (action === "verify") {
