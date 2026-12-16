@@ -740,7 +740,69 @@
       });
     }
   </script>
-    <script src="flutter_bootstrap.js?v=tab-school-name-20261006" async=""></script>
+  <script>
+    // School records must not stay in browser storage for any role.
+    // Delete them before Flutter starts, and refuse later writes.
+    (function () {
+      var allow = {
+        "app_language_code": 1,
+        "login_last_school_id": 1,
+        "login_last_school_brand": 1,
+        "login_school_brands_v1": 1,
+        "login_remember_enabled": 1,
+        "login_saved_entries": 1,
+        "session_username": 1,
+        "session_school_id": 1,
+        "session_role_key": 1,
+        "session_staff_roles": 1,
+        "web_erp_favorites_v1": 1,
+        "web_erp_recents_v1": 1,
+        "web_erp_sidebar_collapsed": 1,
+        "user_pref_compact_dashboard": 1,
+        "user_pref_card_order_v1": 1,
+        "user_pref_ethiopian_holidays": 1,
+        "user_pref_sync_device_calendar": 1,
+        "user_pref_notification_sounds": 1,
+        "user_pref_auto_open_notifications": 1,
+        "user_pref_haptic_feedback": 1,
+        "user_pref_dark_mode": 1,
+        "user_pref_classroom_sidebar_collapsed": 1,
+        "notification_prefs_by_role": 1,
+        "app_lock_background_minutes": 1,
+        "platform_expiry_last_notify": 1
+      };
+      function keep(key) {
+        if (typeof key !== "string" || key.indexOf("flutter.") !== 0) return true;
+        var name = key.substring(8);
+        if (allow[name]) return true;
+        if (name.indexOf("mayabela_") === 0) return true;
+        return false;
+      }
+      function lock(storage) {
+        if (!storage || storage.__mbSchoolLock) return;
+        var orig = storage.setItem.bind(storage);
+        storage.setItem = function (key, value) {
+          if (!keep(key)) {
+            storage.removeItem(key);
+            return;
+          }
+          return orig(key, value);
+        };
+        storage.__mbSchoolLock = 1;
+        var drop = [];
+        for (var i = 0; i < storage.length; i++) {
+          var k = storage.key(i);
+          if (k && !keep(k)) drop.push(k);
+        }
+        for (var j = 0; j < drop.length; j++) storage.removeItem(drop[j]);
+      }
+      try {
+        lock(window.localStorage);
+        lock(window.sessionStorage);
+      } catch (e) {}
+    })();
+  </script>
+    <script src="flutter_bootstrap.js?v=local-storage-lock-20261216" async=""></script>
   <script>
     setTimeout(function () {
       if (document.getElementById('splash') && !document.querySelector('flt-glass-pane')) {
