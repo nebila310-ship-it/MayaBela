@@ -83,7 +83,10 @@ class StudentPasswordResetStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _requestCloud(StudentPasswordResetRequest request) async {
+  Future<void> _requestCloud(
+    StudentPasswordResetRequest request, {
+    DateTime? dateOfBirth,
+  }) async {
     try {
       await SchoolAuthCloudService.instance.requestStudentPasswordReset(
         schoolId: request.schoolId,
@@ -91,6 +94,7 @@ class StudentPasswordResetStore extends ChangeNotifier {
         studentId: request.studentId,
         studentName: request.studentName,
         username: request.username,
+        dateOfBirth: dateOfBirth?.toIso8601String(),
       );
     } catch (e) {
       if (kDebugMode) {
@@ -127,6 +131,7 @@ class StudentPasswordResetStore extends ChangeNotifier {
     required String schoolId,
     String? username,
     String? studentName,
+    DateTime? dateOfBirth,
   }) async {
     await load();
     final sid = studentId.trim().toUpperCase();
@@ -135,7 +140,7 @@ class StudentPasswordResetStore extends ChangeNotifier {
       (request) => request.studentId == sid && request.status == 'pending',
     );
     if (pending.isNotEmpty) {
-      await _requestCloud(pending.first);
+      await _requestCloud(pending.first, dateOfBirth: dateOfBirth);
       await _pushCloud(pending.first);
       return pending.first;
     }
@@ -151,7 +156,7 @@ class StudentPasswordResetStore extends ChangeNotifier {
     _nextId++;
     _requests.insert(0, request);
     await _persistLocal();
-    await _requestCloud(request);
+    await _requestCloud(request, dateOfBirth: dateOfBirth);
     await _pushCloud(request);
     notifyListeners();
     return request;

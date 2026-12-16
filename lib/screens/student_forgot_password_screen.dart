@@ -80,6 +80,7 @@ class _StudentForgotPasswordScreenState extends State<StudentForgotPasswordScree
       schoolId: student.schoolId,
       username: student.loginUsername,
       studentName: student.fullName,
+      dateOfBirth: student.dateOfBirth,
     );
 
     await StudentPortalAuditService.instance.log(
