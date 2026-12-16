@@ -3,6 +3,22 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('login omits billing fields and the public sign-in hides the version', () {
+    final login = File('supabase/functions/school-login/index.ts').readAsStringSync();
+    expect(login, contains('"ratePerStudentMonthEtb"'));
+    expect(login, contains('"adminContactPhone"'));
+    expect(login, contains('"adminInitialPassword"'));
+    final screen = File('lib/screens/login_screen.dart').readAsStringSync();
+    expect(screen, isNot(contains("key: const ValueKey('apk-app-version')")));
+    expect(screen, isNot(contains("'App \$kMayaBelaVersion'")));
+  });
+
+  test('sitemap is not stored and images are not any https host', () {
+    final text = File('web/_headers').readAsStringSync();
+    expect(text, contains('/sitemap.xml\n  Cache-Control: no-store'));
+    expect(RegExp(r'img-src[^;]* https:(;| )').hasMatch(text), isFalse);
+  });
+
   test('portal _headers never emit a wildcard CORS origin', () {
     final text = File('web/_headers').readAsStringSync();
     expect(text, isNot(contains('Access-Control-Allow-Origin: *')));
