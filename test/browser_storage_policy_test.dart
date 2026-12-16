@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
@@ -80,5 +82,17 @@ void main() {
     final stored = await inner.getAll();
     expect(stored.containsKey('flutter.persisted_student_registry'), isFalse);
     expect(stored['flutter.app_language_code'], 'om');
+  });
+
+  test('the page deletes school records from local storage before Flutter', () {
+    final html = File('web/index.html').readAsStringSync();
+    expect(html, contains('lock(window.localStorage)'));
+    expect(html, contains('lock(window.sessionStorage)'));
+    expect(html, contains('storage.setItem = function'));
+    for (final key in BrowserStoragePolicy.allowedKeys) {
+      expect(html, contains('"$key": 1'));
+    }
+    expect(html, isNot(contains('"persisted_student_registry": 1')));
+    expect(html, isNot(contains('"admission_applications_v1": 1')));
   });
 }
