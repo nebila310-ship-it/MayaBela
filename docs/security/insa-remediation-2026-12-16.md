@@ -17,7 +17,7 @@ Passwords, session tokens, and student records are not included here.
 
 | # | What the assessment reported | Status in this codebase |
 | --- | --- | --- |
-| 1 | A student could delete learning materials and grade reports | Closed in code on `master`. Deletes of those collections are no longer allowed for a student. |
+| 1 | A student could delete learning materials and grade reports | On the live school as of 16 December 2026. A student cannot delete those records. The admin and a teacher still can. The owner applied the restrictive delete rule and confirmed the Dashboard still opens. This was not a student delete retest. |
 | 2 | Student lookup before login returned a name, class, and id | On the live function deployed 16 December 2026. A match returns only `{ok: true}`. Name, class, date of birth, and guardian fields are not returned. The call stays without a session because a parent links a child before an account exists. The same rate limit remains. |
 | 3 | A discipline report could name another person as the reporter and pick its own id | Closed in code. A new case takes the reporter from the signed-in account, takes the student and class from the roster, and receives a server-chosen id. A teacher who is not on the discipline desk can file only for a class they are assigned. |
 | 4 | A student could read exam questions and answer keys | Closed in code on `master`. |
@@ -50,7 +50,7 @@ Passwords, session tokens, and student records are not included here.
 ## What we are not telling you is finished
 
 - The owner applied `20261216180000` on the live project on 16 December 2026, then applied the read policy and the learning-material guard from `20261216120000`. The older function body in that file was not run again. The owner also applied a storage rule that blocks exam-folder downloads for anyone who is not an admin or a teacher, and a storage rule that blocks another student’s photograph. The owner confirmed the Dashboard still opens after each rule. The edge functions in the deploy list were deployed on 16 December 2026 at 15:31 Africa/Nairobi. `platform-owner-pin` was not in that list; this change adds it.
-- Findings 1, 4, 12, 19, and 24 are database rules in the 14 and 15 December SQL files. Those files are not applied on the live project. Deploying edge functions does not apply them.
+- Finding 1 is applied on the live school. Findings 4, 19, and 24 have an additive read rule in `20261216210000_insa_student_read_scope.sql`. That file is not applied until the owner runs it. Finding 12 still needs the 15 December write rule. Deploying edge functions does not apply either file.
 - Finding 13 stays open. It is the Cloudflare cipher list, and the school is not changing that certificate setting.
 - The Dashboard check was one sign-in after the read policy. It was not a repeat of each tester check.
 - Appendix C was not in the PDF, so the privacy-check and score-mismatch notes in the conclusion could not be answered line by line.
