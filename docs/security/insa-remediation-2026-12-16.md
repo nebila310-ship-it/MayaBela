@@ -9,7 +9,7 @@ Nothing in this note is a claim that the live Mayu school already behaves this w
 1. The December SQL migrations are applied to project `hwkiihonthueadbhcvfi`. Merging to `master` does not apply them. The migrations that close this assessment are `20261216120000_insa_vapt_remaining_gates.sql` and `20261216180000_insa_report_closeout.sql`, plus the earlier December authorization migrations already on `master`.
 2. The edge functions on `master` are deployed. The existing “Deploy reset email functions” workflow deploys them when `master` changes.
 
-Until those two steps are done and the same checks are repeated against the live school, the status below is **fixed in code, not yet retested on Mayu**.
+Until those two steps are done and the same checks are repeated against the live school, the status below is **fixed in code, not yet retested on Mayu**. Rows that say closed on the live school or the live project were confirmed by the owner on 16 December 2026.
 
 Passwords, session tokens, and student records are not included here.
 
@@ -25,7 +25,7 @@ Passwords, session tokens, and student records are not included here.
 | 6 | A student could download another student’s photograph | Closed in code on `master`. |
 | 7 | A section director could replace a whole learning-material record, including outside their class | Closed in code. A partial save is merged into the stored record. A teacher who is not the school admin, the librarian, or a full-access account can change a material only for a class they are assigned. |
 | 8 | Welfare records were readable with a general student permission | Closed in code. Health, counseling, IEP, medication, and SEL rows are limited to the school admin, a parent, or a teacher on the student-affairs, principal, vice-principal, or full-access desk. |
-| 9 | Authenticator seeds were readable, and MFA was not checked at login | **Partial.** Seeds and recovery-code hashes are copied into a table the signed-in client cannot read, and they are removed from the document the client can read. Login asks for the authenticator code only when that account already has an enrolment with `enabled: true`. Enrolments are not switched on for every admin. The two seeds that were exposed still need to be rotated by the account owners after this SQL is live. |
+| 9 | Authenticator seeds were readable, and MFA was not checked at login | Closed on the live school by the owner on 16 December 2026. `20261216180000` copied the seeds and recovery-code hashes into a table the signed-in client cannot read, and removed them from the document the client can read. The owner replaced the two exposed seeds, on the admin account and on teacher Eman, and did not confirm enrolment, so authenticator sign-in stays off. Login asks for a code only when an enrolment already has `enabled: true`. The new seeds are on the private access sheet. They are not written here. |
 | 10 | Any teacher could read every parent-link request, including the medical flag | Closed in code. A parent-link row is readable by the school admin and by the parent named on that row. The medical flag is stored on a separate admin-only row and removed from the link. |
 | 11 | A password-reset request could be created without knowing the student | Closed in code. The request is stored only when the student exists and the date of birth matches the roster. The response does not say which of those checks failed. |
 | 12 | The generic document API did not enforce the caller’s role | Closed in code on `master` for the collections covered by the December write and read policies. |
@@ -49,9 +49,8 @@ Passwords, session tokens, and student records are not included here.
 
 ## What we are not telling you is finished
 
-- The live school has not had `20261216120000` or `20261216180000` applied, and this build’s edge functions are not deployed until they are merged and the deploy workflow finishes.
+- The owner applied `20261216180000` on the live project on 16 December 2026. `20261216120000` is still not applied. This build’s edge functions are not deployed until they are merged and the deploy workflow finishes.
 - Finding 13 stays open until Cloudflare is changed.
-- Finding 9 does not force authenticator sign-in on accounts that have not turned it on. The exposed seeds should be rotated after the SQL is live.
 - Finding 2 still accepts the lookup without a session. It no longer returns the student profile.
 - Appendix C was not in the PDF, so the privacy-check and score-mismatch notes in the conclusion could not be answered line by line.
 
