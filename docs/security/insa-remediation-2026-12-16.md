@@ -38,7 +38,7 @@ Passwords, session tokens, and student records are not included here.
 | 19 | Discipline records were not limited to the teacher’s class | Closed in code on `master` for reads. Finding 3 now also fixes who is recorded as the reporter on a new case. |
 | 20 | A paid learning material was readable, and pointed at a public image | Closed in code for the paywall. A student reads a row marked not free only when that student has an approved purchase. The public image host is unchanged; the row itself is no longer readable without the purchase. |
 | 21 | An unauthenticated call reported that the platform PIN was configured | Closed in code. The status and load calls now require a session and do not look up the PIN. The setup screen asks for the current PIN, with a separate setup action. |
-| 22 | Seven shared accounts did not all match the access sheet | **Not changed.** Sign-in itself works: accounts that were not on the shared sheet still sign in on the same school. Three of the seven shared accounts no longer match the sheet. They were not reset here, because a reset would lock the live school and the new passwords must not be written into this report. The school owner can reset those three from the admin screen after confirming which sheet INSA should use. |
+| 22 | Seven shared accounts did not all match the access sheet | Closed on the live school by the owner. Accounts that already matched the sheet were left as they were. The three that did not match — student Kidest Girma, teacher Eman, and driver Andualem Haile — received new passwords from the admin screen, and the owner signed in with each one. Those passwords are on the private access sheet sent with this reply. They are not written here. |
 | 23 | Public sign-up is enabled on the auth service | **Partial.** The project config now sets `enable_signup = false`. That file does not change the live auth project. The live switch is the Supabase Auth setting “Allow new users to sign up”, which still has to be turned off in the dashboard. Parent registration uses the admin API, so turning that switch off does not remove the parent sign-up flow. |
 | 24 | A student could read another student’s grade report | Closed in code on `master`. |
 | 25 | The temporary-password template was stored on the school document | Closed in code. The template is moved to an admin-only row. Login reads it on the server and does not return it. Saving the school with an empty template does not wipe a template already stored. |
@@ -51,7 +51,6 @@ Passwords, session tokens, and student records are not included here.
 
 - The live school has not had `20261216120000` or `20261216180000` applied, and this build’s edge functions are not deployed until they are merged and the deploy workflow finishes.
 - Finding 13 stays open until Cloudflare is changed.
-- Finding 22 stays open until the owner resets the three accounts that no longer match the sheet.
 - Finding 23 stays open on the live project until the Auth dashboard switch is off.
 - Finding 9 does not force authenticator sign-in on accounts that have not turned it on. The exposed seeds should be rotated after the SQL is live.
 - Finding 2 still accepts the lookup without a session. It no longer returns the student profile.
