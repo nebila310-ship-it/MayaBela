@@ -340,19 +340,62 @@ class StudentAccountService {
     final student = StudentRegistryService.instance.lookupById(studentId);
     if (student == null || !hasPortalAccount(student)) return null;
 
-    final tempPassword = generateTempPassword(student.schoolId);
     final username = student.loginUsername?.trim();
     if (username == null || username.isEmpty) return null;
 
-    AuthService.updateStudentPassword(
-      username: username,
-      plainPassword: tempPassword,
-      mustChangePassword: true,
+    final user = AuthService.findUser(username) ??
+        RegisteredUser(
+          username: username,
+          password: '',
+          roleKey: AuthService.roleStudent,
+          schoolId: student.schoolId,
+          fullName: student.fullName,
+          linkedStudentId: student.studentId,
+          mustChangePassword: true,
+        );
+    final issued = await SchoolAuthCloudService.instance.issueTemporaryPassword(
+      user: user,
     );
-    await _syncPlainPasswordToCloud(
-      username: username,
-      plainPassword: tempPassword,
+    final tempPassword = issued.password;
+    if (tempPassword == null) return null;
+
+    return rememberIssuedPassword(
+      studentId: student.studentId,
+      password: tempPassword,
+      actor: actor,
     );
+  }
+
+  /// Stores a password the server has already accepted.
+  Future<AdminStudentRecord?> rememberIssuedPassword({
+    required String studentId,
+    required String password,
+    required String actor,
+  }) async {
+    final student = StudentRegistryService.instance.lookupById(studentId);
+    if (student == null || !hasPortalAccount(student)) return null;
+    final username = student.loginUsername?.trim();
+    final tempPassword = password.trim();
+    if (username == null || username.isEmpty || tempPassword.isEmpty) {
+      return null;
+    }
+
+    if (AuthService.findUser(username) == null) {
+      AuthService.registerStudentAccount(
+        fullName: student.fullName,
+        schoolId: student.schoolId,
+        username: username,
+        linkedStudentId: student.studentId,
+        password: tempPassword,
+        mustChangePassword: true,
+      );
+    } else {
+      AuthService.updateStudentPassword(
+        username: username,
+        plainPassword: tempPassword,
+        mustChangePassword: true,
+      );
+    }
 
     final updated = student.copyWith(
       initialPassword: tempPassword,
@@ -419,7 +462,17 @@ class StudentAccountService {
     return student.loginUsername ?? student.studentId;
   }
 
+  /// Password to show or send. A stored password that meets the live policy
+  /// is the one Reset password wrote to the server. The school template is
+  /// only the fallback, and it is on the denied list so it does not qualify.
   String passwordForShare(AdminStudentRecord student) {
+    final stored = student.initialPassword?.trim() ?? '';
+    if (AuthService.meetsPasswordPolicy(
+      stored,
+      username: student.loginUsername,
+    )) {
+      return stored;
+    }
     return resolvedTempPassword(student.schoolId);
   }
 

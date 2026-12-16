@@ -28,6 +28,7 @@ import 'package:mayabela/widgets/admin_staff_ui.dart';
 import 'package:mayabela/widgets/profile_photo_align_dialog.dart';
 import 'package:mayabela/widgets/invite_parent_actions.dart';
 import 'package:mayabela/widgets/student_portal_credentials_card.dart';
+import 'package:mayabela/widgets/issued_password_dialog.dart';
 import 'package:mayabela/widgets/send_driver_credentials.dart';
 import 'package:mayabela/widgets/staff_registry_avatar.dart';
 import 'package:mayabela/widgets/send_teacher_credentials.dart';
@@ -1411,6 +1412,38 @@ class _AdminDriverProfileScreenState extends State<AdminDriverProfileScreen> {
                 value: DriverCredentialsService.instance.passwordFor(driver),
                 color: Colors.amber.shade800,
               ),
+              if (adminMayIssueLoginPassword)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final driverId = driver.driverId;
+                      final username =
+                          DriverCredentialsService.instance.loginFor(driver);
+                      await issueLoginPassword(
+                        context,
+                        fullName: driver.fullName,
+                        username: username,
+                        schoolId: driver.schoolId,
+                        roleKey: AuthService.roleDriver,
+                        signInAs: 'Transport',
+                        email: driver.email,
+                        phone: driver.phone,
+                        linkedDriverId: driverId,
+                        onSaved: (password) async {
+                          DriverRegistryService.instance.saveCredentials(
+                            driverId: driverId,
+                            initialPassword: password,
+                            loginUsername: username,
+                          );
+                        },
+                      );
+                      if (mounted) setState(() {});
+                    },
+                    icon: const Icon(Icons.lock_reset),
+                    label: const Text('Reset password'),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
                 child: Text(

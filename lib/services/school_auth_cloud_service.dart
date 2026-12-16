@@ -1223,6 +1223,25 @@ class SchoolAuthCloudService {
     }
   }
 
+  /// Saves a new sign-in password for an existing school account.
+  /// Returns the password only after the server accepts it.
+  Future<({String? password, String? error})> issueTemporaryPassword({
+    required RegisteredUser user,
+  }) async {
+    final password = AuthService.generateTempPassword();
+    user.mustChangePassword = true;
+    final result = await upsertAccount(user: user, password: password);
+    if (!result.ok) {
+      return (
+        password: null,
+        error: result.errorMessage?.trim().isNotEmpty == true
+            ? result.errorMessage
+            : 'Could not save the new password. Stay signed in as Admin and try again.',
+      );
+    }
+    return (password: password, error: null);
+  }
+
   Future<SchoolAuthCloudResult> upsertAccount({
     required RegisteredUser user,
     String? password,
@@ -1278,7 +1297,8 @@ class SchoolAuthCloudService {
         'schoolId': (user.schoolId ?? AuthService.activeSchoolId ?? '')
             .trim()
             .toUpperCase(),
-        'email': user.email,
+        if (user.email != null && user.email!.trim().isNotEmpty)
+          'email': user.email!.trim(),
         'phone': user.phone,
         'fullName': user.fullName,
         'linkedStudentIds': user.linkedStudentIds,

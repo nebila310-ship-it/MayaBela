@@ -63,7 +63,7 @@ void main() {
   });
 
   test(
-    'shared credentials use the set password even if a unique leftover is stored',
+    'shared credentials use a stored password that meets the live policy',
     () {
       final leftover = AdminStudentRecord(
         studentId: 'STU-1013',
@@ -78,7 +78,7 @@ void main() {
       );
       expect(
         StudentAccountService.instance.passwordForShare(leftover),
-        'EduAba@2026',
+        'EduAba@2-2#SXN#LTQD',
       );
     },
   );

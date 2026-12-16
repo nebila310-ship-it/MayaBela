@@ -34,13 +34,16 @@ class TeacherCredentialsService {
   }
 
   String passwordFor(AdminTeacherRecord teacher) {
-    final stored = teacher.initialPassword?.trim() ?? '';
+    final live =
+        TeacherRegistryService.instance.lookupById(teacher.teacherId) ??
+            teacher;
+    final stored = live.initialPassword?.trim() ?? '';
     if (AuthService.meetsPasswordPolicy(stored)) return stored;
     final generated = AuthService.generateTempPassword();
     TeacherRegistryService.instance.saveCredentials(
-      teacherId: teacher.teacherId,
+      teacherId: live.teacherId,
       initialPassword: generated,
-      loginUsername: teacher.loginUsername,
+      loginUsername: live.loginUsername,
     );
     return generated;
   }
