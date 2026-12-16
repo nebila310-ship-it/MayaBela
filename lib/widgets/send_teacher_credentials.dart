@@ -5,6 +5,8 @@ import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/otp_delivery_service.dart';
 import 'package:mayabela/services/teacher_credentials_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
+import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/widgets/issued_password_dialog.dart';
 import 'package:mayabela/widgets/staff_role_labels.dart';
 
 enum _TeacherCredSendOption { sms, whatsApp, telegram, share }
@@ -268,6 +270,32 @@ class StaffLoginResendBar extends StatelessWidget {
               administrationStaff ? s.sendLoginToStaff : s.sendLoginToTeacher,
             ),
           ),
+          if (adminMayIssueLoginPassword)
+            FilledButton.icon(
+              onPressed: () => issueLoginPassword(
+                context,
+                fullName: teacher.fullName,
+                username: TeacherCredentialsService.instance.loginFor(teacher),
+                schoolId: teacher.schoolId,
+                roleKey: AuthService.roleTeacher,
+                signInAs: administrationStaff
+                    ? 'Administration Staff'
+                    : 'Teacher',
+                email: teacher.email,
+                phone: teacher.phone,
+                linkedTeacherId: teacher.teacherId,
+                onSaved: (password) async {
+                  TeacherRegistryService.instance.saveCredentials(
+                    teacherId: teacher.teacherId,
+                    initialPassword: password,
+                    loginUsername: TeacherCredentialsService.instance
+                        .loginFor(teacher),
+                  );
+                },
+              ),
+              icon: const Icon(Icons.lock_reset),
+              label: const Text('Reset password'),
+            ),
         ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

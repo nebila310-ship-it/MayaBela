@@ -2,16 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:mayabela/models/student_portal.dart';
+import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/student_account_service.dart';
-import 'package:mayabela/services/student_credentials_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
+import 'package:mayabela/services/student_credentials_service.dart';
 import 'package:mayabela/widgets/admin_staff_ui.dart';
+import 'package:mayabela/widgets/issued_password_dialog.dart';
 
 /// Username and temporary password for one enrolled student.
-class StudentPortalCredentialsCard extends StatelessWidget {
+class StudentPortalCredentialsCard extends StatefulWidget {
   const StudentPortalCredentialsCard({super.key, required this.student});
 
   final AdminStudentRecord student;
+
+  @override
+  State<StudentPortalCredentialsCard> createState() =>
+      _StudentPortalCredentialsCardState();
+}
+
+class _StudentPortalCredentialsCardState
+    extends State<StudentPortalCredentialsCard> {
+  AdminStudentRecord get student =>
+      StudentRegistryService.instance.lookupById(widget.student.studentId) ??
+      widget.student;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +102,33 @@ class StudentPortalCredentialsCard extends StatelessWidget {
                   onPressed: () => StudentCredentialsService.instance.share(student),
                   icon: const Icon(Icons.share_outlined, size: 18),
                   label: const Text('Share login'),
+                ),
+              if (adminMayIssueLoginPassword)
+                FilledButton.icon(
+                  key: const ValueKey('student-portal-reset-password'),
+                  onPressed: () async {
+                    final studentId = student.studentId;
+                    await issueLoginPassword(
+                      context,
+                      fullName: student.fullName,
+                      username: username,
+                      schoolId: student.schoolId,
+                      roleKey: AuthService.roleStudent,
+                      signInAs: 'Student',
+                      linkedStudentId: studentId,
+                      onSaved: (password) async {
+                        await StudentAccountService.instance
+                            .rememberIssuedPassword(
+                          studentId: studentId,
+                          password: password,
+                          actor: AuthService.currentUser?.username ?? 'admin',
+                        );
+                      },
+                    );
+                    if (mounted) setState(() {});
+                  },
+                  icon: const Icon(Icons.lock_reset_rounded, size: 18),
+                  label: const Text('Reset password'),
                 ),
             ],
           ),

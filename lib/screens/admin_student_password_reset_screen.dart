@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:mayabela/models/student_portal.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/student_account_service.dart';
-import 'package:mayabela/services/student_credentials_service.dart';
 import 'package:mayabela/services/student_password_reset_store.dart';
+import 'package:mayabela/widgets/issued_password_dialog.dart';
 
 class AdminStudentPasswordResetScreen extends StatefulWidget {
   const AdminStudentPasswordResetScreen({super.key});
@@ -58,13 +58,22 @@ class _AdminStudentPasswordResetScreenState
       studentId: studentId,
       actor: actor,
     );
-    if (updated == null) return;
+    if (updated == null || !mounted) return;
+    final password = updated.initialPassword?.trim() ?? '';
+    if (password.isEmpty) return;
     await StudentPasswordResetStore.instance.resolve(
       requestId,
       resolvedBy: actor,
     );
     if (!mounted) return;
-    await StudentCredentialsService.instance.share(updated);
+    await showIssuedPasswordDialog(
+      context: context,
+      fullName: updated.fullName,
+      username: updated.loginUsername ?? '',
+      schoolId: updated.schoolId,
+      password: password,
+      signInAs: 'Student',
+    );
     await _refresh();
   }
 
