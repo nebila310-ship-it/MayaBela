@@ -4,9 +4,11 @@ import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/bus_live_location_service.dart';
 import 'package:mayabela/services/bus_registry_service.dart';
+import 'package:mayabela/services/driver_credentials_service.dart';
 import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/persistence/bus_persistence_service.dart';
 import 'package:mayabela/services/transport_service.dart';
+import 'package:mayabela/widgets/issued_password_dialog.dart';
 import 'package:mayabela/web_erp/pages/web_buses_page.dart';
 import 'package:mayabela/web_erp/pages/web_hr_register_driver_page.dart';
 import 'package:mayabela/web_erp/pages/web_transport_live_gps_page.dart';
@@ -232,11 +234,88 @@ class _WebTransportDashboardPageState extends State<WebTransportDashboardPage> {
                       ),
                     ),
               ),
+              const SizedBox(height: 20),
+              Text(
+                tr('Drivers'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                decoration: WebErpTheme.cardDecoration(context),
+                child: drivers.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Center(
+                          child: Text(tr('No drivers registered for this school.')),
+                        ),
+                      )
+                    : WebErpHScroll(
+                        child: DataTable(
+                          columns: [
+                            DataColumn(label: Text(tr('Driver'))),
+                            DataColumn(label: Text(tr('Login'))),
+                            DataColumn(label: Text(tr('Bus'))),
+                            DataColumn(label: Text(tr('Route'))),
+                            if (adminMayIssueLoginPassword)
+                              DataColumn(label: Text(tr('Password'))),
+                          ],
+                          rows: [
+                            for (final driver in drivers)
+                              DataRow(
+                                cells: [
+                                  DataCell(Text(driver.fullName)),
+                                  DataCell(Text(
+                                    DriverCredentialsService.instance
+                                        .loginFor(driver),
+                                  )),
+                                  DataCell(Text(driver.busNumber)),
+                                  DataCell(Text(
+                                    driver.routeName.isEmpty
+                                        ? '—'
+                                        : driver.routeName,
+                                  )),
+                                  if (adminMayIssueLoginPassword)
+                                    DataCell(
+                                      TextButton(
+                                        onPressed: () => _resetDriver(driver),
+                                        child: Text(tr('Reset password')),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+              ),
             ],
           ),
         );
       },
     );
+  }
+
+  Future<void> _resetDriver(AdminDriverRecord driver) async {
+    final username = DriverCredentialsService.instance.loginFor(driver);
+    await issueLoginPassword(
+      context,
+      fullName: driver.fullName,
+      username: username,
+      schoolId: driver.schoolId,
+      roleKey: AuthService.roleDriver,
+      signInAs: 'Transport',
+      email: driver.email,
+      phone: driver.phone,
+      linkedDriverId: driver.driverId,
+      onSaved: (password) async {
+        DriverRegistryService.instance.saveCredentials(
+          driverId: driver.driverId,
+          initialPassword: password,
+          loginUsername: username,
+        );
+      },
+    );
+    if (mounted) setState(() {});
   }
 
   Widget _actionTile(
