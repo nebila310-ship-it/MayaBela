@@ -236,7 +236,7 @@ class _WebTransportDashboardPageState extends State<WebTransportDashboardPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                tr('Drivers'),
+                tr('Registered drivers'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
