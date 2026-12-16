@@ -124,9 +124,13 @@ select t.check('student can read class homework file',
   t.can_read(
     t.claims('student', 'stu1', '{"linkedStudentId":"STU1"}'),
     'schools/SCH1/homework_attachments/hw.pdf'));
-select t.check('student can read an exam paper',
-  t.can_read(
+select t.check('student cannot read an exam paper',
+  not t.can_read(
     t.claims('student', 'stu1', '{"linkedStudentId":"STU1"}'),
+    'schools/SCH1/exam_paper_attachments/paper.pdf'));
+select t.check('teacher can read an exam paper',
+  t.can_read(
+    t.claims('teacher', 't1'),
     'schools/SCH1/exam_paper_attachments/paper.pdf'));
 select t.check('student cannot read a grade attachment',
   not t.can_read(

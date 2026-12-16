@@ -754,6 +754,7 @@ class SchoolAuthCloudService {
     String? studentId,
     String? studentName,
     String? username,
+    String? dateOfBirth,
   }) async {
     if (!isAvailable) {
       return const SchoolAuthCloudResult(
@@ -772,6 +773,8 @@ class SchoolAuthCloudService {
           'studentName': studentName.trim(),
         if (username != null && username.trim().isNotEmpty)
           'username': username.trim().toLowerCase(),
+        if (dateOfBirth != null && dateOfBirth.trim().isNotEmpty)
+          'dateOfBirth': dateOfBirth.trim(),
       });
       if (data == null || data['error'] != null) {
         return SchoolAuthCloudResult(

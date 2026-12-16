@@ -2,8 +2,10 @@ import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors
 import {
   adminClient,
   assertNotRateLimited,
+  calendarDateIso,
   findAccountDoc,
   getDoc,
+  sameCalendarDay,
   upsertDoc,
 } from "../_shared/school_auth.ts";
 
@@ -99,12 +101,17 @@ serve(async (req) => {
       }
     }
 
-    if (!studentId) return jsonResponse({ ok: true });
+    if (!studentId || !registry) return jsonResponse({ ok: true });
+
+    const dobIso = calendarDateIso(body?.dob ?? body?.dateOfBirth);
+    if (!dobIso || !sameCalendarDay(registry.dateOfBirth, dobIso)) {
+      return jsonResponse({ ok: true });
+    }
 
     const docId = requestDocId(schoolId, studentId);
     const existing = await getDoc(sb, "student_password_resets", docId, schoolId);
     if (existing && String(existing.status || "") === "pending") {
-      return jsonResponse({ ok: true, id: docId, alreadyPending: true });
+      return jsonResponse({ ok: true });
     }
 
     const now = new Date().toISOString();
@@ -126,7 +133,7 @@ serve(async (req) => {
       schoolId,
     );
 
-    return jsonResponse({ ok: true, id: docId });
+    return jsonResponse({ ok: true });
   } catch (e) {
     const msg = String((e as { message?: string })?.message || e);
     if (msg.includes("rate_limited")) {
