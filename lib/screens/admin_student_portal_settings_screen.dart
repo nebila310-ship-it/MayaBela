@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:mayabela/models/student_portal.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/cloud/document_store.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/student_account_service.dart';
 
@@ -35,6 +36,17 @@ class _AdminStudentPortalSettingsScreenState
     await SchoolRegistryService.instance.load();
     final schoolId = AuthService.activeSchoolId;
     final settings = StudentAccountService.instance.settingsForSchool(schoolId);
+    var template = settings.tempPasswordTemplate;
+    if (schoolId != null && schoolId.trim().isNotEmpty) {
+      try {
+        final secret = await DocumentStore().readDoc(
+          collection: 'school_portal_secrets',
+          docId: schoolId.trim().toUpperCase(),
+        );
+        final stored = secret?['tempPasswordTemplate']?.toString();
+        if (stored != null) template = stored;
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() {
       _enabled = settings.enabled;
@@ -43,7 +55,7 @@ class _AdminStudentPortalSettingsScreenState
       _allowReportDownload = settings.allowReportDownload;
       _allowStudentMessaging = settings.allowStudentMessaging;
       _allowClassRank = settings.allowClassRank;
-      _tempPassword.text = settings.tempPasswordTemplate;
+      _tempPassword.text = template;
       _loaded = true;
     });
   }
@@ -61,11 +73,18 @@ class _AdminStudentPortalSettingsScreenState
     if (school == null) return;
 
     setState(() => _saving = true);
+    try {
+      await DocumentStore().createOrUpdate(
+        collection: 'school_portal_secrets',
+        docId: schoolId.trim().toUpperCase(),
+        data: {'tempPasswordTemplate': _tempPassword.text.trim()},
+      );
+    } catch (_) {}
     final updated = school.copyWith(
       studentPortal: StudentPortalSettings(
         enabled: _enabled,
         minimumGrade: _minimumGrade,
-        tempPasswordTemplate: _tempPassword.text.trim(),
+        tempPasswordTemplate: '',
         allowHomeworkUpload: _allowHomeworkUpload,
         allowReportDownload: _allowReportDownload,
         allowStudentMessaging: _allowStudentMessaging,

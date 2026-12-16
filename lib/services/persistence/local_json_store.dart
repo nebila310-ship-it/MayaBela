@@ -55,4 +55,20 @@ abstract final class LocalJsonStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(key, value);
   }
+
+  static Future<void> clearOnLogout() async {
+    const keep = {
+      'app_language_code',
+      'login_last_school_id',
+      'login_last_school_brand',
+      'login_school_brands_v1',
+      'login_remember_enabled',
+      'login_saved_entries',
+    };
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys()) {
+      if (keep.contains(key)) continue;
+      await prefs.remove(key);
+    }
+  }
 }

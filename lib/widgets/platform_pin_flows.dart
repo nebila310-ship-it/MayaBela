@@ -281,23 +281,22 @@ Future<bool> showPlatformPinDialog(BuildContext context) async {
   await PlatformOwnerService.instance.load();
   if (!context.mounted) return false;
 
-  if (PlatformOwnerService.instance.needsPinSetup) {
-    final created = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      useRootNavigator: true,
-      builder: (context) => const _PlatformPinSetupDialog(),
-    );
-    return created == true;
-  }
-
-  final unlocked = await showDialog<bool>(
+  final unlocked = await showDialog<Object?>(
     context: context,
     barrierDismissible: false,
     useRootNavigator: true,
     builder: (context) => const _PlatformPinDialog(),
   );
-  return unlocked == true;
+  if (unlocked == true) return true;
+  if (unlocked != 'setup' || !context.mounted) return false;
+
+  final created = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    useRootNavigator: true,
+    builder: (context) => const _PlatformPinSetupDialog(),
+  );
+  return created == true;
 }
 
 class _PlatformPinSetupDialog extends StatefulWidget {
@@ -517,6 +516,10 @@ class _PlatformPinDialogState extends State<_PlatformPinDialog> {
         TextButton(
           onPressed: _checking ? null : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _checking ? null : () => Navigator.of(context).pop('setup'),
+          child: const Text('Set up PIN'),
         ),
         FilledButton(
           onPressed: _checking ? null : _tryUnlock,

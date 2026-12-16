@@ -15,9 +15,9 @@ import {
 
 /**
  * Public parent-link check: school + student id + date of birth.
- * No JWT — parents open the invite on a new phone with an empty roster.
- * Returns a confirmation label only (given name + class). Never parent or
- * guardian contacts, medical notes, or the rest of the student row.
+ * Parents open the invite on a new phone with an empty roster, so this
+ * stays unauthenticated. The body is only {ok: true}. It never returns a
+ * name, class, date of birth, or guardian contact.
  */
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -58,19 +58,7 @@ serve(async (req) => {
       return errorResponse("Student not found.", 404, "not_found");
     }
 
-    const resolvedId = String(found?.id || student.studentId || studentId)
-      .trim()
-      .toUpperCase();
-    const payload = publicStudentMatchBody({
-      schoolId,
-      studentId: resolvedId,
-      fullName: student.fullName,
-      className: student.className,
-    });
-    if (!payload.givenName) {
-      return errorResponse("Student not found.", 404, "not_found");
-    }
-    return jsonResponse(payload);
+    return jsonResponse(publicStudentMatchBody());
   } catch (e) {
     const msg = String((e as Error)?.message || e);
     if (msg.includes("rate_limited")) {

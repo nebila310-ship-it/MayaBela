@@ -85,6 +85,11 @@ class GoliveService extends ChangeNotifier {
   final List<GoLiveSignOff> _signOffs = [];
   bool _loaded = false;
 
+  void clearCachedSecrets() {
+    _mfa.clear();
+    _loaded = false;
+  }
+
   @visibleForTesting
   static void resetForTests() {
     instance._mfa.clear();

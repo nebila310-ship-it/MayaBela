@@ -1,9 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, errorResponse, jsonResponse, serve } from "../_shared/cors.ts";
-import { adminClient } from "../_shared/school_auth.ts";
+import { adminClient, getDoc } from "../_shared/school_auth.ts";
 import {
   callerFromMeta,
   DEFAULT_EXAM_PAPER_WORKFLOW,
+  disciplineClassAllowed,
   guardRegistryRecord,
   mayWriteAdmissions,
   preserveTeacherClassAssignments,
@@ -373,6 +374,28 @@ serve(async (req) => {
         OWN_ID_COLLECTIONS.has(collection),
       );
       if (!normalized) continue;
+      if (
+        collection === "discipline_cases" &&
+        !priorRows.has(normalized.docId)
+      ) {
+        const studentId = String(normalized.record.studentId || "")
+          .trim()
+          .toUpperCase();
+        const student = studentId
+          ? await getDoc(sb, "student_registry", studentId, schoolId)
+          : null;
+        const studentClass = String(student?.className || "").trim();
+        if (!student || !disciplineClassAllowed(writer, studentClass)) {
+          skipped++;
+          continue;
+        }
+        normalized.docId = `DSC-${crypto.randomUUID()}`;
+        normalized.record.studentId = studentId;
+        normalized.record.className = studentClass;
+        const studentName = String(student.fullName || student.name || "")
+          .trim();
+        if (studentName) normalized.record.studentName = studentName;
+      }
       // teacher_registry must never be an auth privilege vector.
       if (collection === "teacher_registry") {
         const priorRow = await sb

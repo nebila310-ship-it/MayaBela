@@ -8,6 +8,9 @@ export type RegistryCaller = {
   staffRoles: string[];
   permissions: string[];
   studentIds: string[];
+  linkedTeacherId?: string;
+  displayName?: string;
+  assignedClassNames?: string[];
 };
 
 // Fields only the Student Affairs desk (or the desk a case is escalated to)
@@ -169,6 +172,9 @@ export function callerFromMeta(meta: Record<string, unknown>): RegistryCaller {
     staffRoles: stringList(meta.staffRoles).map(canonicalStaffRole),
     permissions: stringList(meta.permissions),
     studentIds: studentIds.filter((id) => id.length > 0),
+    linkedTeacherId: upperTrim(meta.linkedTeacherId || meta.linked_teacher_id),
+    displayName: String(meta.fullName || meta.displayName || "").trim(),
+    assignedClassNames: stringList(meta.assignedClassNames),
   };
 }
 
@@ -356,6 +362,19 @@ export function isDisciplineDesk(c: RegistryCaller): boolean {
     holdsStaffRole(c.staffRoles, "student_affairs");
 }
 
+/** A classroom teacher may file a case only for a class they are assigned. */
+export function disciplineClassAllowed(
+  caller: RegistryCaller,
+  className: string,
+): boolean {
+  if (caller.role === "admin" || isDisciplineDesk(caller)) return true;
+  const want = className.trim().toUpperCase();
+  if (!want) return false;
+  return (caller.assignedClassNames ?? []).some(
+    (name) => name.trim().toUpperCase() === want,
+  );
+}
+
 /** Academic office that may acknowledge curriculum notes. Matches canManage('academic'). */
 export function isCurriculumLead(caller: RegistryCaller): boolean {
   return hasAny(
@@ -427,12 +446,10 @@ function guardDisciplineCase(
 
   const out = { ...record };
   if (!prior) {
-    if (
-      caller.username &&
-      lowerTrim(out.reporterId) !== caller.username
-    ) {
-      out.reporterId = caller.username;
-    }
+    const reporterId = caller.linkedTeacherId || caller.username;
+    if (reporterId) out.reporterId = reporterId;
+    out.reporterName = caller.displayName || caller.username;
+    out.reporterRole = caller.role;
   } else {
     for (const field of DISCIPLINE_IDENTITY_FIELDS) {
       copyPriorField(out, prior, field);

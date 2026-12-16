@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:mayabela/database/supabase/supabase_bootstrap.dart';
-import 'package:mayabela/services/parent_invite_link.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 
 /// Verify a child for parent signup on any device.
@@ -9,7 +8,8 @@ import 'package:mayabela/services/student_registry_service.dart';
 /// Local roster first (school PC already has the student). If that misses,
 /// call the public `school-verify-student` function and remember the hit so
 /// the rest of the signup/link flow can keep using [StudentRegistryService].
-/// The cloud match returns a confirmation label only — never parent phones.
+/// The cloud match is a boolean. The label is the student id the parent
+/// already typed, never a name or class returned by the server.
 class ParentStudentVerifyService {
   ParentStudentVerifyService._();
   static final instance = ParentStudentVerifyService._();
@@ -81,7 +81,12 @@ class ParentStudentVerifyService {
               '${dateOfBirth.day.toString().padLeft(2, '0')}',
         },
       );
-      return recordFromCloud(res.data);
+      return recordFromCloud(
+        res.data,
+        schoolId: schoolId,
+        studentId: studentId,
+        dateOfBirth: dateOfBirth,
+      );
     } catch (e) {
       if (kDebugMode) {
         debugPrint('school-verify-student failed: $e');
@@ -91,35 +96,28 @@ class ParentStudentVerifyService {
   }
 
   @visibleForTesting
-  static AdminStudentRecord? recordFromCloud(Object? data) {
+  static AdminStudentRecord? recordFromCloud(
+    Object? data, {
+    String? schoolId,
+    String? studentId,
+    DateTime? dateOfBirth,
+  }) {
     if (data is! Map) return null;
     if (data['ok'] != true) return null;
-    final id = data['studentId']?.toString().trim().toUpperCase() ?? '';
-    final school = data['schoolId']?.toString().trim().toUpperCase() ?? '';
-    final name = _cloudConfirmName(data);
-    if (id.isEmpty || school.isEmpty || name.isEmpty) return null;
-    final dob =
-        ParentInviteLink.parseDob(data['dateOfBirth']?.toString() ?? '') ??
-        DateTime.now();
-    final className = data['className']?.toString().trim() ?? '';
+    final id = (studentId ?? data['studentId']?.toString() ?? '')
+        .trim()
+        .toUpperCase();
+    final school = (schoolId ?? data['schoolId']?.toString() ?? '')
+        .trim()
+        .toUpperCase();
+    if (id.isEmpty || school.isEmpty) return null;
     return AdminStudentRecord(
       studentId: id,
-      fullName: name,
-      grade: className,
-      className: className,
+      fullName: id,
+      grade: '',
+      className: '',
       schoolId: school,
-      dateOfBirth: dob,
+      dateOfBirth: dateOfBirth ?? DateTime.utc(2000, 1, 1),
     );
-  }
-
-  static String _cloudConfirmName(Map data) {
-    final given = data['givenName']?.toString().trim() ?? '';
-    if (given.isNotEmpty) return given;
-    final full = data['fullName']?.toString().trim() ?? '';
-    if (full.isEmpty) return '';
-    return full.split(RegExp(r'\s+')).firstWhere(
-          (part) => part.isNotEmpty,
-          orElse: () => full,
-        );
   }
 }
