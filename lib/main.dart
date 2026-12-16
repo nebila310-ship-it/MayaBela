@@ -79,12 +79,20 @@ import 'package:mayabela/setup/dashboard_setup.dart';
 
 import 'package:mayabela/theme/app_theme.dart';
 import 'package:mayabela/widgets/app_lock_gate.dart';
+import 'package:mayabela/platform/browser_record_purge_stub.dart'
+    if (dart.library.js_interop) 'package:mayabela/platform/browser_record_purge_web.dart'
+    as browser_records;
 import 'package:mayabela/platform/login_chrome_brand.dart';
+import 'package:mayabela/services/persistence/web_school_record_storage_guard.dart';
 import 'package:mayabela/widgets/launch_school_splash.dart';
 import 'package:mayabela/widgets/system_nav_safe_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Before any preference read, so a student sign-in cannot revive the
+  // school cache a previous session left in the browser.
+  WebSchoolRecordStorageGuard.install();
+  browser_records.purgeDisallowedBrowserRecords();
   CrashReporting.install();
   await runZonedGuarded(
     () async {
