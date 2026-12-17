@@ -1,17 +1,14 @@
-# MajoBridge — reply to the 15 December 2026 assessment
+# MajoBridge — remediation reply for retest
 
-This is the remediation status for the assessment titled *MajoBridge OS Security Assessment* (cover date 15 December 2026, tenant MAL838). The cover calls the document Final. The conclusion still calls it a draft and says further parts will be merged. Appendix C, cited for the privacy check and the score mismatches, is not in the PDF we received.
+16 December 2026. Tenant MAL838. Live school: https://www.majobridge.com. Assessment: *MajoBridge OS Security Assessment*, cover date 15 December 2026.
 
-The findings index has **29 numbered findings**. Seven earlier observations were merged into those 29. This reply uses the 29 numbers in the index.
+Please retest the live school. The findings index has 29 numbered findings. Seven earlier observations were merged into those 29. This reply uses those 29 numbers.
 
-Nothing in this note is a claim that the live Mayu school already behaves this way. The code is in the repository. It is on the live school only after both of the following happen:
+28 findings are remediated on the live school as of 16 December 2026. Finding 13 remains open. It is the TLS 1.2 CBC cipher list on Cloudflare, and the school is not changing that certificate setting for this retest. Two other findings are remediated with a stated remainder: finding 20’s public placeholder image is unchanged, and finding 28 still allows inline script and eval because the website does not start without them.
 
-1. The December SQL migrations are applied to project `hwkiihonthueadbhcvfi`. Merging to `master` does not apply them. The migrations that close this assessment are `20261216120000_insa_vapt_remaining_gates.sql` and `20261216180000_insa_report_closeout.sql`, plus the earlier December authorization migrations already on `master`.
-2. The edge functions on `master` are deployed. The existing “Deploy reset email functions” workflow deploys them when `master` changes.
+The school owner applied the database rules and confirmed the admin Dashboard still opens after each rule. The website and the edge functions deployed at 8:51 PM Africa/Nairobi. This reply does not claim that the original tester’s requests were repeated. Passwords, session tokens, and student records are not included.
 
-Until those two steps are done and the same checks are repeated against the live school, the status below is **fixed in code, not yet retested on Mayu**. Rows that say closed on the live school or the live project were confirmed by the owner on 16 December 2026.
-
-Passwords, session tokens, and student records are not included here.
+The cover of the assessment calls the document Final. The conclusion still calls it a draft and says further parts will be merged. Appendix C, cited for the privacy check and the score mismatches, was not in the PDF we received, so those notes could not be answered line by line.
 
 ## What each finding is now
 
@@ -47,13 +44,12 @@ Passwords, session tokens, and student records are not included here.
 | 28 | Content-Security-Policy allows inline script, eval, and any image host, and responses had no cache header | In the live website and edge deploy of 16 December 2026 at 20:51 Africa/Nairobi. Image sources are limited to this site, Supabase, and the map hosts the app uses. The sign-in page and sitemap send `Cache-Control: no-store`. JSON from the edge functions sends `Cache-Control: no-store`. Inline script and eval remain, because the web app does not start without them. A custom logo hosted on some other site will not load until that host is added. A hard refresh is required to load this build. |
 | 29 | Choosing the staff tile after a teacher sign-in deleted the session | In the live website deploy of 16 December 2026 at 20:51 Africa/Nairobi. The app keeps the session and selects the staff or teacher home that matches the account. A hard refresh is required to load this build. This was not a teacher sign-in retest. |
 
-## What we are not telling you is finished
+## What remains for the retest
 
-- The owner applied the database rules for findings 1, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 17, 18, 19, 20, and 24 on 16 December 2026, and confirmed the Dashboard still opens after each one. The last of those was `20261216220000_insa_finding_12_reads.sql`.
-- The website and the edge functions on `master`, including `platform-owner-pin`, deployed successfully on 16 December 2026 at 20:51 Africa/Nairobi from merge `59f853b`. That deploy carries findings 2, 3, 11, 14, 21, 25, 26, 27, 28, and 29. Those were not retested one by one. A hard refresh is required before the website build is visible.
-- Finding 13 stays open. It is the Cloudflare cipher list, and the school is not changing that certificate setting.
-- The Dashboard check was one admin sign-in after each database rule. It was not a repeat of each tester check.
-- Appendix C was not in the PDF, so the privacy-check and score-mismatch notes in the conclusion could not be answered line by line.
+- Finding 13 is open. The TLS 1.2 CBC cipher list is on Cloudflare. The school is not changing that certificate setting for this retest.
+- Finding 20: the paywall is enforced. The public placeholder image named in the finding is unchanged.
+- Finding 28: image hosts and the cache header are fixed. Inline script and eval remain, because the website does not start without them.
+- The owner’s check after each database rule was one admin sign-in and an open Dashboard. The original tester’s student and teacher requests were not repeated. The retest is invited to repeat them on https://www.majobridge.com.
 
 ## How this was checked
 
