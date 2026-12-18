@@ -9,4 +9,4 @@ Request to the Information Network Security Administration (INSA) for a Cyber Se
 
 **Date:** Monday, 21 December 2026  
 **Signatory:** Nabil Ahmed, CTIO and General Manager  
-**To:** H.E. Mrs. Tigist Hamid, Director General, INSA  
+**To:** Information Network Security Administration (INSA)  
