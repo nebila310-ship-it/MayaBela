@@ -26,6 +26,10 @@ void main() {
       BrowserStoragePolicy.allows('flutter.persisted_grade_reports'),
       isFalse,
     );
+    expect(
+      BrowserStoragePolicy.allows('flutter.persisted_teacher_registry'),
+      isFalse,
+    );
     expect(BrowserStoragePolicy.allows('flutter.app_language_code'), isTrue);
     expect(BrowserStoragePolicy.allows('flutter.session_username'), isTrue);
     expect(BrowserStoragePolicy.allows('mayabela_school_splash'), isTrue);

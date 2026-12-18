@@ -35,7 +35,7 @@ class SectionTeacherAssignmentService {
   }) async {
     TeacherRegistryService.instance.updateTeacher(updated);
     SchoolDataService.instance.setTeacherAssignmentsFromRegistry(updated);
-    await TeacherPersistenceService.instance.saveRegistryFromService();
+    await TeacherPersistenceService.instance.saveClassAssignments(updated);
     await ClassStructureService.instance.syncAfterTeacherAssignments(
       previousClassNames: previousClassNames,
       nextClassNames: updated.classAssignments.map((a) => a.className),

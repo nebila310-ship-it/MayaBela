@@ -93,10 +93,25 @@ Future<void> showAssignHomeroomTeacherDialog({
   );
 
   if (ok != true || !context.mounted) return;
-  await SectionTeacherAssignmentService.instance.setHomeroomTeacher(
-    className: className,
-    teacherId: selected,
-  );
+  try {
+    await SectionTeacherAssignmentService.instance.setHomeroomTeacher(
+      className: className,
+      teacherId: selected,
+    );
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Could not save the homeroom teacher to the cloud. Wait until Ready, then assign again.',
+          ),
+          backgroundColor: Colors.red.shade700,
+          duration: const Duration(seconds: 8),
+        ),
+      );
+    }
+    return;
+  }
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -202,11 +217,26 @@ Future<void> showAssignSubjectTeacherDialog({
   );
 
   if (ok != true || selected == null || !context.mounted) return;
-  await SectionTeacherAssignmentService.instance.upsertSubjectTeacher(
-    className: className,
-    teacherId: selected!,
-    subjects: subjects,
-  );
+  try {
+    await SectionTeacherAssignmentService.instance.upsertSubjectTeacher(
+      className: className,
+      teacherId: selected!,
+      subjects: subjects,
+    );
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Could not save subject assignments to the cloud. Wait until Ready, then assign again.',
+          ),
+          backgroundColor: Colors.red.shade700,
+          duration: const Duration(seconds: 8),
+        ),
+      );
+    }
+    return;
+  }
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
