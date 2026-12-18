@@ -120,7 +120,7 @@ void main() {
     expect(uniqueRejected, 'invalid');
   });
 
-  test('first-login student still signs in with the school template', () {
+  test('reset unique password is not replaced by the school template', () {
     final student = StudentRegistryService.instance.addStudent(
       schoolId: schoolId,
       fullName: 'Sami Leftover',
@@ -153,10 +153,20 @@ void main() {
       AuthService.validateLogin(
         roleKey: AuthService.roleStudent,
         username: username,
-        password: 'EduAba@2026',
+        password: 'EduAba@2-2#SXN#LTQD',
         schoolId: schoolId,
       ),
       isNull,
+    );
+    AuthService.currentUser = null;
+    expect(
+      AuthService.validateLogin(
+        roleKey: AuthService.roleStudent,
+        username: username,
+        password: 'EduAba@2026',
+        schoolId: schoolId,
+      ),
+      'invalid',
     );
   });
 

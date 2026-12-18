@@ -854,16 +854,43 @@ export function resolvedStudentPortalTempPassword(
 }
 
 /**
- * Students may sign in with the school template only before they choose their
- * own password, or when the cloud account has no stored secret yet.
+ * Students may sign in with the school template only when the cloud account
+ * has no stored secret yet. A unique Reset password hash must stay until
+ * the student changes it — `mustChangePassword` must not reopen the template
+ * as a login that overwrites that hash.
  */
 export function studentMayUsePortalTempPassword(
-  account: Record<string, unknown> | null | undefined,
+  _account: Record<string, unknown> | null | undefined,
   hasStoredSecret: boolean,
 ): boolean {
-  if (!hasStoredSecret) return true;
-  if (account?.mustChangePassword) return true;
-  return account?.firstLoginCompleted === false;
+  return !hasStoredSecret;
+}
+
+/** Profile upserts must not replace a live login hash unless Reset password said so. */
+export function shouldReplaceLoginSecret(opts: {
+  replacePassword?: boolean;
+  hasExistingSecret: boolean;
+}): boolean {
+  if (!opts.hasExistingSecret) return true;
+  return opts.replacePassword === true;
+}
+
+export function hasUsableLoginSecret(
+  secrets: Array<Record<string, unknown> | null | undefined>,
+  account?: Record<string, unknown> | null,
+): boolean {
+  for (const secret of secrets) {
+    const hash = typeof secret?.passwordHash === "string"
+      ? secret.passwordHash
+      : "";
+    if (hash.startsWith("$2") || hash.startsWith("sha256:")) return true;
+  }
+  const accountHash = typeof account?.passwordHash === "string"
+    ? account.passwordHash
+    : "";
+  if (accountHash.length > 0) return true;
+  const legacy = typeof account?.password === "string" ? account.password : "";
+  return legacy.length > 0;
 }
 
 /** Passwords a first-login student may use (school template + current default). */

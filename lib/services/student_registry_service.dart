@@ -982,7 +982,12 @@ class StudentRegistryService {
       for (final record in incoming) {
         final idx = _indexOfPersistedStudent(record);
         if (idx >= 0) {
-          _students[idx] = record;
+          final previous = _students[idx];
+          final incomingPass = record.initialPassword?.trim() ?? '';
+          final previousPass = previous.initialPassword?.trim() ?? '';
+          _students[idx] = incomingPass.isEmpty && previousPass.isNotEmpty
+              ? record.copyWith(initialPassword: previous.initialPassword)
+              : record;
         } else {
           _students.add(record);
         }

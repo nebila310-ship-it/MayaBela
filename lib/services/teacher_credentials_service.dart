@@ -37,15 +37,7 @@ class TeacherCredentialsService {
     final live =
         TeacherRegistryService.instance.lookupById(teacher.teacherId) ??
             teacher;
-    final stored = live.initialPassword?.trim() ?? '';
-    if (AuthService.meetsPasswordPolicy(stored)) return stored;
-    final generated = AuthService.generateTempPassword();
-    TeacherRegistryService.instance.saveCredentials(
-      teacherId: live.teacherId,
-      initialPassword: generated,
-      loginUsername: live.loginUsername,
-    );
-    return generated;
+    return live.initialPassword?.trim() ?? '';
   }
 
   bool isAdministrationStaff(AdminTeacherRecord teacher) =>
@@ -56,7 +48,10 @@ class TeacherCredentialsService {
       teacher.schoolId,
     );
     final login = loginFor(teacher);
-    final password = passwordFor(teacher);
+    final stored = passwordFor(teacher);
+    final password = stored.isEmpty
+        ? 'use Reset password on the staff card'
+        : stored;
     final staff = isAdministrationStaff(teacher);
     final accountLine = staff
         ? 'Your administration staff account is ready:'

@@ -476,7 +476,12 @@ class DriverRegistryService {
         final index =
             _drivers.indexWhere((item) => item.driverId == driver.driverId);
         if (index >= 0) {
-          _drivers[index] = driver;
+          final previous = _drivers[index];
+          final incomingPass = driver.initialPassword?.trim() ?? '';
+          final previousPass = previous.initialPassword?.trim() ?? '';
+          _drivers[index] = incomingPass.isEmpty && previousPass.isNotEmpty
+              ? driver.copyWith(initialPassword: previous.initialPassword)
+              : driver;
         } else {
           _drivers.add(driver);
         }

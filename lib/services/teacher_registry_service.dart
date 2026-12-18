@@ -311,6 +311,11 @@ class AdminTeacherRecord {
     if (next.schoolId.trim().isEmpty && previous.schoolId.trim().isNotEmpty) {
       next = next.copyWith(schoolId: previous.schoolId);
     }
+    final incomingPass = incoming.initialPassword?.trim() ?? '';
+    final previousPass = previous.initialPassword?.trim() ?? '';
+    if (incomingPass.isEmpty && previousPass.isNotEmpty) {
+      next = next.copyWith(initialPassword: previous.initialPassword);
+    }
     return next;
   }
 
@@ -669,10 +674,10 @@ class TeacherRegistryService {
     final existing = lookupById(teacherId);
     if (existing == null) return;
     final pass = initialPassword.trim();
-    final safePass = AuthService.usableTempPassword(pass);
+    if (pass.isEmpty) return;
     _replace(
       existing.copyWith(
-        initialPassword: safePass,
+        initialPassword: pass,
         loginUsername: loginUsername ?? existing.loginUsername,
       ),
     );
