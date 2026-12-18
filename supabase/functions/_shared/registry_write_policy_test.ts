@@ -153,6 +153,12 @@ Deno.test("students and parents cannot award or hijack scholarships", () => {
   );
   expect(awarded?.status === "applied", "a new application stays applied");
   expect(awarded?.studentId === "STU1", "the application stays on the caller");
+  const eligible = guardRegistryRecord(
+    "scholarships",
+    { id: "SCH2", studentId: "STU1", status: "eligible" },
+    student,
+  );
+  expect(eligible?.status === "eligible", "a qualifying application stays eligible");
   const hijack = guardRegistryRecord(
     "scholarships",
     { id: "SCH9", studentId: "STU1", status: "awarded" },
