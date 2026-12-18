@@ -940,7 +940,13 @@ class CloudAppStore {
   Future<void> _flushQueuedMutations() async {
     final items = CloudOutboxService.instance.snapshotMutations();
     if (items.isEmpty) return;
-    final jwtSchool = SchoolAuthCloudService.accessTokenSchoolId();
+    var jwtSchool = SchoolAuthCloudService.accessTokenSchoolId();
+    if ((jwtSchool ?? '').trim().isEmpty) {
+      await SchoolAuthCloudService.instance.ensureValidSchoolJwt(
+        forceRefresh: true,
+      );
+      jwtSchool = SchoolAuthCloudService.accessTokenSchoolId();
+    }
     if ((jwtSchool ?? '').trim().isEmpty) {
       if (kDebugMode) {
         debugPrint('[CloudAppStore] outbox flush skipped: JWT has no school');
@@ -1031,9 +1037,12 @@ class CloudAppStore {
             await CloudOutboxService.instance.ack(m.collection, m.docId);
           }
         } else if (isPermanentAuthDenial(
-          errorCode: r.errorCode,
-          errorMessage: r.errorMessage,
-        )) {
+              errorCode: r.errorCode,
+              errorMessage: r.errorMessage,
+            ) &&
+            (SchoolAuthCloudService.accessTokenSchoolId() ?? '')
+                .trim()
+                .isNotEmpty) {
           // The edge function will keep returning 403. Ack so the 5-second
           // sync does not POST the same registry batch again.
           for (final m in entry.value) {

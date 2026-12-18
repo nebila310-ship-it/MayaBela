@@ -1175,9 +1175,9 @@ class SchoolAuthCloudService {
     }
     try {
       await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
-      try {
-        await SupabaseBootstrap.client.auth.refreshSession();
-      } catch (_) {}
+      // Do not refresh a still-valid token: that can drop school claims and
+      // make every registry upsert wait in the outbox.
+      await ensureValidSchoolJwt();
 
       final payload = records
           .map(
