@@ -12,6 +12,7 @@ import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/enrollment_service.dart';
 import 'package:mayabela/services/persistence/cloud_app_store.dart';
 import 'package:mayabela/services/persistence/cloud_outbox_service.dart';
+import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/cloud/cloud_idle_sync.dart';
 import 'package:mayabela/services/cloud/cloud_sync_engine.dart';
 import 'package:mayabela/services/cloud/cloud_sync_flags.dart';
@@ -50,8 +51,9 @@ abstract final class SessionCloudSync {
         CloudSyncProgressService.instance.reset();
         return;
       }
-      // Drop sticky Queued state from previous failed auth sessions.
       await CloudOutboxService.instance.ensureLoaded();
+      if (!_isLive(generation)) return;
+      await TeacherPersistenceService.instance.applyQueuedTeachersToRegistry();
       if (!_isLive(generation)) return;
       if (!await SchoolAuthCloudService.instance.ensureValidSchoolJwt()) {
         if (!_isLive(generation)) return;
@@ -402,11 +404,11 @@ abstract final class SessionCloudSync {
       // Then upload school directories (clear router route) before Ready.
       progress.step('Uploading to cloud…');
       try {
-        await CloudSyncRouter.publishActiveSchoolDirectories().timeout(
+        await CloudAppStore.instance.uploadLocalLeftoversToCloud().timeout(
           _cloudPullTimeout,
         );
         if (!_isLive(generation)) return;
-        await CloudAppStore.instance.uploadLocalLeftoversToCloud().timeout(
+        await CloudSyncRouter.publishActiveSchoolDirectories().timeout(
           _cloudPullTimeout,
         );
       } catch (e) {
@@ -437,6 +439,7 @@ abstract final class SessionCloudSync {
       CloudBootstrapService.resetIfRegistriesEmpty();
 
       progress.step('Downloading from cloud…');
+      await TeacherPersistenceService.instance.applyQueuedTeachersToRegistry();
       await CloudAppStore.instance
           .pullForAdminSession()
           .timeout(_adminCloudPullTimeout);
@@ -444,11 +447,11 @@ abstract final class SessionCloudSync {
 
       progress.step('Uploading to cloud…');
       try {
-        await CloudSyncRouter.publishActiveSchoolDirectories()
-            .timeout(_adminCloudPullTimeout);
-        if (!_isLive(generation)) return;
         await CloudAppStore.instance
             .uploadLocalLeftoversToCloud()
+            .timeout(_adminCloudPullTimeout);
+        if (!_isLive(generation)) return;
+        await CloudSyncRouter.publishActiveSchoolDirectories()
             .timeout(_adminCloudPullTimeout);
       } catch (e) {
         if (kDebugMode) {

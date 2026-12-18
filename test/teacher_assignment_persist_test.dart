@@ -163,4 +163,56 @@ void main() {
     TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
     await CloudOutboxService.instance.resetForTest();
   });
+
+  test('queued assignment comes back after the local registry is emptied',
+      () async {
+    await CloudOutboxService.instance.resetForTest();
+    SharedPreferences.setMockInitialValues({});
+    final teacher = sampleTeacher();
+    await TeacherPersistenceService.instance.saveClassAssignments(teacher);
+    final id = teacher.teacherId;
+    TeacherRegistryService.instance.removeTeacher(id);
+    expect(TeacherRegistryService.instance.lookupById(id), isNull);
+
+    await TeacherPersistenceService.instance.applyQueuedTeachersToRegistry();
+    final restored = TeacherRegistryService.instance.lookupById(id)!;
+    expect(restored.classAssignments.map((a) => a.className).toSet(), {
+      'Grade 4A',
+      'Grade 5B',
+    });
+    expect(
+      restored.classAssignments.expand((a) => a.subjectNames).toSet(),
+      {'Mathematics', 'English', 'Science'},
+    );
+
+    TeacherRegistryService.instance.removeTeacher(id);
+    await CloudOutboxService.instance.resetForTest();
+  });
+
+  test('queued assignment survives a cloud pull that omitted classes',
+      () async {
+    await CloudOutboxService.instance.resetForTest();
+    SharedPreferences.setMockInitialValues({});
+    final teacher = sampleTeacher();
+    await TeacherPersistenceService.instance.saveClassAssignments(teacher);
+    final id = teacher.teacherId;
+    TeacherRegistryService.instance.removeTeacher(id);
+
+    await TeacherPersistenceService.instance.applyQueuedTeachersToRegistry();
+    final poor = Map<String, dynamic>.from(teacher.toMap())
+      ..['classAssignments'] = const []
+      ..['assignedClass'] = '';
+    TeacherRegistryService.instance.applyPersistedTeachers([
+      AdminTeacherRecord.fromMap(poor),
+    ]);
+
+    final restored = TeacherRegistryService.instance.lookupById(id)!;
+    expect(restored.classAssignments.map((a) => a.className).toSet(), {
+      'Grade 4A',
+      'Grade 5B',
+    });
+
+    TeacherRegistryService.instance.removeTeacher(id);
+    await CloudOutboxService.instance.resetForTest();
+  });
 }
