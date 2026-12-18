@@ -8,6 +8,8 @@ Send the same form to every commission-based field salesperson so returned propo
 - Blank PDF to send: [MaJo_Bridge_Commission_Sales_Proposal_Template.pdf](MaJo_Bridge_Commission_Sales_Proposal_Template.pdf)
 - Applicants type in the yellow boxes, then **Print → Save as PDF**.
 - Return address: `majobridgetech@gmail.com` with subject `Commission proposal — [name]`.
+- Download now (GitHub): [PDF](https://raw.githubusercontent.com/nebila310-ship-it/MayaBela/cursor/commission-sales-template-ff2b/docs/proposals/MaJo_Bridge_Commission_Sales_Proposal_Template.pdf)
+- After this branch is on `master`, public page: https://smartschool.majobridge.com/sales-proposal.html
 
 ## Lebawi International Academy — technical proposal
 
