@@ -1,6 +1,5 @@
 import 'package:share_plus/share_plus.dart';
 
-import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/otp_delivery_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
@@ -26,16 +25,17 @@ class DriverCredentialsService {
   String passwordFor(AdminDriverRecord driver) {
     final live =
         DriverRegistryService.instance.lookupById(driver.driverId) ?? driver;
-    final stored = live.initialPassword?.trim() ?? '';
-    if (AuthService.meetsPasswordPolicy(stored)) return stored;
-    return AuthService.generateTempPassword();
+    return live.initialPassword?.trim() ?? '';
   }
 
   String buildMessage(AdminDriverRecord driver) {
     final schoolName =
         SchoolRegistryService.instance.displayName(driver.schoolId);
     final login = loginFor(driver);
-    final password = passwordFor(driver);
+    final stored = passwordFor(driver);
+    final password = stored.isEmpty
+        ? 'use Reset password on the transport card'
+        : stored;
 
     return '''Welcome to $appName!
 

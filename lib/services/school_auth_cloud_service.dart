@@ -1230,7 +1230,11 @@ class SchoolAuthCloudService {
   }) async {
     final password = AuthService.generateTempPassword();
     user.mustChangePassword = true;
-    final result = await upsertAccount(user: user, password: password);
+    final result = await upsertAccount(
+      user: user,
+      password: password,
+      replacePassword: true,
+    );
     if (!result.ok) {
       return (
         password: null,
@@ -1245,6 +1249,7 @@ class SchoolAuthCloudService {
   Future<SchoolAuthCloudResult> upsertAccount({
     required RegisteredUser user,
     String? password,
+    bool replacePassword = false,
     List<String>? staffRoles,
     List<String>? staffPermissions,
     Map<String, dynamic>? teacherRecord,
@@ -1258,6 +1263,7 @@ class SchoolAuthCloudService {
     return _upsertAccountOnce(
       user: user,
       password: password,
+      replacePassword: replacePassword,
       staffRoles: staffRoles,
       staffPermissions: staffPermissions,
       teacherRecord: teacherRecord,
@@ -1268,6 +1274,7 @@ class SchoolAuthCloudService {
   Future<SchoolAuthCloudResult> _upsertAccountOnce({
     required RegisteredUser user,
     String? password,
+    bool replacePassword = false,
     List<String>? staffRoles,
     List<String>? staffPermissions,
     Map<String, dynamic>? teacherRecord,
@@ -1308,6 +1315,7 @@ class SchoolAuthCloudService {
         'linkedStudentId': user.linkedStudentId,
         'mustChangePassword': user.mustChangePassword,
         if (password != null && password.isNotEmpty) 'password': password,
+        if (replacePassword) 'replacePassword': true,
         if (staffRoles != null) 'staffRoles': staffRoles,
         if (staffPermissions != null) 'staffPermissions': staffPermissions,
         if (teacherPayload != null) 'teacherRecord': teacherPayload,
@@ -1321,6 +1329,7 @@ class SchoolAuthCloudService {
             return _upsertAccountOnce(
               user: user,
               password: password,
+              replacePassword: replacePassword,
               staffRoles: staffRoles,
               staffPermissions: staffPermissions,
               teacherRecord: teacherRecord,
@@ -1355,6 +1364,7 @@ class SchoolAuthCloudService {
           return _upsertAccountOnce(
             user: user,
             password: password,
+            replacePassword: replacePassword,
             staffRoles: staffRoles,
             staffPermissions: staffPermissions,
             teacherRecord: teacherRecord,

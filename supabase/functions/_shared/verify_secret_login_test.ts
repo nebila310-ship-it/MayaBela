@@ -3,6 +3,9 @@ import {
   acceptedStudentFirstLoginPasswords,
   bcryptHash,
   chooseLoginSecrets,
+  hasUsableLoginSecret,
+  shouldReplaceLoginSecret,
+  studentMayUsePortalTempPassword,
   verifySecret,
 } from "./school_auth.ts";
 
@@ -93,4 +96,39 @@ Deno.test("school first-login template is accepted even if denylisted", () => {
     studentPortal: { tempPasswordTemplate: "Welcome12!" },
   });
   assertEquals(passwords.includes("Welcome12!"), true);
+});
+
+Deno.test("reset password does not reopen the school template", () => {
+  assertEquals(studentMayUsePortalTempPassword(null, false), true);
+  assertEquals(
+    studentMayUsePortalTempPassword({ mustChangePassword: true }, true),
+    false,
+  );
+  assertEquals(
+    studentMayUsePortalTempPassword({ firstLoginCompleted: false }, true),
+    false,
+  );
+});
+
+Deno.test("profile upsert keeps an existing secret unless Reset password", () => {
+  assertEquals(
+    shouldReplaceLoginSecret({ hasExistingSecret: false }),
+    true,
+  );
+  assertEquals(
+    shouldReplaceLoginSecret({ hasExistingSecret: true }),
+    false,
+  );
+  assertEquals(
+    shouldReplaceLoginSecret({
+      hasExistingSecret: true,
+      replacePassword: true,
+    }),
+    true,
+  );
+  assertEquals(
+    hasUsableLoginSecret([{ passwordHash: "$2b$issued" }]),
+    true,
+  );
+  assertEquals(hasUsableLoginSecret([{}], { fullName: "A" }), false);
 });

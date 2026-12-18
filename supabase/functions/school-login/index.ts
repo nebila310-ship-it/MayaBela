@@ -194,21 +194,14 @@ serve(async (req) => {
     if (
       !ok &&
       roleKey === "student" &&
-      firstLoginPasswords.includes(String(password))
+      firstLoginPasswords.includes(String(password)) &&
+      studentMayUsePortalTempPassword(found.data, hasStoredSecret)
     ) {
-      const roster = await findStudentRegistryForLogin(
-        sb,
-        usernameInput,
-        schoolIdInput,
-      );
-      const allowTemplate = roster
-        ? roster.data.firstLoginCompleted !== true
-        : studentMayUsePortalTempPassword(found.data, hasStoredSecret);
-      if (allowTemplate) {
-        ok = true;
-        if (!passwordPolicyError(String(password), username)) {
-          await upsertSecret(sb, username, password, profileSchoolId);
-        }
+      // No stored hash yet — provision the school template. Never replace a
+      // unique Reset password hash with the template.
+      ok = true;
+      if (!passwordPolicyError(String(password), username)) {
+        await upsertSecret(sb, username, password, profileSchoolId);
       }
     }
     if (!ok) {

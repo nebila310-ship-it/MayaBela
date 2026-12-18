@@ -10,12 +10,15 @@ import {
   ensureAuthUser,
   enrichAccessProfile,
   getDoc,
+  hasUsableLoginSecret,
   isUserFacingEmail,
+  loadLoginSecrets,
   normalizeStaffRoles,
   normalizeEmail,
   normalizeUsername,
   permissionsForRoles,
   profileFromAccount,
+  shouldReplaceLoginSecret,
   upsertSecret,
 } from "../_shared/school_auth.ts";
 import { preserveTeacherClassAssignments } from "../_shared/registry_write_policy.ts";
@@ -94,16 +97,6 @@ serve(async (req) => {
 
     const docId = accountDocId(schoolId, username);
 
-    if (password) {
-      const policy = typeof password === "string"
-        ? passwordPolicyError(password, username)
-        : "Password is required.";
-      if (policy) {
-        return errorResponse(policy, 400, "password_too_short");
-      }
-      await upsertSecret(sb, username, password, schoolId);
-    }
-
     const existing =
       (await getDoc(sb, "app_auth_accounts", docId, schoolId)) ||
       (
@@ -118,6 +111,24 @@ serve(async (req) => {
           return null;
         })()
       );
+
+    if (password) {
+      const policy = typeof password === "string"
+        ? passwordPolicyError(password, username)
+        : "Password is required.";
+      if (policy) {
+        return errorResponse(policy, 400, "password_too_short");
+      }
+      const secrets = await loadLoginSecrets(sb, username, schoolId, docId);
+      if (
+        shouldReplaceLoginSecret({
+          replacePassword: body.replacePassword === true,
+          hasExistingSecret: hasUsableLoginSecret(secrets, existing),
+        })
+      ) {
+        await upsertSecret(sb, username, password, schoolId);
+      }
+    }
 
     let staffRoles = normalizeStaffRoles(existing?.staffRoles);
     let staffPermissions: string[] = Array.isArray(existing?.staffPermissions)

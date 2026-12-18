@@ -462,6 +462,8 @@ class AuthService {
   /// registry dump must pass false: echoing every saved login through
   /// `app_auth_accounts` is the single-row `write_denied` and
   /// "new row violates row-level security policy" burst.
+  /// Cloud profile sync never sends a password. Reset password is the only
+  /// admin path that replaces the live login hash.
   static Future<void> persistRegistryLoginAccounts({
     bool pushCloud = false,
   }) async {
@@ -471,7 +473,15 @@ class AuthService {
     for (final user in _users.values) {
       final key = user.username.toLowerCase();
       if (_demoOnlyUsernames.contains(key)) continue;
-      await AuthPersistenceService.instance.syncUserToCloud(user);
+      // Directory saves refresh the account profile only. A leftover
+      // initialPassword must not replace the live Reset password hash.
+      final storedPassword = user.password;
+      user.password = passwordRedactedMarker;
+      try {
+        await AuthPersistenceService.instance.syncUserToCloud(user);
+      } finally {
+        user.password = storedPassword;
+      }
     }
   }
 
@@ -1422,8 +1432,8 @@ class AuthService {
     return PasswordHashService.instance.verifyPassword(password, user.password);
   }
 
-  /// First-login students can use the school-set template even
-  /// when a leftover generated suffix was stored locally.
+  /// School template is only for first login when no unique secret is stored.
+  /// After Reset password, the issued unique password is the live one.
   static bool _studentTemplatePasswordMatches({
     required RegisteredUser user,
     required String roleKey,
@@ -1435,6 +1445,15 @@ class AuthService {
       password: password,
       schoolId: user.schoolId ?? schoolId,
     )) {
+      return false;
+    }
+    if (
+      meetsPasswordPolicy(user.password, username: user.username) &&
+      !StudentAccountService.instance.matchesSchoolTempPassword(
+        password: user.password,
+        schoolId: user.schoolId ?? schoolId,
+      )
+    ) {
       return false;
     }
     if (user.mustChangePassword) return true;

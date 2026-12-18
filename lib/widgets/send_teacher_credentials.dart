@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/otp_delivery_service.dart';
+import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/teacher_credentials_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/services/auth_service.dart';
@@ -290,6 +291,11 @@ class StaffLoginResendBar extends StatelessWidget {
                     initialPassword: password,
                     loginUsername: TeacherCredentialsService.instance
                         .loginFor(teacher),
+                  );
+                  await TeacherPersistenceService.instance
+                      .saveRegistryFromService(
+                    pushCloud: false,
+                    notifyStaff: false,
                   );
                 },
               ),
