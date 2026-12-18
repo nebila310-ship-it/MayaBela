@@ -3,6 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/cloud/app_collections.dart';
+import 'package:mayabela/services/persistence/cloud_outbox_service.dart';
+import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
+import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
@@ -136,5 +140,27 @@ void main() {
     );
 
     TeacherRegistryService.instance.removeTeacher(id);
+  });
+
+  test('assignment save queues instead of throwing when cloud is not ready',
+      () async {
+    await CloudOutboxService.instance.resetForTest();
+    SharedPreferences.setMockInitialValues({});
+    final teacher = sampleTeacher();
+
+    final outcome = await TeacherPersistenceService.instance
+        .saveClassAssignments(teacher);
+    expect(outcome, isNot(CloudSaveOutcome.synced));
+    expect(
+      CloudOutboxService.instance.snapshotMutations().any(
+        (m) =>
+            m.collection == AppCollections.teacherRegistry &&
+            m.docId == teacher.teacherId,
+      ),
+      isTrue,
+    );
+
+    TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
+    await CloudOutboxService.instance.resetForTest();
   });
 }

@@ -55,7 +55,6 @@ abstract final class SessionCloudSync {
       if (!_isLive(generation)) return;
       if (!await SchoolAuthCloudService.instance.ensureValidSchoolJwt()) {
         if (!_isLive(generation)) return;
-        await CloudOutboxService.instance.clear();
         final progress = CloudSyncProgressService.instance;
         progress.begin(totalSteps: 1, message: 'Connecting to cloud…');
         progress.fail(
@@ -417,7 +416,7 @@ abstract final class SessionCloudSync {
       }
       if (!_isLive(generation)) return;
       if (progress.isLoading) {
-        await CloudOutboxService.instance.clear();
+        await CloudOutboxService.instance.clearWhenIdle();
         progress.complete(message: 'Ready');
       }
     } catch (e) {
@@ -467,7 +466,7 @@ abstract final class SessionCloudSync {
       if (!_isLive(generation)) return;
       StaffRegistryNotifier.instance.notifyChanged();
       SchoolContentSyncService.instance.markDataChanged();
-      await CloudOutboxService.instance.clear();
+      await CloudOutboxService.instance.clearWhenIdle();
       progress.complete(message: 'Ready');
     } catch (e) {
       if (!_isLive(generation)) return;

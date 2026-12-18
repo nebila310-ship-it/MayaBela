@@ -1,9 +1,12 @@
 import 'dart:async';
 
-import 'package:mayabela/services/persistence/browser_storage_policy.dart';
-import 'package:mayabela/services/persistence/local_json_store.dart';
-import 'package:mayabela/services/persistence/cloud_app_store.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/cloud/app_collections.dart';
+import 'package:mayabela/services/persistence/cloud_app_store.dart';
+import 'package:mayabela/services/persistence/cloud_outbox_service.dart';
+import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
+import 'package:mayabela/services/persistence/local_json_store.dart';
+import 'package:mayabela/services/profile_photo_codec.dart';
 import 'package:mayabela/services/school_auth_cloud_service.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
@@ -35,13 +38,31 @@ class TeacherPersistenceService {
     }
   }
 
-  /// Class/subject rows. On the website the browser cache is empty after
-  /// logout, so this write must land in the cloud or the assignment is gone.
-  Future<void> saveClassAssignments(AdminTeacherRecord teacher) async {
+  /// Saves class/subject rows immediately. The user does not wait for Ready.
+  ///
+  /// The row is queued, then the live sync engine uploads it. Orange
+  /// "waiting to sync" is honest; a red "assign again" is not.
+  Future<CloudSaveOutcome> saveClassAssignments(
+    AdminTeacherRecord teacher,
+  ) async {
     await saveRegistryFromService(
       syncTeacherId: teacher.teacherId,
-      requireCloudSuccess: BrowserStoragePolicy.enforced,
+      pushCloud: false,
     );
+    final data = ProfilePhotoCodec.withoutDeviceLocalPhoto(
+      Map<String, dynamic>.from(teacher.toMap())..remove('initialPassword'),
+    );
+    await CloudOutboxService.instance.enqueue(
+      collection: AppCollections.teacherRegistry,
+      docId: teacher.teacherId,
+      schoolId: teacher.schoolId,
+      data: data,
+      reason: 'class assignment save',
+    );
+    unawaited(CloudAppStore.instance.flushOutboxForSyncEngine());
+    final jwt = (SchoolAuthCloudService.accessTokenSchoolId() ?? '').trim();
+    if (jwt.isEmpty) return CloudSaveOutcome.waiting;
+    return CloudSaveOutcome.syncing;
   }
 
   Future<void> saveRegistryFromService({
@@ -50,15 +71,6 @@ class TeacherPersistenceService {
     String? syncTeacherId,
     bool requireCloudSuccess = false,
   }) async {
-    if (requireCloudSuccess && pushCloud) {
-      final jwtOk =
-          await SchoolAuthCloudService.instance.ensureValidSchoolJwt();
-      if (!jwtOk) {
-        throw StateError(
-          'Cloud session expired — wait until Ready, then save again.',
-        );
-      }
-    }
     final teachers = TeacherRegistryService.instance.registrySnapshot();
     await LocalJsonStore.writeList(
       _registryKey,
