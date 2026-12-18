@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Commission Sales Proposal Template — MaJo-Bridge Technology and Events PLC</title>
+  <style>
+    :root {
+      --blue: #1a4f9c;
+      --green: #1f8a4c;
+      --ink: #142033;
+      --muted: #4a5568;
+      --line: #d6dde8;
+      --paper: #ffffff;
+      --wash: #f4f7fb;
+      --fill: #fffdf6;
+      --fill-line: #e2d7a8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      background: #e8eef5;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      padding: 10px;
+      background: rgba(20, 32, 51, 0.92);
+      color: #fff;
+      font-size: 13px;
+    }
+    .toolbar button {
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      background: #fff;
+      color: var(--ink);
+    }
+    .toolbar a { color: #fff; align-self: center; }
+    .sheet {
+      position: relative;
+      width: 210mm;
+      max-width: 100%;
+      margin: 18px auto;
+      background: var(--paper);
+      box-shadow: 0 8px 28px rgba(20, 32, 51, 0.12);
+      padding: 16mm 15mm 14mm;
+      overflow: hidden;
+    }
+    .watermark {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      width: 68%;
+      max-width: 420px;
+      height: auto;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.11;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sheet > *:not(.watermark) { position: relative; z-index: 1; }
+    .brand {
+      display: grid;
+      grid-template-columns: 132px 1fr;
+      gap: 16px;
+      align-items: center;
+      border-bottom: 3px solid var(--blue);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .brand img { width: 132px; height: auto; display: block; }
+    .brand-meta h1 {
+      margin: 0 0 4px;
+      font-size: 15pt;
+      color: var(--blue);
+    }
+    .brand-meta .sub {
+      margin: 0;
+      color: var(--green);
+      font-weight: 700;
+      font-size: 9.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    .brand-meta .tiny {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 8.8pt;
+    }
+    .doc-title { text-align: center; margin: 16px 0 8px; }
+    .doc-title h2 {
+      margin: 0;
+      font-size: 13.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .doc-title p { margin: 6px 0 0; color: var(--muted); font-size: 10pt; }
+    .meta-grid, .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .meta-card, .box {
+      background: var(--wash);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .meta-card strong, .label {
+      display: block;
+      color: var(--blue);
+      font-size: 8.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .note {
+      background: #fff8e8;
+      border: 1px solid #f0d48a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0 14px;
+    }
+    .note.blue {
+      background: #eef4fc;
+      border-color: #c5d6ef;
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 13pt;
+      color: var(--blue);
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 4px;
+      page-break-after: avoid;
+    }
+    h3 {
+      margin: 14px 0 6px;
+      font-size: 11.2pt;
+      color: var(--blue);
+      border-left: 4px solid var(--green);
+      padding-left: 8px;
+      page-break-after: avoid;
+    }
+    p, li { orphans: 3; widows: 3; }
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 0 0 10px; padding-left: 18px; }
+    li { margin-bottom: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 9.3pt;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 6px 7px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th { background: var(--wash); color: var(--blue); }
+    .fill, [contenteditable="true"].fill {
+      background: var(--fill);
+      border: 1px dashed var(--fill-line);
+      border-radius: 6px;
+      min-height: 38px;
+      padding: 8px 10px;
+      outline: none;
+    }
+    .fill.tall { min-height: 88px; }
+    .fill.short { min-height: 28px; padding: 5px 8px; }
+    .hint { color: var(--muted); font-size: 8.6pt; font-style: italic; }
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 8px 0 12px;
+    }
+    .role {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      page-break-inside: avoid;
+      background: rgba(255,255,255,0.86);
+    }
+    .role h4 { margin: 0 0 6px; color: var(--blue); font-size: 10.5pt; }
+    .sig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 22px;
+      page-break-inside: avoid;
+    }
+    .sig {
+      border-top: 1px solid var(--ink);
+      padding-top: 8px;
+      min-height: 100px;
+    }
+    .sig .who { font-weight: 700; margin-top: 36px; }
+    .sig .role-line { color: var(--muted); font-size: 9.5pt; }
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 8.4pt;
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+    }
+    .company-only { background: #f3f7ee; border-color: #c5ddc8; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; margin: 0; width: auto; padding: 8mm 10mm; overflow: visible; }
+      a { color: inherit; text-decoration: none; }
+      .fill, .watermark, .brand img {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .watermark {
+        position: fixed;
+        top: 48%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+    }
+    @page { size: A4; margin: 11mm 11mm 13mm; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    MaJo-Bridge commission sales template · type in the yellow boxes ·
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+    <a href="https://www.majobridge.com">majobridge.com</a>
+  </div>
+  <article class="sheet">
+    <img class="watermark" src="assets/majo-bridge-logo.png" alt="" aria-hidden="true" />
+    <header class="brand">
+      <img src="assets/majo-bridge-logo.png" alt="MaJo-Bridge Technology and Events PLC" />
+      <div class="brand-meta">
+        <h1>MaJo-Bridge Technology and Events PLC</h1>
+        <p class="sub">Majo Bridge OS · Smart school for Ethiopia</p>
+        <p class="tiny">
+          Addis Ababa ·
+          <a href="mailto:majobridgetech@gmail.com">majobridgetech@gmail.com</a><br />
+          Tel +251&nbsp;911&nbsp;646&nbsp;444 · WhatsApp +251&nbsp;912&nbsp;798&nbsp;279<br />
+          Live product: <a href="https://mayabela.pages.dev">mayabela.pages.dev</a> ·
+          Marketing site: <a href="https://smartschool.majobridge.com">smartschool.majobridge.com</a>
+        </p>
+      </div>
+    </header>
+
+    <div class="doc-title">
+      <h2>Commission sales &amp; marketing proposal template</h2>
+      <p>Document MBT-SALES-TPL-2026 · Return this form so every applicant is evaluated on the same points</p>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-card">
+        <strong>Issued by</strong>
+        MaJo-Bridge Technology and Events PLC<br />
+        CBDO desk · commission field sales
+      </div>
+      <div class="meta-card">
+        <strong>Return to</strong>
+        majobridgetech@gmail.com<br />
+        Subject: <b>Commission proposal — [your name]</b>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>How to use this template.</b>
+      MaJo-Bridge sends the same file to every commission-based marketing and sales applicant.
+      Do not delete company sections (white / blue). Type only in the <b>yellow boxes</b>.
+      Then Print → Save as PDF and send it back. Incomplete forms are not scored.
+      Live schools already on the OS: Lebawi International Academy and Fnote-Ra’ey Academy.
+    </div>
+
+    <h2>1. Applicant details</h2>
+    <table>
+      <tr>
+        <th style="width:28%">Full name</th>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+      <tr>
+        <th>Company / team (if any)</th>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+      <tr>
+        <th>City / territory you will cover</th>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+      <tr>
+        <th>Phone &amp; WhatsApp</th>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+      <tr>
+        <th>Email</th>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+      <tr>
+        <th>National ID / TIN (if you have one)</th>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+      <tr>
+        <th>Languages you sell in</th>
+        <td><div class="fill short" contenteditable="true">English / Amharic / Afaan Oromo / other:</div></td>
+      </tr>
+      <tr>
+        <th>School or education sales experience</th>
+        <td><div class="fill tall" contenteditable="true">Years, cities, products, and results:</div></td>
+      </tr>
+    </table>
+
+    <h2>2. One-month schedule and approach plan</h2>
+    <p>
+      Plan the first 30 days as if you start on the 1st of next month. MaJo-Bridge scores
+      <b>clarity of approach</b>, <b>realistic numbers</b>, and <b>who you will meet</b> — not slogans.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:14%">Week</th>
+          <th style="width:22%">Company expectation</th>
+          <th>Your plan (who, where, how many, which materials)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Week 1</b><br />Map &amp; list</td>
+          <td>Build a named list of schools. No cold visit without a target list.</td>
+          <td><div class="fill tall" contenteditable="true">Cities / sub-cities · school types (KG, primary, secondary, international) · how you get the list · number of schools on the list:</div></td>
+        </tr>
+        <tr>
+          <td><b>Week 2</b><br />First contact</td>
+          <td>Reach the owner, director or finance desk. Book demos. Do not quote a price MaJo-Bridge has not confirmed.</td>
+          <td><div class="fill tall" contenteditable="true">Channel (visit / call / WhatsApp / letter) · number of first contacts · who you ask to meet:</div></td>
+        </tr>
+        <tr>
+          <td><b>Week 3</b><br />Demo &amp; trial</td>
+          <td>Live walkthrough of Majo Bridge OS. Show administration, teacher, parent and transport doors. Live product: mayabela.pages.dev.</td>
+          <td><div class="fill tall" contenteditable="true">How many demos · where (school office / online) · which modules you open first:</div></td>
+        </tr>
+        <tr>
+          <td><b>Week 4</b><br />Close &amp; report</td>
+          <td>Written interest or signed next step. Friday pipeline report to the CBDO desk.</td>
+          <td><div class="fill tall" contenteditable="true">Target signed letters / pilots · how you follow unpaid interest · what you send MaJo-Bridge every Friday:</div></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="label">Your 30-day numbers (fill every cell)</p>
+    <table>
+      <tr>
+        <th>Schools on your named list</th>
+        <th>First contacts</th>
+        <th>Demos booked</th>
+        <th>Pilots / letters of interest</th>
+      </tr>
+      <tr>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+    </table>
+    <p class="label">How you will approach a school that already uses paper, Excel, or another system</p>
+    <div class="fill tall" contenteditable="true"></div>
+
+    <h2>3. Desired commission rate</h2>
+    <div class="note blue">
+      Commission is paid only on <b>cleared school payments</b> that MaJo-Bridge invoices and receives
+      for a school you originated and that the CBDO desk recorded as yours.
+      You do not invoice the school. You do not collect cash. You do not promise a discount.
+      Teachers, parents, drivers and staff logins are not billed per seat — the school bill is
+      active students × the contracted rate (see the sell pack).
+    </div>
+    <table>
+      <tr>
+        <th style="width:40%">Commission on first-year billed revenue (the school’s paid invoices in year 1)</th>
+        <td><div class="fill short" contenteditable="true">Your ask: ______ % </div></td>
+      </tr>
+      <tr>
+        <th>Commission on one-time setup / training fee (if the school pays one)</th>
+        <td><div class="fill short" contenteditable="true">Your ask: ______ % </div></td>
+      </tr>
+      <tr>
+        <th>Renewal / year 2 (if you stay the account owner)</th>
+        <td><div class="fill short" contenteditable="true">Your ask: ______ % or none</div></td>
+      </tr>
+      <tr>
+        <th>When you expect to be paid</th>
+        <td><div class="fill short" contenteditable="true">e.g. 14 days after MaJo-Bridge receives the school’s payment</div></td>
+      </tr>
+      <tr>
+        <th>Why this rate is fair for both sides</th>
+        <td><div class="fill tall" contenteditable="true">Costs you will carry yourself (transport, airtime, printing) vs costs you want MaJo-Bridge to carry:</div></td>
+      </tr>
+    </table>
+    <p class="hint">
+      Do not copy another applicant. We compare the rate against the work you listed in section 2
+      and the costs you will carry. A high rate with a thin plan scores lower than a modest rate with a named list.
+    </p>
+
+    <h2>4. Selling points by role</h2>
+    <p>
+      Use the <b>approved points</b> on every visit. Then add <b>your extra line</b> for that role.
+      Extra lines must be true of Majo Bridge OS. Do not invent modules we do not ship.
+    </p>
+
+    <div class="role-grid">
+      <div class="role">
+        <h4>Administration (owner, director, finance, HR)</h4>
+        <p><b>Approved points — say these</b></p>
+        <ul>
+          <li>One desk for the school day: admissions, fees, payroll, stores, reports.</li>
+          <li>Fee invoices, receipts and a double-entry ledger.</li>
+          <li>Ethiopian payroll with tax and pension.</li>
+          <li>Each school’s data stays in its own tenancy — School A cannot read School B.</li>
+          <li>61 live modules. The school switches what it needs; it does not wait for a custom build.</li>
+          <li>English, Amharic and Afaan Oromo. Web, Android and iOS.</li>
+        </ul>
+        <p class="label">Your extra line for this desk</p>
+        <div class="fill tall" contenteditable="true"></div>
+      </div>
+      <div class="role">
+        <h4>Teacher</h4>
+        <p><b>Approved points — say these</b></p>
+        <ul>
+          <li>Classroom door: class lists, attendance, homework and marks on one desk.</li>
+          <li>Marks go through approve → publish, so parents see only released results.</li>
+          <li>Less paper: the register, homework and grade book sit in the same OS.</li>
+          <li>Own login. Temporary password on the access sheet; they change it on first sign-in.</li>
+        </ul>
+        <p class="label">Your extra line for teachers</p>
+        <div class="fill tall" contenteditable="true"></div>
+      </div>
+      <div class="role">
+        <h4>Parent</h4>
+        <p><b>Approved points — say these</b></p>
+        <ul>
+          <li>Phone view of class, attendance, results, fees and messages.</li>
+          <li>School bus on the map when the school uses transport.</li>
+          <li>They link a child with school ID + date of birth — not a public student list.</li>
+          <li>The school’s own name and crest on the login, not a generic app.</li>
+        </ul>
+        <p class="label">Your extra line for parents</p>
+        <div class="fill tall" contenteditable="true"></div>
+      </div>
+      <div class="role">
+        <h4>Transport (driver / fleet)</h4>
+        <p><b>Approved points — say these</b></p>
+        <ul>
+          <li>Route, boarding and live GPS for school buses.</li>
+          <li>Driver login is separate from the classroom desk.</li>
+          <li>Parents who are assigned that bus can see the trip — other families cannot.</li>
+          <li>Reset password from the admin portal when a driver loses access.</li>
+        </ul>
+        <p class="label">Your extra line for transport</p>
+        <div class="fill tall" contenteditable="true"></div>
+      </div>
+    </div>
+
+    <h3>What every user gets (say this once, to every school)</h3>
+    <ul>
+      <li>One operating system — not five apps that do not talk to each other.</li>
+      <li>School colours and logo on reports and login where the school has set them.</li>
+      <li>Unique temporary password; forced change on first login. No shared “Welcome12!” on live schools.</li>
+      <li>Support Monday–Saturday, 09:00–18:00 East Africa Time.</li>
+      <li>A student portal for learners where the school has opened it (timetable, homework, results).</li>
+    </ul>
+    <p class="label">How you will show this in a 20-minute demo (order of screens)</p>
+    <div class="fill tall" contenteditable="true">e.g. 1) school login with crest  2) admin dashboard  3) teacher attendance  4) parent phone  5) bus map</div>
+
+    <h2>5. Dressing code (field visits)</h2>
+    <p>
+      You represent MaJo-Bridge on school grounds. This is the company code. Confirm it, then add anything stricter you will apply.
+    </p>
+    <div class="box">
+      <ul>
+        <li><b>Identity:</b> MaJo-Bridge badge or printed ID visible. Carry a one-page product sheet and a demo login only the CBDO desk issued.</li>
+        <li><b>Men:</b> navy, charcoal or black trousers; collared shirt (white or light blue preferred); closed dark shoes. Jacket or MaJo-Bridge shirt if issued.</li>
+        <li><b>Women:</b> modest professional wear (trousers, skirt below the knee, or suit); collared or modest blouse; closed shoes. No sportswear on school visits.</li>
+        <li><b>All:</b> clean, ironed, no political or club slogans, no ripped denim, no slippers. Hair and nails tidy. Phone on silent in the director’s office.</li>
+        <li><b>Faith and culture:</b> respect the school’s dress and visiting rules (head covering, shoe removal, gender seating) when the school asks.</li>
+        <li><b>Demo kit:</b> charged laptop or tablet, backup hotspot, printed one-pager. Do not leave student data on a personal device.</li>
+      </ul>
+    </div>
+    <p class="label">I will follow the code above. Extra rules I will add (optional)</p>
+    <div class="fill tall" contenteditable="true"></div>
+
+    <h2>6. Duties you will carry</h2>
+    <p>Company duties for every commission representative — tick by writing yes in the box, then add extra duties you will take on.</p>
+    <table>
+      <tr>
+        <th style="width:8%">Yes?</th>
+        <th>Duty</th>
+      </tr>
+      <tr>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td>Keep a named school list. Do not sell “in general” without a territory list filed with MaJo-Bridge.</td>
+      </tr>
+      <tr>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td>Use only approved talking points and the live product. No fake modules, no invented prices.</td>
+      </tr>
+      <tr>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td>Introduce MaJo-Bridge before the demo. Never collect school fees or student data “for the company”.</td>
+      </tr>
+      <tr>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td>Hand every letter of interest to the CBDO desk within 24 hours. The company signs contracts.</td>
+      </tr>
+      <tr>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td>Protect children’s data. No screenshots of live student rows. No sharing of admin passwords.</td>
+      </tr>
+      <tr>
+        <td><div class="fill short" contenteditable="true"></div></td>
+        <td>File the Friday report (section 8) even in a week with zero demos.</td>
+      </tr>
+    </table>
+    <p class="label">Extra duties I will add (training, after-sales visits, Amharic flyers, group of schools, etc.)</p>
+    <div class="fill tall" contenteditable="true"></div>
+
+    <h2>7. What you ask of MaJo-Bridge</h2>
+    <p>We already provide the items in the left column to every representative. Ask only for extras you need so we can compare requests fairly.</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:48%">Company already provides</th>
+          <th>You still need (write none if enough)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Demo web login, one-page sell sheet, marketing site, WhatsApp line to the CBDO desk, product walkthrough, written pricing after the school size is known.</td>
+          <td><div class="fill tall" contenteditable="true"></div></td>
+        </tr>
+        <tr>
+          <td>Printed badge / one-pager PDF. No salary, no fuel card, unless a later contract says so.</td>
+          <td><div class="fill tall" contenteditable="true">e.g. transport, printed flyers, second demo account, co-visit with a founder:</div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>8. Reporting mechanism</h2>
+    <p>Every representative uses this same report so the desk can score the month equally.</p>
+    <div class="box">
+      <p><b>When:</b> every Friday by 16:00 East Africa Time, even if the week is empty.</p>
+      <p><b>Where:</b> email <a href="mailto:majobridgetech@gmail.com">majobridgetech@gmail.com</a> and the CBDO WhatsApp group you are added to after signing.</p>
+      <p><b>Subject:</b> <code>Pipeline — [your name] — week ending [date]</code></p>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>School</th>
+          <th>City</th>
+          <th>Stage</th>
+          <th>Next step &amp; date</th>
+          <th>Blocker</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="5" class="hint">
+            Stages you must use, in this order:
+            <b>Listed → Contacted → Demo booked → Demo done → Letter of interest → Contract with MaJo-Bridge → Paid</b>.
+            Do not invent a new stage.
+          </td>
+        </tr>
+        <tr>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+        </tr>
+        <tr>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+        </tr>
+        <tr>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+          <td><div class="fill short" contenteditable="true"></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="label">How you will keep this list (spreadsheet, notebook, CRM). Name the tool.</p>
+    <div class="fill short" contenteditable="true"></div>
+
+    <h2>9. Territory, conflicts and conduct</h2>
+    <table>
+      <tr>
+        <th style="width:32%">Cities / sub-cities I will not leave for others without telling the desk</th>
+        <td><div class="fill short" contenteditable="true"></div></td>
+      </tr>
+      <tr>
+        <th>Other school software I currently sell</th>
+        <td><div class="fill short" contenteditable="true">Write “none” if none</div></td>
+      </tr>
+      <tr>
+        <th>Relatives who own or run a school I might pitch</th>
+        <td><div class="fill short" contenteditable="true">Write “none” if none</div></td>
+      </tr>
+    </table>
+    <ul>
+      <li>You may not sign for MaJo-Bridge. Only the company signs school contracts.</li>
+      <li>You may not hire sub-agents who use our name unless the CBDO desk writes it down.</li>
+      <li>A school already in another representative’s “Demo done” or later stage is not yours to reopen.</li>
+    </ul>
+
+    <h2>10. Declaration</h2>
+    <p>
+      I confirm that I filled this template myself, that the selling points I added are true of Majo Bridge OS,
+      and that I will follow the dressing code, reporting mechanism and data rules above.
+      I understand this is a <b>proposal for a commission role</b>, not an employment contract and not a promise of exclusive territory until MaJo-Bridge writes that in a later letter.
+    </p>
+    <div class="sig-grid">
+      <div class="sig">
+        <div class="fill short" contenteditable="true">Signature / name:</div>
+        <div class="fill short" contenteditable="true" style="margin-top:8px">Date:</div>
+        <p class="who">Applicant</p>
+        <p class="role-line">Commission sales / marketing</p>
+      </div>
+      <div class="sig">
+        <div class="fill short">Received by MaJo-Bridge (office use)</div>
+        <div class="fill short" style="margin-top:8px">Date / reference:</div>
+        <p class="who">MaJo-Bridge Technology and Events PLC</p>
+        <p class="role-line">CBDO desk</p>
+      </div>
+    </div>
+
+    <h2>11. Scoring sheet — MaJo-Bridge office only</h2>
+    <p class="hint">Do not fill this as an applicant. The desk uses the same weights for every returned PDF.</p>
+    <table class="company-only">
+      <thead>
+        <tr>
+          <th>Point</th>
+          <th style="width:12%">Max</th>
+          <th style="width:12%">Score</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1. Complete, named 30-day plan</td><td>20</td><td></td><td></td></tr>
+        <tr><td>2. Commission rate vs work and costs</td><td>15</td><td></td><td></td></tr>
+        <tr><td>3. Extra selling lines (true, role-specific)</td><td>20</td><td></td><td></td></tr>
+        <tr><td>4. Dressing code + extra duties</td><td>10</td><td></td><td></td></tr>
+        <tr><td>5. Asks of the company (reasonable)</td><td>10</td><td></td><td></td></tr>
+        <tr><td>6. Reporting tool and Friday habit</td><td>15</td><td></td><td></td></tr>
+        <tr><td>7. Territory, conflicts, declaration</td><td>10</td><td></td><td></td></tr>
+        <tr><td><b>Total</b></td><td><b>100</b></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p class="label">Decision (office)</p>
+    <div class="fill short">Interview / Trial month / Decline / Hold</div>
+
+    <p class="footer-note">
+      MBT-SALES-TPL-2026 · MaJo-Bridge Technology and Events PLC · Commission sales proposal template ·
+      Product: Majo Bridge OS (MaJo e-School Bridge) ·
+      This watermarked form is company stationery. Copying the header for a different product is not allowed.
+      Return the completed PDF to majobridgetech@gmail.com.
+    </p>
+  </article>
+</body>
+</html>
