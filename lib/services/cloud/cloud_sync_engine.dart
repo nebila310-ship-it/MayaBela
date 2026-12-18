@@ -125,7 +125,14 @@ abstract final class CloudSyncEngine {
       return;
     }
     if (CloudSyncProgressService.instance.isLoading) {
-      if (!CloudSyncProgressService.instance.isLoadingStale) return;
+      if (!CloudSyncProgressService.instance.isLoadingStale) {
+        // Login pull is still running, but Assign must not wait for Ready.
+        await CloudOutboxService.instance.ensureLoaded();
+        if (CloudOutboxService.instance.hasPending) {
+          await CloudAppStore.instance.flushOutboxForSyncEngine();
+        }
+        return;
+      }
       CloudSyncProgressService.instance.completePartial(
         message: 'Ready',
       );

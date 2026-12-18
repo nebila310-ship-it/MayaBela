@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/class_structure_service.dart';
-import 'package:mayabela/services/persistence/browser_storage_policy.dart';
+import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
 import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/school_data_service.dart';
@@ -92,27 +92,15 @@ Future<bool> showAssignTeacherClassesDialog({
 
   TeacherRegistryService.instance.updateTeacher(updated);
   SchoolDataService.instance.setTeacherAssignmentsFromRegistry(updated);
-  try {
-    await TeacherPersistenceService.instance.saveClassAssignments(updated);
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            BrowserStoragePolicy.enforced
-                ? 'Could not save class assignments to the cloud. Wait until Ready, then assign again.'
-                : 'Could not upload class assignments. They are on this device only until the next sync.',
-          ),
-          backgroundColor: Colors.red.shade700,
-          duration: const Duration(seconds: 8),
-        ),
-      );
-    }
-    return false;
-  }
+  final outcome = await TeacherPersistenceService.instance
+      .saveClassAssignments(updated);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(s.teacherUpdated), backgroundColor: Colors.green),
+      CloudSaveHonesty.snackBar(
+        savedOk: s.teacherUpdated,
+        outcome: outcome,
+        strings: s,
+      ),
     );
   }
   return true;

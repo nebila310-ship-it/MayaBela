@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
 import 'package:mayabela/services/section_teacher_assignment_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/widgets/subject_multi_picker.dart';
@@ -93,30 +94,14 @@ Future<void> showAssignHomeroomTeacherDialog({
   );
 
   if (ok != true || !context.mounted) return;
-  try {
-    await SectionTeacherAssignmentService.instance.setHomeroomTeacher(
-      className: className,
-      teacherId: selected,
-    );
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Could not save the homeroom teacher to the cloud. Wait until Ready, then assign again.',
-          ),
-          backgroundColor: Colors.red.shade700,
-          duration: const Duration(seconds: 8),
-        ),
-      );
-    }
-    return;
-  }
+  final outcome = await SectionTeacherAssignmentService.instance
+      .setHomeroomTeacher(className: className, teacherId: selected);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(s.teacherUpdated),
-        backgroundColor: Colors.green.shade700,
+      CloudSaveHonesty.snackBar(
+        savedOk: s.teacherUpdated,
+        outcome: outcome,
+        strings: s,
       ),
     );
   }
@@ -217,31 +202,18 @@ Future<void> showAssignSubjectTeacherDialog({
   );
 
   if (ok != true || selected == null || !context.mounted) return;
-  try {
-    await SectionTeacherAssignmentService.instance.upsertSubjectTeacher(
-      className: className,
-      teacherId: selected!,
-      subjects: subjects,
-    );
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Could not save subject assignments to the cloud. Wait until Ready, then assign again.',
-          ),
-          backgroundColor: Colors.red.shade700,
-          duration: const Duration(seconds: 8),
-        ),
+  final outcome = await SectionTeacherAssignmentService.instance
+      .upsertSubjectTeacher(
+        className: className,
+        teacherId: selected!,
+        subjects: subjects,
       );
-    }
-    return;
-  }
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(s.teacherUpdated),
-        backgroundColor: Colors.green.shade700,
+      CloudSaveHonesty.snackBar(
+        savedOk: s.teacherUpdated,
+        outcome: outcome,
+        strings: s,
       ),
     );
   }

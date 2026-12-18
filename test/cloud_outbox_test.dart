@@ -77,6 +77,18 @@ void main() {
     );
   });
 
+  test('clearWhenIdle keeps queued mutations', () async {
+    await CloudOutboxService.instance.enqueue(
+      collection: 'teacher_registry',
+      docId: 'TCH-1',
+      schoolId: 'ASG-001',
+      data: {'teacherId': 'TCH-1', 'assignedClass': 'Grade 4A'},
+    );
+    await CloudOutboxService.instance.clearWhenIdle();
+    expect(CloudOutboxService.instance.mutationCount, 1);
+    expect(CloudOutboxService.instance.hasPending, isTrue);
+  });
+
   test('delete replaces a prior upsert for the same id', () async {
     await CloudOutboxService.instance.enqueue(
       collection: 'homework',

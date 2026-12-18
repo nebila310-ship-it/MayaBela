@@ -1,5 +1,6 @@
 import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/class_structure_service.dart';
+import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
 import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
@@ -29,27 +30,30 @@ class SectionTeacherAssignmentService {
     );
   }
 
-  Future<void> _commit(
+  Future<CloudSaveOutcome> _commit(
     AdminTeacherRecord updated, {
     Iterable<String> previousClassNames = const [],
   }) async {
     TeacherRegistryService.instance.updateTeacher(updated);
     SchoolDataService.instance.setTeacherAssignmentsFromRegistry(updated);
-    await TeacherPersistenceService.instance.saveClassAssignments(updated);
+    final outcome = await TeacherPersistenceService.instance
+        .saveClassAssignments(updated);
     await ClassStructureService.instance.syncAfterTeacherAssignments(
       previousClassNames: previousClassNames,
       nextClassNames: updated.classAssignments.map((a) => a.className),
     );
+    return outcome;
   }
 
   /// Sets (or clears) the single homeroom teacher for [className].
-  Future<void> setHomeroomTeacher({
+  Future<CloudSaveOutcome> setHomeroomTeacher({
     required String className,
     required String? teacherId,
   }) async {
     final targetClass = StudentRegistryService.canonicalClassName(className);
-    if (targetClass.isEmpty) return;
+    if (targetClass.isEmpty) return CloudSaveOutcome.synced;
 
+    var outcome = CloudSaveOutcome.synced;
     // Clear existing HR rows for this class on every teacher.
     for (final teacher in TeacherRegistryService.instance.visibleTeachers()) {
       final before = teacher.classAssignments.length;
@@ -62,18 +66,18 @@ class SectionTeacherAssignmentService {
           .toList();
       if (next.length != before) {
         final updated = _withDerivedFields(teacher, next);
-        if (updated != null) await _commit(updated);
+        if (updated != null) outcome = await _commit(updated);
       }
     }
 
     final id = teacherId?.trim().toUpperCase();
     if (id == null || id.isEmpty) {
       SchoolDataService.instance.syncEnrollmentFromRegistry();
-      return;
+      return outcome;
     }
 
     final teacher = TeacherRegistryService.instance.lookupById(id);
-    if (teacher == null) return;
+    if (teacher == null) return outcome;
 
     final assignments = List<TeacherClassAssignment>.from(
       teacher.classAssignments,
@@ -98,31 +102,31 @@ class SectionTeacherAssignmentService {
     // already carries subjects — keep both HR + ST if ST has distinct slots.
     // Prefer one HR row; leave ST rows for other subject teachers only.
     final updated = _withDerivedFields(teacher, assignments);
-    if (updated != null) await _commit(updated);
+    if (updated != null) outcome = await _commit(updated);
 
     SchoolDataService.instance.assignHomeroomTeacherForClass(
       className: targetClass,
       teacherId: id,
     );
+    return outcome;
   }
 
   /// Adds or updates a subject-teacher assignment for [className].
-  Future<void> upsertSubjectTeacher({
+  Future<CloudSaveOutcome> upsertSubjectTeacher({
     required String className,
     required String teacherId,
     required List<String> subjects,
   }) async {
     final targetClass = StudentRegistryService.canonicalClassName(className);
     final id = teacherId.trim().toUpperCase();
-    if (targetClass.isEmpty || id.isEmpty) return;
+    if (targetClass.isEmpty || id.isEmpty) return CloudSaveOutcome.synced;
 
     final teacher = TeacherRegistryService.instance.lookupById(id);
-    if (teacher == null) return;
+    if (teacher == null) return CloudSaveOutcome.synced;
 
     final names = subjects.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (names.isEmpty) {
-      await removeTeacherFromClass(className: targetClass, teacherId: id);
-      return;
+      return removeTeacherFromClass(className: targetClass, teacherId: id);
     }
 
     final existing = teacher.classAssignments
@@ -154,20 +158,21 @@ class SectionTeacherAssignmentService {
     );
 
     final updated = _withDerivedFields(teacher, assignments);
-    if (updated != null) await _commit(updated);
+    if (updated != null) return _commit(updated);
+    return CloudSaveOutcome.synced;
   }
 
   /// Removes this teacher's assignment(s) for [className] (HR and/or ST).
-  Future<void> removeTeacherFromClass({
+  Future<CloudSaveOutcome> removeTeacherFromClass({
     required String className,
     required String teacherId,
   }) async {
     final targetClass = StudentRegistryService.canonicalClassName(className);
     final id = teacherId.trim().toUpperCase();
-    if (targetClass.isEmpty || id.isEmpty) return;
+    if (targetClass.isEmpty || id.isEmpty) return CloudSaveOutcome.synced;
 
     final teacher = TeacherRegistryService.instance.lookupById(id);
-    if (teacher == null) return;
+    if (teacher == null) return CloudSaveOutcome.synced;
 
     final wasHomeroom = teacher.classAssignments.any(
       (a) =>
@@ -179,8 +184,9 @@ class SectionTeacherAssignmentService {
         .where((a) => !_sameClass(a.className, targetClass))
         .toList();
     final updated = _withDerivedFields(teacher, assignments);
+    var outcome = CloudSaveOutcome.synced;
     if (updated != null) {
-      await _commit(
+      outcome = await _commit(
         updated,
         previousClassNames: teacher.classAssignments.map((a) => a.className),
       );
@@ -189,6 +195,7 @@ class SectionTeacherAssignmentService {
     if (wasHomeroom) {
       SchoolDataService.instance.syncEnrollmentFromRegistry();
     }
+    return outcome;
   }
 
   static bool _sameClass(String a, String b) =>

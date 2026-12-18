@@ -64,6 +64,8 @@ abstract final class LocalJsonStore {
       'login_school_brands_v1',
       'login_remember_enabled',
       'login_saved_entries',
+      'cloud_outbox_full_push_pending_v1',
+      'cloud_outbox_mutations_v1',
     };
     final prefs = await SharedPreferences.getInstance();
     for (final key in prefs.getKeys()) {

@@ -210,6 +210,13 @@ class CloudOutboxService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Login Ready must not drop unsynced Assign writes.
+  Future<void> clearWhenIdle() async {
+    await ensureLoaded();
+    if (hasPending) return;
+    await clear();
+  }
+
   void setFlushing(bool value) {
     if (_flushing == value) return;
     _flushing = value;

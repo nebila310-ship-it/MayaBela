@@ -30,6 +30,14 @@ void main() {
       BrowserStoragePolicy.allows('flutter.persisted_teacher_registry'),
       isFalse,
     );
+    expect(
+      BrowserStoragePolicy.allows('flutter.cloud_outbox_mutations_v1'),
+      isTrue,
+    );
+    expect(
+      BrowserStoragePolicy.allows('flutter.cloud_outbox_full_push_pending_v1'),
+      isTrue,
+    );
     expect(BrowserStoragePolicy.allows('flutter.app_language_code'), isTrue);
     expect(BrowserStoragePolicy.allows('flutter.session_username'), isTrue);
     expect(BrowserStoragePolicy.allows('mayabela_school_splash'), isTrue);

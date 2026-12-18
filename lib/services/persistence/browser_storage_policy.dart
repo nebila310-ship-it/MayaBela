@@ -40,6 +40,10 @@ abstract final class BrowserStoragePolicy {
     'notification_prefs_by_role',
     'app_lock_background_minutes',
     'platform_expiry_last_notify',
+    // Pending writes only — not the full school cache. Lets Assign keep
+    // working while the school JWT is still catching up.
+    'cloud_outbox_full_push_pending_v1',
+    'cloud_outbox_mutations_v1',
   };
 
   static String bareKey(String key) {
