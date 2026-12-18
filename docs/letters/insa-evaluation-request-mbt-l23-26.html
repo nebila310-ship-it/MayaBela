@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MBT-L23-26 — Request for INSA evaluation of Majo Bridge OS</title>
+  <style>
+    :root {
+      --blue: #1a4f9c;
+      --green: #1f8a4c;
+      --ink: #142033;
+      --muted: #4a5568;
+      --line: #d6dde8;
+      --paper: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      background: #e8eef5;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 11pt;
+      line-height: 1.38;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      padding: 10px;
+      background: rgba(20, 32, 51, 0.92);
+      color: #fff;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13px;
+    }
+    .toolbar button {
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      background: #fff;
+      color: var(--ink);
+    }
+    .sheet {
+      position: relative;
+      width: 210mm;
+      max-width: 100%;
+      margin: 18px auto;
+      background: var(--paper);
+      box-shadow: 0 8px 28px rgba(20, 32, 51, 0.12);
+      padding: 10mm 15mm 10mm;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .watermark {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      width: 64%;
+      max-width: 390px;
+      height: auto;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.11;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sheet > *:not(.watermark) { position: relative; z-index: 1; }
+    .brand {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 12px;
+      align-items: center;
+      border-bottom: 3px solid var(--blue);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .brand img { width: 96px; height: auto; display: block; }
+    .brand-meta h1 {
+      margin: 0 0 2px;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 13.2pt;
+      color: var(--blue);
+    }
+    .brand-meta .sub {
+      margin: 0;
+      color: var(--green);
+      font-weight: 700;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.4pt;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .brand-meta .tiny {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 8.6pt;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    .date-block {
+      text-align: right;
+      margin: 2px 0 12px;
+      font-size: 11pt;
+    }
+    .date-block .date { font-weight: 700; }
+    .date-block .ref { margin-top: 1px; }
+    .addr { margin: 0 0 10px; }
+    .addr .to-label {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--blue);
+      font-weight: 700;
+      margin: 0 0 3px;
+    }
+    .subject { margin: 8px 0 10px; }
+    p { margin: 0 0 6px; text-align: justify; }
+    .close { margin-top: 8px; }
+    .sig {
+      margin-top: 4px;
+      page-break-inside: avoid;
+    }
+    .sig .line {
+      width: 210px;
+      border-bottom: 1px solid var(--ink);
+      height: 22px;
+      margin-bottom: 4px;
+    }
+    .sig .name { font-weight: 700; font-size: 12pt; margin: 0; }
+    .sig .role { margin: 1px 0 0; }
+    .sig .co {
+      margin: 1px 0 0;
+      color: var(--blue);
+      font-weight: 700;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10pt;
+    }
+    .cc {
+      margin-top: 10px;
+      font-size: 9.2pt;
+      color: var(--muted);
+    }
+    .footer-note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 7.6pt;
+      font-family: "Segoe UI", Arial, sans-serif;
+      border-top: 1px solid var(--line);
+      padding-top: 6px;
+    }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .sheet {
+        box-shadow: none;
+        margin: 0;
+        width: auto;
+        min-height: 0;
+        padding: 2mm 4mm;
+        overflow: visible;
+      }
+      a { color: inherit; text-decoration: none; }
+      .watermark, .brand img {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .watermark { position: absolute; }
+    }
+    @page { size: A4; margin: 10mm 12mm 10mm; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    MBT-L23-26 · INSA evaluation request ·
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+  </div>
+  <article class="sheet">
+    <img class="watermark" src="assets/majo-bridge-logo.png" alt="" aria-hidden="true" />
+    <header class="brand">
+      <img src="assets/majo-bridge-logo.png" alt="Majo Bridge Technologies and Events PLC" />
+      <div class="brand-meta">
+        <h1>Majo Bridge Technologies and Events PLC</h1>
+        <p class="sub">Majo Bridge OS · Smart school for Ethiopia</p>
+        <p class="tiny">
+          Addis Ababa, Ethiopia ·
+          <a href="mailto:majobridgetech@gmail.com">majobridgetech@gmail.com</a><br />
+          Tel +251&nbsp;911&nbsp;646&nbsp;444 · WhatsApp +251&nbsp;912&nbsp;798&nbsp;279
+        </p>
+      </div>
+    </header>
+
+    <div class="date-block">
+      <div class="date">Monday, 21 December 2026</div>
+      <div class="ref">Ref: <b>MBT-L23-26</b></div>
+    </div>
+
+    <div class="addr">
+      <p class="to-label">To</p>
+      H.E. Mrs. Tigist Hamid<br />
+      Director General<br />
+      Information Network Security Administration (INSA)<br />
+      Welo Sefer, China Street<br />
+      Addis Ababa, Ethiopia
+    </div>
+
+    <p class="subject">
+      <b>Subject:</b> Request for cybersecurity evaluation of <b>Majo Bridge OS</b>
+    </p>
+
+    <p>Dear Director General,</p>
+
+    <p>
+      Warm greetings from <b>Majo Bridge Technologies and Events PLC</b>. We write with respect for
+      the mandate INSA carries for Ethiopia’s digital sovereignty, and with a sincere request that
+      your Administration evaluate our software so we may serve schools — and, in the next step,
+      connect that service to licensed financial institutions — on a foundation you can trust.
+    </p>
+
+    <p>
+      Majo Bridge OS is a live Ethiopian school operating system. It brings administration,
+      teachers, parents, students and school transport onto one platform, with each school’s
+      records held in its own tenancy. Two academies already run the school day on it:
+      Lebawi International Academy and Fnote-Ra’ey Academy. The product is designed and operated
+      from Addis Ababa.
+    </p>
+
+    <p>
+      We now need to integrate Majo Bridge OS with <b>banks and other financial institutions</b>,
+      so that school fees, parent payments, payroll and related collections can move through
+      licensed channels rather than cash or informal transfers. Those partners, quite rightly,
+      ask for an official INSA cybersecurity assessment before any connection is opened.
+      We therefore request that INSA undertake a <b>Cyber Security Audit and Evaluation</b> of
+      Majo Bridge OS, our security practices, and the way we protect children’s and schools’
+      data, and issue your evaluation in the form your Administration requires.
+    </p>
+
+    <p>
+      We will place at your disposal whatever you need: a live demonstration, our Cyber Security
+      Management System documentation prepared against INSA’s Cyber Security Audit and Evaluation
+      Guideline, architecture and access-control notes, and access for your officers at our office
+      or on a school site you designate. We welcome your findings and will treat them as instructions.
+    </p>
+
+    <p>
+      Ethiopia’s schools hold the records of children. Connecting those records to banks is a
+      privilege we will not take until INSA has looked at the system. We would be honoured to
+      receive an appointment, a document list, or the evaluation window that is convenient for
+      your desk.
+    </p>
+
+    <p>
+      With thanks for your service to the country, and with the assurance of our highest regard,
+    </p>
+
+    <div class="close">Yours faithfully,</div>
+
+    <div class="sig">
+      <div class="line" aria-hidden="true"></div>
+      <p class="name">Nabil Ahmed</p>
+      <p class="role">CTIO and General Manager</p>
+      <p class="co">Majo Bridge Technologies and Events PLC</p>
+      <p class="role">Tel +251 911 646 444 · majobridgetech@gmail.com</p>
+    </div>
+
+    <p class="cc">
+      Copy: Cyber Security Audit and Evaluation, INSA · contact@insa.gov.et · File MBT-L23-26
+    </p>
+  </article>
+</body>
+</html>
