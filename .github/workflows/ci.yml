@@ -79,26 +79,58 @@ jobs:
         with:
           deno-version: v2.x
 
+      # esm.sh answers 409 while a module build is still settling. Retry the
+      # download instead of failing the job on that transient conflict.
       - name: Type-check security Edge Functions
-        run: deno check supabase/functions/platform-owner-pin/index.ts supabase/functions/school-upsert-account/index.ts supabase/functions/school-upsert-registry/index.ts
+        run: |
+          for attempt in 1 2 3; do
+            if deno check supabase/functions/platform-owner-pin/index.ts supabase/functions/school-upsert-account/index.ts supabase/functions/school-upsert-registry/index.ts; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "deno check failed (attempt $attempt). Retrying."
+            sleep $((attempt * 5))
+          done
 
       - name: Test platform PIN hashing, registry write rules, and Edge auth inventory
         run: |
-          deno test --allow-read \
-            supabase/functions/_shared/platform_pin_test.ts \
-            supabase/functions/_shared/registry_write_policy_test.ts \
-            supabase/functions/_shared/edge_auth_inventory_test.ts \
-            supabase/functions/_shared/cors_test.ts \
-            supabase/functions/_shared/password_policy_test.ts \
-            supabase/functions/_shared/product_support_delivery_test.ts \
-            supabase/functions/_shared/push_audience_test.ts \
-            supabase/functions/_shared/public_student_match_test.ts \
-            supabase/functions/_shared/parent_registration_test.ts
+          for attempt in 1 2 3; do
+            if deno test --allow-read \
+              supabase/functions/_shared/platform_pin_test.ts \
+              supabase/functions/_shared/registry_write_policy_test.ts \
+              supabase/functions/_shared/edge_auth_inventory_test.ts \
+              supabase/functions/_shared/cors_test.ts \
+              supabase/functions/_shared/password_policy_test.ts \
+              supabase/functions/_shared/product_support_delivery_test.ts \
+              supabase/functions/_shared/push_audience_test.ts \
+              supabase/functions/_shared/public_student_match_test.ts \
+              supabase/functions/_shared/parent_registration_test.ts
+            then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "deno test failed (attempt $attempt). Retrying."
+            sleep $((attempt * 5))
+          done
 
       - name: Test existing passwords still verify at login
         run: |
-          deno test --allow-net --allow-read --allow-env \
-            supabase/functions/_shared/verify_secret_login_test.ts
+          for attempt in 1 2 3; do
+            if deno test --allow-net --allow-read --allow-env \
+              supabase/functions/_shared/verify_secret_login_test.ts
+            then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "deno test failed (attempt $attempt). Retrying."
+            sleep $((attempt * 5))
+          done
 
   # PR-only so a master push does not add a fourth hosted job next to Pages.
   # Measures dart2js main.dart.js after deferred imports split *.part.js chunks.
