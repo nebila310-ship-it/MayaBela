@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:mayabela/database/supabase/supabase_bootstrap.dart';
 import 'package:mayabela/models/payroll_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/ethiopia_payroll_tax.dart';
@@ -553,5 +554,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(find.text('Tilahun Mekonnen'), findsNothing);
+    if (SupabaseBootstrap.isInitialized) {
+      SupabaseBootstrap.client.auth.stopAutoRefresh();
+    }
   });
 }

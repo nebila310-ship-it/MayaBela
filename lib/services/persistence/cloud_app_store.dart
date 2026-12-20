@@ -1133,6 +1133,34 @@ class CloudAppStore {
         );
       }
     }
+
+    final employees = EmployeeRegistryService.instance
+        .employeesForSchool(schoolId, includeInactive: true)
+        .map((e) => e.toMap())
+        .toList();
+    if (canStaff && employees.isNotEmpty) {
+      final r = await SchoolAuthCloudService.instance.upsertRegistryBatch(
+        collection: AppCollections.employeeRegistry,
+        schoolId: schoolId,
+        records: employees,
+      );
+      if (!r.ok) {
+        await _retryDirectoryLater(
+          collection: AppCollections.employeeRegistry,
+          schoolId: schoolId,
+          records: employees,
+          idKey: 'employeeId',
+          errorCode: r.errorCode,
+          errorMessage: r.errorMessage,
+        );
+        return;
+      }
+      if (kDebugMode) {
+        debugPrint(
+          '[CloudAppStore] uploaded ${employees.length} other staff → cloud',
+        );
+      }
+    }
   }
 
   /// Push only local students/teachers that are not yet in the cloud for this school.
@@ -1166,6 +1194,25 @@ class CloudAppStore {
     )) {
       if (cloudTeacherIds.contains(teacher.teacherId.toUpperCase())) continue;
       await pushTeacherRegistryRecord(teacher);
+    }
+
+    final cloudEmployees = await _schoolRead(AppCollections.employeeRegistry);
+    final cloudEmployeeIds = cloudEmployees
+        .map(
+          (m) =>
+              '${m['employeeId'] ?? m['_docId'] ?? ''}'.trim().toUpperCase(),
+        )
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    for (final employee
+        in EmployeeRegistryService.instance.employeesForSchool(
+          schoolId,
+          includeInactive: true,
+        )) {
+      if (cloudEmployeeIds.contains(employee.employeeId.toUpperCase())) {
+        continue;
+      }
+      await pushEmployeeRegistryRecord(employee);
     }
   }
 
@@ -1259,6 +1306,7 @@ class CloudAppStore {
         _pullStudentRegistry(),
         _pullParentLinks(),
         _pullDriverRegistry(),
+        _pullEmployeeRegistry(),
       ]);
       await Future.wait([
         _pullGradeReports(),
@@ -1987,14 +2035,39 @@ class CloudAppStore {
     );
   }
 
-  Future<void> pushEmployeeRegistryRecord(EmployeeRecord employee) async {
-    await _pushSafe(
-      () => _crud.createOrUpdate(
+  Future<void> pushEmployeeRegistryRecord(
+    EmployeeRecord employee, {
+    bool requireSuccess = false,
+  }) async {
+    await _pushSafe(() async {
+      await _prepareCloudRead();
+      final data = Map<String, dynamic>.from(employee.toMap());
+      final schoolId =
+          (employee.schoolId.trim().isNotEmpty
+                  ? employee.schoolId
+                  : AuthService.activeSchoolId ?? '')
+              .trim()
+              .toUpperCase();
+      final edge = await SchoolAuthCloudService.instance.upsertRegistryRecord(
         collection: AppCollections.employeeRegistry,
+        schoolId: schoolId,
         docId: employee.employeeId,
-        data: employee.toMap(),
-      ),
-    );
+        record: data,
+      );
+      if (edge.ok) return;
+      if (edge.errorCode == 'cloud_required') {
+        await _crud.createOrUpdate(
+          collection: AppCollections.employeeRegistry,
+          docId: employee.employeeId,
+          data: data,
+        );
+        return;
+      }
+      throw StateError(
+        edge.errorMessage ??
+            'Other staff could not sync to the cloud (${edge.errorCode}).',
+      );
+    }, rethrowOnError: requireSuccess);
   }
 
   Future<void> deleteEmployeeRegistryRecord(String employeeId) async {
@@ -2003,6 +2076,7 @@ class CloudAppStore {
         collection: AppCollections.employeeRegistry,
         docId: employeeId,
       ),
+      immediate: true,
     );
   }
 
@@ -2858,8 +2932,12 @@ class CloudAppStore {
   }
 
   Future<void> _pullEmployeeRegistry() async {
+    await EmployeePersistenceService.instance.applyQueuedEmployeesToRegistry();
     final rows = await _schoolRead(AppCollections.employeeRegistry);
-    if (rows.isEmpty) return;
+    if (rows.isEmpty) {
+      await EmployeePersistenceService.instance.applyQueuedEmployeeDeletes();
+      return;
+    }
 
     final employees = <EmployeeRecord>[];
     var maxId = EmployeeRegistryService.instance.nextEmployeeIdCounter;
@@ -2883,6 +2961,7 @@ class CloudAppStore {
         notifyStaff: false,
       );
     }
+    await EmployeePersistenceService.instance.applyQueuedEmployeeDeletes();
   }
 
   Future<void> _pullStudentMedical() async {
