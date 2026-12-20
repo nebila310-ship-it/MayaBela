@@ -78,7 +78,8 @@ enum PasswordStrength { empty, weak, medium, strong }
 class AuthService {
   /// Debug-only demo password. Release builds never return this value.
   /// Below [minPasswordLength] so cloud school-login rejects it if leaked.
-  static String get demoPassword => kDebugMode ? '1234' : passwordRedactedMarker;
+  static String get demoPassword =>
+      kDebugMode ? '1234' : passwordRedactedMarker;
 
   /// Public sandbox student login (local seed only, never pushed to cloud).
   static const demoStudentUsername = 'demo.student';
@@ -183,10 +184,7 @@ class AuthService {
       _tempLower[random.nextInt(_tempLower.length)],
       _tempDigits[random.nextInt(_tempDigits.length)],
       _tempSymbols[random.nextInt(_tempSymbols.length)],
-      ...List.generate(
-        n - 4,
-        (_) => all[random.nextInt(all.length)],
-      ),
+      ...List.generate(n - 4, (_) => all[random.nextInt(all.length)]),
     ]..shuffle(random);
     return chars.join();
   }
@@ -261,6 +259,15 @@ class AuthService {
     if (user.staffRoles.isNotEmpty || user.staffPermissions.isNotEmpty) {
       return true;
     }
+    // OWN-0001 / GM- / VP- ids are administration staff even when a browser
+    // refresh rebuilt the session from a teacher JWT without staffRoles.
+    final inferred = StaffRoles.roleKeyFromTeacherId(
+      user.linkedTeacherId ?? '',
+    );
+    if (inferred != null) {
+      user.staffRoles = [inferred];
+      return true;
+    }
     // Fallback: teacher_registry may still hold roles if auth doc was wiped.
     final record = TeacherRegistryService.instance.resolveForAuthUser(
       linkedTeacherId: user.linkedTeacherId,
@@ -268,8 +275,10 @@ class AuthService {
       phone: user.phone,
       schoolId: activeSchoolId ?? user.schoolId,
     );
-    if (record == null || record.staffRoles.isEmpty) return false;
-    user.staffRoles = List<String>.from(record.staffRoles);
+    if (record == null) return false;
+    final recovered = TeacherRegistryService.recoveredStaffRolesFor(record);
+    if (recovered.isEmpty) return false;
+    user.staffRoles = List<String>.from(recovered);
     return true;
   }
 
@@ -1122,6 +1131,12 @@ class AuthService {
 
     user.linkedTeacherId = record.teacherId;
     user.fullName = record.fullName;
+    if (user.staffRoles.isEmpty) {
+      final recovered = TeacherRegistryService.recoveredStaffRolesFor(record);
+      if (recovered.isNotEmpty) {
+        user.staffRoles = recovered;
+      }
+    }
     _users[user.username] = user;
   }
 
@@ -1447,13 +1462,11 @@ class AuthService {
     )) {
       return false;
     }
-    if (
-      meetsPasswordPolicy(user.password, username: user.username) &&
-      !StudentAccountService.instance.matchesSchoolTempPassword(
-        password: user.password,
-        schoolId: user.schoolId ?? schoolId,
-      )
-    ) {
+    if (meetsPasswordPolicy(user.password, username: user.username) &&
+        !StudentAccountService.instance.matchesSchoolTempPassword(
+          password: user.password,
+          schoolId: user.schoolId ?? schoolId,
+        )) {
       return false;
     }
     if (user.mustChangePassword) return true;
@@ -1788,10 +1801,9 @@ class AuthService {
     final key = username.trim().toLowerCase();
     if (key.isEmpty) return 'invalid_username';
     if (_accountExists(key)) return 'exists';
-    final resolved =
-        (password == null || password.trim().isEmpty)
-            ? generateTempPassword()
-            : password;
+    final resolved = (password == null || password.trim().isEmpty)
+        ? generateTempPassword()
+        : password;
 
     _users[key] = RegisteredUser(
       username: key,

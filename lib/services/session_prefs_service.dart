@@ -20,7 +20,7 @@ class SessionPrefsService {
   static const _roleKey = 'session_role_key';
   static const _staffRolesKey = 'session_staff_roles';
 
-  Future<void> saveActiveSession() async {
+  Future<void> saveActiveSession({bool replaceStaffRoles = true}) async {
     final user = AuthService.currentUser;
     if (user == null) return;
 
@@ -29,7 +29,7 @@ class SessionPrefsService {
     await prefs.setString(_roleKey, user.roleKey);
     if (user.staffRoles.isNotEmpty) {
       await prefs.setStringList(_staffRolesKey, user.staffRoles);
-    } else {
+    } else if (replaceStaffRoles) {
       await prefs.remove(_staffRolesKey);
     }
 
@@ -58,17 +58,19 @@ class SessionPrefsService {
     }
 
     if (await SchoolAuthCloudService.instance.restoreFromFirebaseAuth()) {
+      await applySavedStaffRolesIfMissing();
       await _rememberRestoredSession();
       return true;
     }
 
     if (SupabaseBootstrap.isInitialized) {
       try {
-        await SupabaseBootstrap.client.auth
-            .refreshSession()
-            .timeout(const Duration(seconds: 8));
+        await SupabaseBootstrap.client.auth.refreshSession().timeout(
+          const Duration(seconds: 8),
+        );
       } catch (_) {}
       if (await SchoolAuthCloudService.instance.restoreFromFirebaseAuth()) {
+        await applySavedStaffRolesIfMissing();
         await _rememberRestoredSession();
         return true;
       }
@@ -83,8 +85,25 @@ class SessionPrefsService {
   }
 
   Future<void> _rememberRestoredSession() async {
-    await saveActiveSession();
+    await saveActiveSession(replaceStaffRoles: false);
     unawaited(AuthPersistenceService.instance.saveAll());
+  }
+
+  /// JWT restore used to rebuild a teacher session without staffRoles and then
+  /// wipe this key. Put the last known desk back before choosing the portal.
+  Future<void> applySavedStaffRolesIfMissing() async {
+    final user = AuthService.currentUser;
+    if (user == null || user.roleKey != AuthService.roleTeacher) return;
+    if (user.staffRoles.isNotEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final savedUser = (prefs.getString(_usernameKey) ?? '').trim();
+    if (savedUser.isNotEmpty &&
+        savedUser.toLowerCase() != user.username.toLowerCase()) {
+      return;
+    }
+    final saved = prefs.getStringList(_staffRolesKey) ?? const <String>[];
+    if (saved.isEmpty) return;
+    user.staffRoles = List<String>.from(saved);
   }
 
   /// Keep the last dashboard user after a slow/failed cloud token refresh.
@@ -113,7 +132,8 @@ class SessionPrefsService {
 
     if (user.isEmpty) return false;
 
-    if (AuthService.findUser(user) == null) {
+    final existingUser = AuthService.findUser(user);
+    if (existingUser == null) {
       if (role.isEmpty) return false;
       AuthService.mergePersistedUser(
         RegisteredUser(
@@ -124,6 +144,8 @@ class SessionPrefsService {
           staffRoles: staffRoles,
         ),
       );
+    } else if (existingUser.staffRoles.isEmpty && staffRoles.isNotEmpty) {
+      existingUser.staffRoles = List<String>.from(staffRoles);
     }
 
     if (school.isNotEmpty &&
@@ -149,8 +171,8 @@ class SessionPrefsService {
 
   Map<String, dynamic> _jwtSchoolClaims() {
     if (!SupabaseBootstrap.isInitialized) return const {};
-    final token =
-        SupabaseBootstrap.client.auth.currentSession?.accessToken.trim();
+    final token = SupabaseBootstrap.client.auth.currentSession?.accessToken
+        .trim();
     if (token == null || token.isEmpty) return const {};
     return SchoolAuthCloudService.schoolClaimsFromAccessToken(token);
   }
