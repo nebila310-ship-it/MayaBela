@@ -55,16 +55,16 @@ class EmployeeRecord {
   }
 
   Map<String, dynamic> toMap() => {
-        'employeeId': employeeId,
-        'schoolId': schoolId,
-        'fullName': fullName,
-        'jobTitle': jobTitle,
-        if (phone != null) 'phone': phone,
-        if (department != null) 'department': department,
-        if (notes != null) 'notes': notes,
-        'campus': campus,
-        'isActive': isActive,
-      };
+    'employeeId': employeeId,
+    'schoolId': schoolId,
+    'fullName': fullName,
+    'jobTitle': jobTitle,
+    if (phone != null) 'phone': phone,
+    if (department != null) 'department': department,
+    if (notes != null) 'notes': notes,
+    'campus': campus,
+    'isActive': isActive,
+  };
 
   factory EmployeeRecord.fromMap(Map<String, dynamic> map) {
     return EmployeeRecord(
@@ -135,8 +135,9 @@ class EmployeeRegistryService extends ChangeNotifier {
       fullName: fullName.trim(),
       jobTitle: jobTitle.trim(),
       phone: phone?.trim().isEmpty ?? true ? null : phone!.trim(),
-      department:
-          department?.trim().isEmpty ?? true ? null : department!.trim(),
+      department: department?.trim().isEmpty ?? true
+          ? null
+          : department!.trim(),
       notes: notes?.trim().isEmpty ?? true ? null : notes!.trim(),
       campus: campus == null || campus.trim().isEmpty
           ? 'Main Campus'
@@ -160,8 +161,9 @@ class EmployeeRegistryService extends ChangeNotifier {
   }
 
   bool updateEmployee(EmployeeRecord updated) {
-    final index =
-        _employees.indexWhere((e) => e.employeeId == updated.employeeId);
+    final index = _employees.indexWhere(
+      (e) => e.employeeId == updated.employeeId,
+    );
     if (index < 0) return false;
     _employees[index] = updated;
     notifyListeners();
@@ -175,10 +177,21 @@ class EmployeeRegistryService extends ChangeNotifier {
     return updateEmployee(existing.copyWith(isActive: false));
   }
 
-  void applyPersistedEmployees(
-    List<EmployeeRecord> employees, {
-    int? nextId,
-  }) {
+  /// Permanently removes the record. Prefer [deactivateEmployee] when the
+  /// person might return; use this when the row should leave Human Resource.
+  bool removeEmployee(String employeeId) {
+    final id = employeeId.trim().toUpperCase();
+    final index = _employees.indexWhere((e) => e.employeeId == id);
+    if (index < 0) return false;
+    _employees.removeAt(index);
+    notifyListeners();
+    unawaited(
+      EmployeePersistenceService.instance.persistDeletion(employeeId: id),
+    );
+    return true;
+  }
+
+  void applyPersistedEmployees(List<EmployeeRecord> employees, {int? nextId}) {
     _employees
       ..clear()
       ..addAll(employees);

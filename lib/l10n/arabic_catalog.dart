@@ -537,6 +537,9 @@ class ArabicCatalog {
     'Deactivate transport staff': 'إلغاء تفعيل موظف النقل',
     'Decision': 'القرار',
     'Delete': 'حذف',
+    'Delete staff record?': 'حذف سجل الموظف؟',
+    'Permanently delete {name} from the staff list? This cannot be undone.':
+        'حذف {name} نهائياً من قائمة الموظفين؟ لا يمكن التراجع عن هذا.',
     'Delete material': 'حذف المادة',
     'Delete message': 'حذف الرسالة',
     'Delete this event?': 'حذف هذه الفعالية؟',
@@ -1287,7 +1290,8 @@ class ArabicCatalog {
         'لا مواد معيّنة لك في هذا الصف',
     'No suppliers registered': 'لا مورّدون مسجّلون',
     'No teachers assigned to this section': 'لا معلمون معيّنون لهذه الشعبة',
-    'No teachers registered for this school': 'لا يوجد معلمون مسجّلون لهذه المدرسة',
+    'No teachers registered for this school':
+        'لا يوجد معلمون مسجّلون لهذه المدرسة',
     'No teachers to transfer': 'لا معلمون للنقل',
     'No transport staff yet. Tap Add to register a driver.':
         'لا موظفو نقل بعد. اضغط إضافة لتسجيل سائق.',

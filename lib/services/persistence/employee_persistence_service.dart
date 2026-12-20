@@ -52,4 +52,10 @@ class EmployeePersistenceService {
       StaffRegistryNotifier.instance.notifyChanged();
     }
   }
+
+  /// Writes the remaining registry locally and deletes [employeeId] in the cloud.
+  Future<void> persistDeletion({required String employeeId}) async {
+    await saveRegistryFromService(pushCloud: false);
+    await CloudAppStore.instance.deleteEmployeeRegistryRecord(employeeId);
+  }
 }

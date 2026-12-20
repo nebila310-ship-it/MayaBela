@@ -53,7 +53,8 @@ class _WebHrHubPageState extends State<WebHrHubPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(tr('Human Resource'),
+              Text(
+                tr('Human Resource'),
                 style: WebErpTheme.sectionTitle(context),
               ),
               TabBar(
@@ -116,9 +117,9 @@ class _EmployeesTabState extends State<_EmployeesTab> {
     final phone = TextEditingController(text: existing?.phone ?? '');
     final department = TextEditingController(text: existing?.department ?? '');
     final notes = TextEditingController(text: existing?.notes ?? '');
-    final campuses =
-        SchoolRegistryService.instance.campusesForSchool(schoolId);
-    var campus = existing?.campus ??
+    final campuses = SchoolRegistryService.instance.campusesForSchool(schoolId);
+    var campus =
+        existing?.campus ??
         (campuses.isNotEmpty ? campuses.first : 'Main Campus');
 
     final saved = await showDialog<bool>(
@@ -127,7 +128,9 @@ class _EmployeesTabState extends State<_EmployeesTab> {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
-              title: Text(existing == null ? 'Add staff record' : 'Edit staff record'),
+              title: Text(
+                existing == null ? 'Add staff record' : 'Edit staff record',
+              ),
               content: SizedBox(
                 width: 420,
                 child: SingleChildScrollView(
@@ -179,10 +182,8 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                           ),
                           items: campuses
                               .map(
-                                (c) => DropdownMenuItem(
-                                  value: c,
-                                  child: Text(c),
-                                ),
+                                (c) =>
+                                    DropdownMenuItem(value: c, child: Text(c)),
                               )
                               .toList(),
                           onChanged: (v) {
@@ -202,7 +203,8 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                       const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Text(tr('Record only — no app login is created.'),
+                        child: Text(
+                          tr('Record only — no app login is created.'),
                           style: TextStyle(
                             color: Colors.grey.shade700,
                             fontSize: 12,
@@ -220,8 +222,7 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                 ),
                 FilledButton(
                   onPressed: () {
-                    if (name.text.trim().isEmpty ||
-                        title.text.trim().isEmpty) {
+                    if (name.text.trim().isEmpty || title.text.trim().isEmpty) {
                       return;
                     }
                     Navigator.pop(ctx, true);
@@ -260,8 +261,9 @@ class _EmployeesTabState extends State<_EmployeesTab> {
           fullName: name.text.trim(),
           jobTitle: title.text.trim(),
           phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
-          department:
-              department.text.trim().isEmpty ? null : department.text.trim(),
+          department: department.text.trim().isEmpty
+              ? null
+              : department.text.trim(),
           notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
           campus: campus,
           clearPhone: phone.text.trim().isEmpty,
@@ -303,6 +305,39 @@ class _EmployeesTabState extends State<_EmployeesTab> {
     );
     if (ok == true) {
       EmployeeRegistryService.instance.deactivateEmployee(employee.employeeId);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _delete(EmployeeRecord employee) async {
+    if (!ModuleAccess.canHireStaff) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('Delete staff record?')),
+        content: Text(
+          tr(
+            'Permanently delete {name} from the staff list? This cannot be undone.',
+          ).replaceAll('{name}', employee.fullName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            child: Text(tr('Delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      EmployeeRegistryService.instance.removeEmployee(employee.employeeId);
       if (mounted) setState(() {});
     }
   }
@@ -364,11 +399,14 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(tr('Non-administrative staff without app access '
-                '(cleaners, guards, cooks, etc.).'),
+              Text(
+                tr(
+                  'Non-administrative staff without app access '
+                  '(cleaners, guards, cooks, etc.).',
+                ),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 16),
               Expanded(
@@ -415,23 +453,41 @@ class _EmployeesTabState extends State<_EmployeesTab> {
                               ].join(' · '),
                             ),
                             isThreeLine: true,
-                            trailing: canHire && e.isActive
+                            trailing: canHire
                                 ? PopupMenuButton<String>(
+                                    key: ValueKey(
+                                      'employee-menu-${e.employeeId}',
+                                    ),
                                     onSelected: (value) {
                                       if (value == 'edit') {
                                         _showAddOrEdit(e);
                                       } else if (value == 'deactivate') {
                                         _deactivate(e);
+                                      } else if (value == 'delete') {
+                                        _delete(e);
                                       }
                                     },
                                     itemBuilder: (_) => [
+                                      if (e.isActive)
+                                        PopupMenuItem(
+                                          value: 'edit',
+                                          child: Text(tr('Edit')),
+                                        ),
+                                      if (e.isActive)
+                                        PopupMenuItem(
+                                          value: 'deactivate',
+                                          child: Text(tr('Deactivate')),
+                                        ),
                                       PopupMenuItem(
-                                        value: 'edit',
-                                        child: Text(tr('Edit')),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'deactivate',
-                                        child: Text(tr('Deactivate')),
+                                        value: 'delete',
+                                        child: Text(
+                                          tr('Delete'),
+                                          style: TextStyle(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.error,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   )

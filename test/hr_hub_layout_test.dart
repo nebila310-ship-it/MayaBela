@@ -6,6 +6,7 @@ import 'package:mayabela/models/payroll_models.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/ethiopia_payroll_tax.dart';
 import 'package:mayabela/services/hr_workforce_service.dart';
+import 'package:mayabela/services/employee_registry_service.dart';
 import 'package:mayabela/services/payroll_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/web_erp/pages/web_hr_hub_page.dart';
@@ -37,7 +38,10 @@ void main() {
         phone: '0911000000',
       ),
     ]);
-    PayrollService.instance.applyPersistedData(profiles: const [], runs: const []);
+    PayrollService.instance.applyPersistedData(
+      profiles: const [],
+      runs: const [],
+    );
     HrWorkforceService.instance.resetForTests();
   });
 
@@ -45,28 +49,30 @@ void main() {
     AuthService.currentUser = null;
   });
 
-  testWidgets('teacher Status column stays fully visible on a tight desktop width',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(900, 720));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'teacher Status column stays fully visible on a tight desktop width',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: WebTeachersTablePage(
-            directoryMode: WebTeachersDirectoryMode.classroomTeachers,
-            embedded: true,
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: WebTeachersTablePage(
+              directoryMode: WebTeachersDirectoryMode.classroomTeachers,
+              embedded: true,
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(WebTeachersTablePage.directoryMinTableWidth, 960);
-    expect(find.text('Status'), findsOneWidget);
-    expect(find.text('Active'), findsWidgets);
-    expect(find.text('Stat'), findsNothing);
-  });
+      expect(WebTeachersTablePage.directoryMinTableWidth, 960);
+      expect(find.text('Status'), findsOneWidget);
+      expect(find.text('Active'), findsWidgets);
+      expect(find.text('Stat'), findsNothing);
+    },
+  );
 
   testWidgets(
     'phone teacher pager Next stays clear of the Maya assistant button',
@@ -139,15 +145,14 @@ void main() {
     },
   );
 
-  testWidgets('HR Teachers tab does not show driver or GPS actions',
-      (tester) async {
+  testWidgets('HR Teachers tab does not show driver or GPS actions', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WebHrHubPage()),
-      ),
+      const MaterialApp(home: Scaffold(body: WebHrHubPage())),
     );
     await tester.pumpAndSettle();
 
@@ -164,7 +169,10 @@ void main() {
 
     await tester.tap(find.text('Payroll'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Click Basic, Advance, or Other deduct'), findsWidgets);
+    expect(
+      find.textContaining('Click Basic, Advance, or Other deduct'),
+      findsWidgets,
+    );
     expect(find.text('Run payroll'), findsOneWidget);
     expect(find.text('Export Excel'), findsOneWidget);
     expect(find.text('Print / PDF'), findsOneWidget);
@@ -182,8 +190,14 @@ void main() {
     expect(find.text('Total deduct.'), findsOneWidget);
     expect(find.text('Set salary'), findsNothing);
     expect(find.text('Edit'), findsNothing);
-    expect(find.textContaining('Click Basic, Advance, or Other deduct'), findsOneWidget);
-    expect(find.byKey(const ValueKey('payroll-cell-basic-TCH-STAT-1')), findsOneWidget);
+    expect(
+      find.textContaining('Click Basic, Advance, or Other deduct'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('payroll-cell-basic-TCH-STAT-1')),
+      findsOneWidget,
+    );
     final tableSize = tester.getSize(
       find.byKey(const ValueKey('payroll-register-table')),
     );
@@ -191,66 +205,73 @@ void main() {
     expect(tableSize.width, greaterThan(700));
   });
 
-  testWidgets('payroll register pages 10 employees and keeps every column visible',
-      (tester) async {
-    TeacherRegistryService.instance.applyPersistedTeachers([
-      for (var i = 1; i <= 12; i++)
-        AdminTeacherRecord(
-          teacherId: 'TCH-PAGE-${i.toString().padLeft(2, '0')}',
-          employeeId: 'TCH-PAGE-${i.toString().padLeft(2, '0')}',
-          fullName: 'Employee ${i.toString().padLeft(2, '0')}',
-          assignedClass: 'Grade 1A',
-          schoolId: 'FR-001',
-          phone: '09110000${i.toString().padLeft(2, '0')}',
-        ),
-    ]);
+  testWidgets(
+    'payroll register pages 10 employees and keeps every column visible',
+    (tester) async {
+      TeacherRegistryService.instance.applyPersistedTeachers([
+        for (var i = 1; i <= 12; i++)
+          AdminTeacherRecord(
+            teacherId: 'TCH-PAGE-${i.toString().padLeft(2, '0')}',
+            employeeId: 'TCH-PAGE-${i.toString().padLeft(2, '0')}',
+            fullName: 'Employee ${i.toString().padLeft(2, '0')}',
+            assignedClass: 'Grade 1A',
+            schoolId: 'FR-001',
+            phone: '09110000${i.toString().padLeft(2, '0')}',
+          ),
+      ]);
 
-    await tester.binding.setSurfaceSize(const Size(1100, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.binding.setSurfaceSize(const Size(1100, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WebPayrollPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: WebPayrollPage())),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('payroll-register-table')), findsOneWidget);
-    expect(find.text('Employee 01'), findsOneWidget);
-    expect(find.text('Employee 10'), findsOneWidget);
-    expect(find.text('Employee 12'), findsNothing);
-    expect(find.textContaining('1–10 of'), findsOneWidget);
-    expect(find.text('Net pay'), findsWidgets);
-    expect(find.text('Income tax'), findsWidgets);
-    expect(find.text('Staff pension'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('payroll-register-table')),
+        findsOneWidget,
+      );
+      expect(find.text('Employee 01'), findsOneWidget);
+      expect(find.text('Employee 10'), findsOneWidget);
+      expect(find.text('Employee 12'), findsNothing);
+      expect(find.textContaining('1–10 of'), findsOneWidget);
+      expect(find.text('Net pay'), findsWidgets);
+      expect(find.text('Income tax'), findsWidgets);
+      expect(find.text('Staff pension'), findsOneWidget);
 
-    final pager = tester.widget<Padding>(
-      find.byKey(const ValueKey('payroll-pagination')),
-    );
-    expect(
-      (pager.padding as EdgeInsets).right,
-      MayaFloatingChat.pageEndClearance,
-    );
-    final nextRight =
-        tester.getRect(find.byKey(const ValueKey('payroll-page-next'))).right;
-    final pageWidth = tester.getSize(find.byType(Scaffold)).width;
-    expect(
-      nextRight,
-      lessThanOrEqualTo(pageWidth - MayaFloatingChat.pageEndClearance + 0.5),
-    );
+      final pager = tester.widget<Padding>(
+        find.byKey(const ValueKey('payroll-pagination')),
+      );
+      expect(
+        (pager.padding as EdgeInsets).right,
+        MayaFloatingChat.pageEndClearance,
+      );
+      final nextRight = tester
+          .getRect(find.byKey(const ValueKey('payroll-page-next')))
+          .right;
+      final pageWidth = tester.getSize(find.byType(Scaffold)).width;
+      expect(
+        nextRight,
+        lessThanOrEqualTo(pageWidth - MayaFloatingChat.pageEndClearance + 0.5),
+      );
 
-    await tester.ensureVisible(find.byKey(const ValueKey('payroll-page-next')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('payroll-page-next')));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('payroll-page-next')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('payroll-page-next')));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Employee 12'), findsOneWidget);
-    expect(find.text('Employee 01'), findsNothing);
-    expect(find.text('Net pay'), findsWidgets);
-  });
+      expect(find.text('Employee 12'), findsOneWidget);
+      expect(find.text('Employee 01'), findsNothing);
+      expect(find.text('Net pay'), findsWidgets);
+    },
+  );
 
-  testWidgets('payroll register stays readable on a phone browser',
-      (tester) async {
+  testWidgets('payroll register stays readable on a phone browser', (
+    tester,
+  ) async {
     TeacherRegistryService.instance.applyPersistedTeachers([
       AdminTeacherRecord(
         teacherId: 'TCH-1014',
@@ -279,9 +300,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WebPayrollPage()),
-      ),
+      const MaterialApp(home: Scaffold(body: WebPayrollPage())),
     );
     await tester.pumpAndSettle();
 
@@ -290,10 +309,7 @@ void main() {
     final tableSize = tester.getSize(
       find.byKey(const ValueKey('payroll-register-table')),
     );
-    expect(
-      tableSize.width,
-      closeTo(WebPayrollPage.registerMinTableWidth, 0.5),
-    );
+    expect(tableSize.width, closeTo(WebPayrollPage.registerMinTableWidth, 0.5));
     expect(tableSize.width, greaterThan(390));
 
     final idSize = tester.getSize(find.text('TCH-1014'));
@@ -324,117 +340,132 @@ void main() {
     expect(staffIdAfter.dx, lessThan(staffIdBefore.dx - 80));
   });
 
-  testWidgets('HR Payroll tab pans sideways on a phone instead of crushing cells',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'HR Payroll tab pans sideways on a phone instead of crushing cells',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WebHrHubPage(initialTab: 4)),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: WebHrHubPage(initialTab: 4))),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('payroll-register-table')), findsOneWidget);
-    expect(find.byKey(const ValueKey('web-erp-hscroll-view')), findsOneWidget);
-    final tableSize = tester.getSize(
-      find.byKey(const ValueKey('payroll-register-table')),
-    );
-    expect(tableSize.width, greaterThan(1000));
-    expect(find.text('Staff ID'), findsWidgets);
-    expect(find.text('Net pay'), findsWidgets);
-    final headerSize = tester.getSize(find.text('Staff ID').first);
-    expect(headerSize.height, lessThan(32));
-  });
+      expect(
+        find.byKey(const ValueKey('payroll-register-table')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('web-erp-hscroll-view')),
+        findsOneWidget,
+      );
+      final tableSize = tester.getSize(
+        find.byKey(const ValueKey('payroll-register-table')),
+      );
+      expect(tableSize.width, greaterThan(1000));
+      expect(find.text('Staff ID'), findsWidgets);
+      expect(find.text('Net pay'), findsWidgets);
+      final headerSize = tester.getSize(find.text('Staff ID').first);
+      expect(headerSize.height, lessThan(32));
+    },
+  );
 
-  testWidgets('payroll cells recalc tax, pension, and net as figures are typed',
-      (tester) async {
-    TeacherRegistryService.instance.applyPersistedTeachers([
-      AdminTeacherRecord(
-        teacherId: 'TCH-EDIT-1',
-        employeeId: 'TCH-EDIT-1',
-        fullName: 'Editable Staff',
-        assignedClass: 'Grade 1A',
-        schoolId: 'FR-001',
-        phone: '0911000099',
-      ),
-    ]);
+  testWidgets(
+    'payroll cells recalc tax, pension, and net as figures are typed',
+    (tester) async {
+      TeacherRegistryService.instance.applyPersistedTeachers([
+        AdminTeacherRecord(
+          teacherId: 'TCH-EDIT-1',
+          employeeId: 'TCH-EDIT-1',
+          fullName: 'Editable Staff',
+          assignedClass: 'Grade 1A',
+          schoolId: 'FR-001',
+          phone: '0911000099',
+        ),
+      ]);
 
-    await tester.binding.setSurfaceSize(const Size(1200, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WebPayrollPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: WebPayrollPage())),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('payroll-cell-basic-TCH-EDIT-1')));
-    await tester.pump();
-    await tester.enterText(
-      find.byKey(const ValueKey('payroll-input-basic-TCH-EDIT-1')),
-      '12000',
-    );
-    await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('payroll-cell-basic-TCH-EDIT-1')),
+      );
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const ValueKey('payroll-input-basic-TCH-EDIT-1')),
+        '12000',
+      );
+      await tester.pump();
 
-    final afterBasic = EthiopianPayrollTax.breakdown(basicSalary: 12000);
-    expect(find.text('2,250.00'), findsWidgets);
-    expect(find.text('840.00'), findsWidgets);
-    expect(find.text('8,910.00'), findsWidgets);
-    expect(afterBasic.paye, 2250);
-    expect(afterBasic.employeePension, 840);
-    expect(afterBasic.net, 8910);
+      final afterBasic = EthiopianPayrollTax.breakdown(basicSalary: 12000);
+      expect(find.text('2,250.00'), findsWidgets);
+      expect(find.text('840.00'), findsWidgets);
+      expect(find.text('8,910.00'), findsWidgets);
+      expect(afterBasic.paye, 2250);
+      expect(afterBasic.employeePension, 840);
+      expect(afterBasic.net, 8910);
 
-    await tester.tap(
-      find.byKey(const ValueKey('payroll-cell-advance-TCH-EDIT-1')),
-    );
-    await tester.pump();
-    await tester.enterText(
-      find.byKey(const ValueKey('payroll-input-advance-TCH-EDIT-1')),
-      '1000',
-    );
-    await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('payroll-cell-advance-TCH-EDIT-1')),
+      );
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const ValueKey('payroll-input-advance-TCH-EDIT-1')),
+        '1000',
+      );
+      await tester.pump();
 
-    expect(find.text('7,910.00'), findsWidgets);
-    expect(find.text('840.00'), findsWidgets);
+      expect(find.text('7,910.00'), findsWidgets);
+      expect(find.text('840.00'), findsWidgets);
 
-    await tester.tap(find.byKey(const ValueKey('payroll-cell-other-TCH-EDIT-1')));
-    await tester.pump();
-    await tester.enterText(
-      find.byKey(const ValueKey('payroll-input-other-TCH-EDIT-1')),
-      '250',
-    );
-    await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('payroll-cell-other-TCH-EDIT-1')),
+      );
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const ValueKey('payroll-input-other-TCH-EDIT-1')),
+        '250',
+      );
+      await tester.pump();
 
-    expect(find.text('7,660.00'), findsWidgets);
-    expect(find.byKey(const ValueKey('payroll-cell-pension-TCH-EDIT-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('payroll-input-pension-TCH-EDIT-1')), findsNothing);
-    expect(find.byKey(const ValueKey('payroll-total-net')), findsOneWidget);
+      expect(find.text('7,660.00'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('payroll-cell-pension-TCH-EDIT-1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('payroll-input-pension-TCH-EDIT-1')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('payroll-total-net')), findsOneWidget);
 
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
 
-    final saved = PayrollService.instance.registerRows().firstWhere(
-          (r) => r.person.personId == 'TCH-EDIT-1',
-        );
-    expect(saved.calc.basicSalary, 12000);
-    expect(saved.calc.salaryAdvance, 1000);
-    expect(saved.calc.otherDeductions, 250);
-    expect(saved.calc.employeePension, 840);
-    expect(saved.calc.net, 7660);
-  });
+      final saved = PayrollService.instance.registerRows().firstWhere(
+        (r) => r.person.personId == 'TCH-EDIT-1',
+      );
+      expect(saved.calc.basicSalary, 12000);
+      expect(saved.calc.salaryAdvance, 1000);
+      expect(saved.calc.otherDeductions, 250);
+      expect(saved.calc.employeePension, 840);
+      expect(saved.calc.net, 7660);
+    },
+  );
 
-  testWidgets('Transport tile hosts Register Driver and Live GPS',
-      (tester) async {
+  testWidgets('Transport tile hosts Register Driver and Live GPS', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WebTransportDashboardPage()),
-      ),
+      const MaterialApp(home: Scaffold(body: WebTransportDashboardPage())),
     );
     await tester.pumpAndSettle();
 
@@ -444,25 +475,83 @@ void main() {
     expect(find.text('Live GPS'), findsOneWidget);
   });
 
-  testWidgets('Leave & contracts tab hosts workforce desk, not payroll',
-      (tester) async {
+  testWidgets('Leave & contracts tab hosts workforce desk, not payroll', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WebHrHubPage()),
-      ),
+      const MaterialApp(home: Scaffold(body: WebHrHubPage())),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Leave & contracts'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('hr-workforce-page-scroll')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('hr-workforce-page-scroll')),
+      findsOneWidget,
+    );
     expect(find.textContaining('Salaries stay in Payroll'), findsOneWidget);
     expect(find.text('Record leave'), findsOneWidget);
     expect(find.text('Employment file'), findsOneWidget);
     expect(find.text('Run payroll'), findsNothing);
+  });
+
+  testWidgets('Other staff menu offers deactivate and delete', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    AuthService.applySchoolContext('FR-001');
+    EmployeeRegistryService.instance.applyPersistedEmployees([
+      EmployeeRecord(
+        employeeId: 'EMP-1001',
+        schoolId: 'FR-001',
+        fullName: 'Fikeru TenKir',
+        jobTitle: 'Security',
+      ),
+      EmployeeRecord(
+        employeeId: 'EMP-1003',
+        schoolId: 'FR-001',
+        fullName: 'Tilahun Mekonnen',
+        jobTitle: 'Security',
+        isActive: false,
+      ),
+    ]);
+    addTearDown(() {
+      EmployeeRegistryService.instance.applyPersistedEmployees(const []);
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: WebHrHubPage())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Other staff'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fikeru TenKir'), findsOneWidget);
+    expect(find.text('Tilahun Mekonnen'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('employee-menu-EMP-1001')));
+    await tester.pumpAndSettle();
+    expect(find.text('Deactivate'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete staff record?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fikeru TenKir'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('employee-menu-EMP-1003')));
+    await tester.pumpAndSettle();
+    expect(find.text('Deactivate'), findsNothing);
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tilahun Mekonnen'), findsNothing);
   });
 }
