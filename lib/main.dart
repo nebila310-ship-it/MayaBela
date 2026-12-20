@@ -441,9 +441,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
     if (!mounted) return;
     setState(() {
-      _home = restored
-          ? AuthNavigation.homeForCurrentUser()
-          : const LoginScreen();
+      _home = restored ? const AuthSessionHome() : const LoginScreen();
     });
     scheduleDeferredWebPreload();
   }

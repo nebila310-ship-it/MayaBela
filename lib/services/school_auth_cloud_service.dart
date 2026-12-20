@@ -8,6 +8,7 @@ import 'package:mayabela/models/cloud/app_data_maps.dart';
 import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/persistence/school_registry_persistence_service.dart';
+import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 
@@ -1403,6 +1404,88 @@ class SchoolAuthCloudService {
     await SupabaseBootstrap.signOutCloud();
   }
 
+  /// Fill empty app_metadata fields from the access-token payload.
+  ///
+  /// Session restore used to copy JWT claims only when role/school/username
+  /// were missing. `staffRoles: []` in app_metadata then hid the real roles
+  /// still sitting on the JWT, and refresh sent administration staff to
+  /// Classroom.
+  @visibleForTesting
+  static Map<String, dynamic> overlaySchoolClaims(
+    Map<String, dynamic> appMetadata,
+    Map<String, dynamic> jwtClaims,
+  ) {
+    final claims = Map<String, dynamic>.from(appMetadata);
+    jwtClaims.forEach((key, value) {
+      if (value == null) return;
+      final existing = claims[key];
+      if (existing == null || '$existing'.trim().isEmpty) {
+        claims[key] = value;
+        return;
+      }
+      if (existing is List && existing.isEmpty) {
+        claims[key] = value;
+      }
+    });
+    return claims;
+  }
+
+  @visibleForTesting
+  static List<String> stringListFrom(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw
+        .map((e) => e.toString())
+        .where((e) => e.trim().isNotEmpty)
+        .toList();
+  }
+
+  /// Rebuild the signed-in user from school JWT claims, including staffRoles.
+  @visibleForTesting
+  static RegisteredUser sessionUserFromClaims({
+    required Map<String, dynamic> claims,
+    RegisteredUser? existing,
+  }) {
+    final role = '${claims['role'] ?? ''}'.trim();
+    final schoolId = '${claims['schoolId'] ?? claims['school_id'] ?? ''}'
+        .trim();
+    final username = '${claims['username'] ?? ''}'.trim();
+    final staffRoles = StaffRoles.staffRolesFrom(claims['staffRoles']);
+    final permissions = stringListFrom(claims['permissions']).isNotEmpty
+        ? stringListFrom(claims['permissions'])
+        : stringListFrom(claims['staffPermissions']);
+    String? claimString(String key) {
+      final value = '${claims[key] ?? ''}'.trim();
+      return value.isEmpty ? null : value;
+    }
+
+    final claimLinkedIds = stringListFrom(claims['linkedStudentIds']);
+    return RegisteredUser(
+      username: username,
+      password: '',
+      roleKey: role,
+      schoolId: schoolId.isEmpty ? null : schoolId,
+      linkedStudentId:
+          claimString('linkedStudentId') ?? existing?.linkedStudentId,
+      linkedTeacherId:
+          claimString('linkedTeacherId') ?? existing?.linkedTeacherId,
+      linkedDriverId: claimString('linkedDriverId') ?? existing?.linkedDriverId,
+      email: existing?.email,
+      phone: existing?.phone,
+      fullName: existing?.fullName,
+      linkedStudentIds: claimLinkedIds.isNotEmpty
+          ? claimLinkedIds
+          : (existing?.linkedStudentIds ?? const []),
+      linkedAdminId: existing?.linkedAdminId,
+      mustChangePassword: existing?.mustChangePassword ?? false,
+      staffRoles: staffRoles.isNotEmpty
+          ? staffRoles
+          : (existing?.staffRoles ?? const []),
+      staffPermissions: permissions.isNotEmpty
+          ? permissions
+          : (existing?.staffPermissions ?? const []),
+    );
+  }
+
   /// Restore AuthService session from Supabase Auth app_metadata.
   Future<bool> restoreFromFirebaseAuth() async {
     if (!isAvailable) return false;
@@ -1410,56 +1493,28 @@ class SchoolAuthCloudService {
     if (user == null) return false;
 
     try {
-      Map<String, dynamic> claims = Map<String, dynamic>.from(user.appMetadata);
+      var claims = Map<String, dynamic>.from(user.appMetadata);
       final session = SupabaseBootstrap.client.auth.currentSession;
-      if (session != null &&
-          (claims['role'] == null ||
-              claims['schoolId'] == null ||
-              claims['username'] == null)) {
-        final fromJwt = _claimsFromAccessToken(session.accessToken);
-        fromJwt.forEach((key, value) {
-          if (value == null) return;
-          final existing = claims[key];
-          if (existing == null || '$existing'.trim().isEmpty) {
-            claims[key] = value;
-          }
-        });
+      if (session != null) {
+        claims = overlaySchoolClaims(
+          claims,
+          _claimsFromAccessToken(session.accessToken),
+        );
       }
-      final role = claims['role'] as String?;
-      final schoolId = claims['schoolId'] as String?;
-      final username = claims['username'] as String?;
-      if (role == null || schoolId == null || username == null) return false;
+      final role = '${claims['role'] ?? ''}'.trim();
+      final schoolId = '${claims['schoolId'] ?? claims['school_id'] ?? ''}'
+          .trim();
+      final username = '${claims['username'] ?? ''}'.trim();
+      if (role.isEmpty || schoolId.isEmpty || username.isEmpty) return false;
 
       final existing = AuthService.findUser(username);
-      final claimLinkedIds = _stringList(claims['linkedStudentIds']);
-      final profile = RegisteredUser(
-        username: username,
-        password: '',
-        roleKey: role,
-        schoolId: schoolId,
-        linkedStudentId: (claims['linkedStudentId'] as String?)?.isEmpty ?? true
-            ? existing?.linkedStudentId
-            : claims['linkedStudentId'] as String?,
-        linkedTeacherId: (claims['linkedTeacherId'] as String?)?.isEmpty ?? true
-            ? existing?.linkedTeacherId
-            : claims['linkedTeacherId'] as String?,
-        linkedDriverId: (claims['linkedDriverId'] as String?)?.isEmpty ?? true
-            ? existing?.linkedDriverId
-            : claims['linkedDriverId'] as String?,
-        email: existing?.email,
-        phone: existing?.phone,
-        fullName: existing?.fullName,
-        linkedStudentIds: claimLinkedIds.isNotEmpty
-            ? claimLinkedIds
-            : (existing?.linkedStudentIds ?? const []),
-        linkedAdminId: existing?.linkedAdminId,
-        mustChangePassword: existing?.mustChangePassword ?? false,
-      );
+      final profile = sessionUserFromClaims(claims: claims, existing: existing);
+      final claimLinkedIds = stringListFrom(claims['linkedStudentIds']);
       AuthService.mergePersistedUser(profile);
       AuthService.applyCloudAccessScope(
-        linkedClassNames: _stringList(claims['linkedClassNames']),
-        linkedStudentNames: _stringList(claims['linkedStudentNames']),
-        assignedClassNames: _stringList(claims['assignedClassNames']),
+        linkedClassNames: stringListFrom(claims['linkedClassNames']),
+        linkedStudentNames: stringListFrom(claims['linkedStudentNames']),
+        assignedClassNames: stringListFrom(claims['assignedClassNames']),
         linkedStudentIds: claimLinkedIds,
       );
       if (SchoolRegistryService.instance.lookup(schoolId) == null) {
@@ -1611,13 +1666,7 @@ class SchoolAuthCloudService {
     }
   }
 
-  List<String> _stringList(dynamic raw) {
-    if (raw is! List) return const [];
-    return raw
-        .map((e) => e.toString())
-        .where((e) => e.trim().isNotEmpty)
-        .toList();
-  }
+  List<String> _stringList(dynamic raw) => stringListFrom(raw);
 
   RegisteredUser _userFromProfile(Map<String, dynamic> map) {
     return RegisteredUser(
