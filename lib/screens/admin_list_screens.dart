@@ -53,15 +53,13 @@ class AdminStudentsScreen extends StatelessWidget {
                 icon: const Icon(Icons.qr_code_scanner_rounded),
                 tooltip: s.scanStudentQr,
                 onPressed: () async {
-                  final studentId =
-                      await showAdminScanStudentQrDialog(context);
+                  final studentId = await showAdminScanStudentQrDialog(context);
                   if (studentId == null || !context.mounted) return;
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => AdminStudentProfileScreen(
-                        studentId: studentId,
-                      ),
+                      builder: (_) =>
+                          AdminStudentProfileScreen(studentId: studentId),
                     ),
                   );
                 },
@@ -69,10 +67,8 @@ class AdminStudentsScreen extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.sms_outlined),
                 tooltip: s.inviteBulkTitle,
-                onPressed: () => showBulkParentInviteDialog(
-                  context,
-                  students: students,
-                ),
+                onPressed: () =>
+                    showBulkParentInviteDialog(context, students: students),
               ),
             ],
           ),
@@ -100,7 +96,8 @@ class AdminStudentsScreen extends StatelessWidget {
                       student.className,
                       if (student.fundingType.isScholarship)
                         student.fundingType.label,
-                      if (student.house != null && student.house!.trim().isNotEmpty)
+                      if (student.house != null &&
+                          student.house!.trim().isNotEmpty)
                         student.house,
                     ].join(' · '),
                   ),
@@ -177,10 +174,12 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
             .visibleTeachers(schoolId: schoolId)
             .where((t) => t.staffRoles.isEmpty)
             .toList();
-        final employees =
-            EmployeeRegistryService.instance.employeesForSchool(schoolId);
-        final drivers =
-            DriverRegistryService.instance.driversForSchool(schoolId);
+        final employees = EmployeeRegistryService.instance.employeesForSchool(
+          schoolId,
+        );
+        final drivers = DriverRegistryService.instance.driversForSchool(
+          schoolId,
+        );
         final s = AppLocale.instance.strings;
         return Scaffold(
           backgroundColor: const Color(0xFFF4F6FB),
@@ -190,10 +189,7 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
             elevation: 0,
             title: Text(
               s.dashboardTitle('staff', roleKey: 'admin'),
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
             ),
             actions: [
               if (ModuleAccess.canHireStaff)
@@ -324,18 +320,12 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
                 child: TabBarView(
                   controller: _tabController,
                   children: [
-                    _StaffTeachersTab(
-                      teachers: teachers,
-                      onChanged: _refresh,
-                    ),
+                    _StaffTeachersTab(teachers: teachers, onChanged: _refresh),
                     _StaffEmployeesTab(
                       employees: employees,
                       onChanged: _refresh,
                     ),
-                    _StaffTransportTab(
-                      drivers: drivers,
-                      onChanged: _refresh,
-                    ),
+                    _StaffTransportTab(drivers: drivers, onChanged: _refresh),
                   ],
                 ),
               ),
@@ -348,10 +338,7 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
 }
 
 class _StaffTeachersTab extends StatelessWidget {
-  const _StaffTeachersTab({
-    required this.teachers,
-    required this.onChanged,
-  });
+  const _StaffTeachersTab({required this.teachers, required this.onChanged});
 
   final List<AdminTeacherRecord> teachers;
   final VoidCallback onChanged;
@@ -392,10 +379,9 @@ class _StaffTeachersTab extends StatelessWidget {
             ),
           )
         else
-          ...teachers.map(
-            (teacher) {
-              final summary = classroomAssignmentSummary(teacher, s).trim();
-              return Padding(
+          ...teachers.map((teacher) {
+            final summary = classroomAssignmentSummary(teacher, s).trim();
+            return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: StaffMemberCard(
                 palette: palette,
@@ -421,18 +407,14 @@ class _StaffTeachersTab extends StatelessWidget {
                 },
               ),
             );
-            },
-          ),
+          }),
       ],
     );
   }
 }
 
 class _StaffEmployeesTab extends StatelessWidget {
-  const _StaffEmployeesTab({
-    required this.employees,
-    required this.onChanged,
-  });
+  const _StaffEmployeesTab({required this.employees, required this.onChanged});
 
   final List<EmployeeRecord> employees;
   final VoidCallback onChanged;
@@ -473,13 +455,16 @@ class _StaffEmployeesTab extends StatelessWidget {
               ),
               TextField(
                 controller: phone,
-                decoration: const InputDecoration(labelText: 'Phone (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Phone (optional)',
+                ),
                 keyboardType: TextInputType.phone,
               ),
               TextField(
                 controller: department,
-                decoration:
-                    const InputDecoration(labelText: 'Department (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Department (optional)',
+                ),
               ),
               const SizedBox(height: 8),
               const Align(
@@ -498,6 +483,14 @@ class _StaffEmployeesTab extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx, 'deactivate'),
               child: const Text('Deactivate'),
             ),
+          if (existing != null)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'delete'),
+              child: Text(
+                'Delete',
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'cancel'),
             child: const Text('Cancel'),
@@ -514,6 +507,14 @@ class _StaffEmployeesTab extends StatelessWidget {
         ],
       ),
     );
+
+    if (!context.mounted) {
+      name.dispose();
+      title.dispose();
+      phone.dispose();
+      department.dispose();
+      return;
+    }
 
     if (action == 'deactivate' && existing != null) {
       final ok = await showDialog<bool>(
@@ -534,7 +535,38 @@ class _StaffEmployeesTab extends StatelessWidget {
         ),
       );
       if (ok == true) {
-        EmployeeRegistryService.instance.deactivateEmployee(existing.employeeId);
+        EmployeeRegistryService.instance.deactivateEmployee(
+          existing.employeeId,
+        );
+        onChanged();
+      }
+    } else if (action == 'delete' && existing != null) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Delete staff record?'),
+          content: Text(
+            'Permanently delete ${existing.fullName} from the staff list? '
+            'This cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error,
+                foregroundColor: Theme.of(ctx).colorScheme.onError,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true) {
+        EmployeeRegistryService.instance.removeEmployee(existing.employeeId);
         onChanged();
       }
     } else if (action == 'save') {
@@ -552,8 +584,9 @@ class _StaffEmployeesTab extends StatelessWidget {
             fullName: name.text.trim(),
             jobTitle: title.text.trim(),
             phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
-            department:
-                department.text.trim().isEmpty ? null : department.text.trim(),
+            department: department.text.trim().isEmpty
+                ? null
+                : department.text.trim(),
             clearPhone: phone.text.trim().isEmpty,
             clearDepartment: department.text.trim().isEmpty,
           ),
@@ -632,10 +665,7 @@ class _StaffEmployeesTab extends StatelessWidget {
 }
 
 class _StaffTransportTab extends StatelessWidget {
-  const _StaffTransportTab({
-    required this.drivers,
-    required this.onChanged,
-  });
+  const _StaffTransportTab({required this.drivers, required this.onChanged});
 
   final List<AdminDriverRecord> drivers;
   final VoidCallback onChanged;
@@ -654,9 +684,7 @@ class _StaffTransportTab extends StatelessWidget {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => const AdminAddDriverScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const AdminAddDriverScreen()),
             ).then((_) => onChanged());
           },
         ),
@@ -673,41 +701,36 @@ class _StaffTransportTab extends StatelessWidget {
             ),
           )
         else
-          ...drivers.map(
-            (driver) {
-              final creds = DriverCredentialsService.instance;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: StaffMemberCard(
-                  palette: palette,
-                  name: driver.fullName,
+          ...drivers.map((driver) {
+            final creds = DriverCredentialsService.instance;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: StaffMemberCard(
+                palette: palette,
+                name: driver.fullName,
+                staffId: driver.driverId,
+                subtitle: driver.routeName,
+                trailingChip: driver.plateNumber,
+                extraChips: ['${s.loginUsername}: ${creds.loginFor(driver)}'],
+                avatar: StaffRegistryAvatar(
                   staffId: driver.driverId,
-                  subtitle: driver.routeName,
-                  trailingChip: driver.plateNumber,
-                  extraChips: [
-                    '${s.loginUsername}: ${creds.loginFor(driver)}',
-                  ],
-                  avatar: StaffRegistryAvatar(
-                    staffId: driver.driverId,
-                    name: driver.fullName,
-                    radius: 28,
-                    isDriver: true,
-                    fallbackColor: palette.primary,
-                  ),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AdminDriverProfileScreen(
-                          driverId: driver.driverId,
-                        ),
-                      ),
-                    ).then((_) => onChanged());
-                  },
+                  name: driver.fullName,
+                  radius: 28,
+                  isDriver: true,
+                  fallbackColor: palette.primary,
                 ),
-              );
-            },
-          ),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          AdminDriverProfileScreen(driverId: driver.driverId),
+                    ),
+                  ).then((_) => onChanged());
+                },
+              ),
+            );
+          }),
       ],
     );
   }
