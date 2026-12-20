@@ -8,6 +8,8 @@ import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/driver_credentials_service.dart';
 import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/employee_registry_service.dart';
+import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
+import 'package:mayabela/services/persistence/employee_persistence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
@@ -538,6 +540,16 @@ class _StaffEmployeesTab extends StatelessWidget {
         EmployeeRegistryService.instance.deactivateEmployee(
           existing.employeeId,
         );
+        final updated = EmployeeRegistryService.instance.lookupById(
+          existing.employeeId,
+        );
+        if (updated != null) {
+          final outcome = await EmployeePersistenceService.instance
+              .saveEmployee(updated);
+          if (context.mounted) {
+            await _showEmployeeCloudSnack(context, outcome);
+          }
+        }
         onChanged();
       }
     } else if (action == 'delete' && existing != null) {
@@ -566,12 +578,25 @@ class _StaffEmployeesTab extends StatelessWidget {
         ),
       );
       if (ok == true) {
-        EmployeeRegistryService.instance.removeEmployee(existing.employeeId);
+        EmployeeRegistryService.instance.removeEmployee(
+          existing.employeeId,
+          persist: false,
+        );
+        final outcome = await EmployeePersistenceService.instance
+            .persistDeletion(employeeId: existing.employeeId);
+        if (context.mounted) {
+          await _showEmployeeCloudSnack(
+            context,
+            outcome,
+            savedOk: 'Staff record deleted',
+          );
+        }
         onChanged();
       }
     } else if (action == 'save') {
+      late final EmployeeRecord record;
       if (existing == null) {
-        EmployeeRegistryService.instance.addEmployee(
+        record = EmployeeRegistryService.instance.addEmployee(
           schoolId: schoolId,
           fullName: name.text,
           jobTitle: title.text,
@@ -579,18 +604,23 @@ class _StaffEmployeesTab extends StatelessWidget {
           department: department.text,
         );
       } else {
-        EmployeeRegistryService.instance.updateEmployee(
-          existing.copyWith(
-            fullName: name.text.trim(),
-            jobTitle: title.text.trim(),
-            phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
-            department: department.text.trim().isEmpty
-                ? null
-                : department.text.trim(),
-            clearPhone: phone.text.trim().isEmpty,
-            clearDepartment: department.text.trim().isEmpty,
-          ),
+        record = existing.copyWith(
+          fullName: name.text.trim(),
+          jobTitle: title.text.trim(),
+          phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
+          department: department.text.trim().isEmpty
+              ? null
+              : department.text.trim(),
+          clearPhone: phone.text.trim().isEmpty,
+          clearDepartment: department.text.trim().isEmpty,
         );
+        EmployeeRegistryService.instance.updateEmployee(record);
+      }
+      final outcome = await EmployeePersistenceService.instance.saveEmployee(
+        record,
+      );
+      if (context.mounted) {
+        await _showEmployeeCloudSnack(context, outcome);
       }
       onChanged();
     }
@@ -598,6 +628,22 @@ class _StaffEmployeesTab extends StatelessWidget {
     title.dispose();
     phone.dispose();
     department.dispose();
+  }
+
+  Future<void> _showEmployeeCloudSnack(
+    BuildContext context,
+    CloudSaveOutcome outcome, {
+    String? savedOk,
+  }) async {
+    if (!context.mounted) return;
+    final s = AppLocale.instance.strings;
+    ScaffoldMessenger.of(context).showSnackBar(
+      CloudSaveHonesty.snackBar(
+        savedOk: savedOk ?? s.staffUpdated,
+        outcome: outcome,
+        strings: s,
+      ),
+    );
   }
 
   @override

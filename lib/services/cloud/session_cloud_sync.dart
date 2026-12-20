@@ -12,6 +12,7 @@ import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/enrollment_service.dart';
 import 'package:mayabela/services/persistence/cloud_app_store.dart';
 import 'package:mayabela/services/persistence/cloud_outbox_service.dart';
+import 'package:mayabela/services/persistence/employee_persistence_service.dart';
 import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/cloud/cloud_idle_sync.dart';
 import 'package:mayabela/services/cloud/cloud_sync_engine.dart';
@@ -54,6 +55,8 @@ abstract final class SessionCloudSync {
       await CloudOutboxService.instance.ensureLoaded();
       if (!_isLive(generation)) return;
       await TeacherPersistenceService.instance.applyQueuedTeachersToRegistry();
+      if (!_isLive(generation)) return;
+      await EmployeePersistenceService.instance.applyQueuedEmployeesToRegistry();
       if (!_isLive(generation)) return;
       if (!await SchoolAuthCloudService.instance.ensureValidSchoolJwt()) {
         if (!_isLive(generation)) return;
@@ -440,6 +443,7 @@ abstract final class SessionCloudSync {
 
       progress.step('Downloading from cloud…');
       await TeacherPersistenceService.instance.applyQueuedTeachersToRegistry();
+      await EmployeePersistenceService.instance.applyQueuedEmployeesToRegistry();
       await CloudAppStore.instance
           .pullForAdminSession()
           .timeout(_adminCloudPullTimeout);

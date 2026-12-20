@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/employee_registry_service.dart';
+import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
+import 'package:mayabela/services/persistence/employee_persistence_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
@@ -245,8 +247,9 @@ class _EmployeesTabState extends State<_EmployeesTab> {
       return;
     }
 
+    late final EmployeeRecord record;
     if (existing == null) {
-      EmployeeRegistryService.instance.addEmployee(
+      record = EmployeeRegistryService.instance.addEmployee(
         schoolId: schoolId,
         fullName: name.text,
         jobTitle: title.text,
@@ -256,21 +259,20 @@ class _EmployeesTabState extends State<_EmployeesTab> {
         campus: campus,
       );
     } else {
-      EmployeeRegistryService.instance.updateEmployee(
-        existing.copyWith(
-          fullName: name.text.trim(),
-          jobTitle: title.text.trim(),
-          phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
-          department: department.text.trim().isEmpty
-              ? null
-              : department.text.trim(),
-          notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
-          campus: campus,
-          clearPhone: phone.text.trim().isEmpty,
-          clearDepartment: department.text.trim().isEmpty,
-          clearNotes: notes.text.trim().isEmpty,
-        ),
+      record = existing.copyWith(
+        fullName: name.text.trim(),
+        jobTitle: title.text.trim(),
+        phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
+        department: department.text.trim().isEmpty
+            ? null
+            : department.text.trim(),
+        notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
+        campus: campus,
+        clearPhone: phone.text.trim().isEmpty,
+        clearDepartment: department.text.trim().isEmpty,
+        clearNotes: notes.text.trim().isEmpty,
       );
+      EmployeeRegistryService.instance.updateEmployee(record);
     }
 
     name.dispose();
@@ -278,7 +280,13 @@ class _EmployeesTabState extends State<_EmployeesTab> {
     phone.dispose();
     department.dispose();
     notes.dispose();
-    if (mounted) setState(() {});
+    final outcome = await EmployeePersistenceService.instance.saveEmployee(
+      record,
+    );
+    if (mounted) {
+      setState(() {});
+      _showEmployeeCloudSnack(outcome, AppLocale.instance.strings.staffUpdated);
+    }
   }
 
   Future<void> _deactivate(EmployeeRecord employee) async {
@@ -305,7 +313,19 @@ class _EmployeesTabState extends State<_EmployeesTab> {
     );
     if (ok == true) {
       EmployeeRegistryService.instance.deactivateEmployee(employee.employeeId);
-      if (mounted) setState(() {});
+      final updated = EmployeeRegistryService.instance.lookupById(
+        employee.employeeId,
+      );
+      final outcome = updated == null
+          ? CloudSaveOutcome.waiting
+          : await EmployeePersistenceService.instance.saveEmployee(updated);
+      if (mounted) {
+        setState(() {});
+        _showEmployeeCloudSnack(
+          outcome,
+          AppLocale.instance.strings.staffUpdated,
+        );
+      }
     }
   }
 
@@ -337,9 +357,29 @@ class _EmployeesTabState extends State<_EmployeesTab> {
       ),
     );
     if (ok == true) {
-      EmployeeRegistryService.instance.removeEmployee(employee.employeeId);
-      if (mounted) setState(() {});
+      EmployeeRegistryService.instance.removeEmployee(
+        employee.employeeId,
+        persist: false,
+      );
+      final outcome = await EmployeePersistenceService.instance.persistDeletion(
+        employeeId: employee.employeeId,
+      );
+      if (mounted) {
+        setState(() {});
+        _showEmployeeCloudSnack(outcome, tr('Staff record deleted'));
+      }
     }
+  }
+
+  void _showEmployeeCloudSnack(CloudSaveOutcome outcome, String savedOk) {
+    final s = AppLocale.instance.strings;
+    ScaffoldMessenger.of(context).showSnackBar(
+      CloudSaveHonesty.snackBar(
+        savedOk: savedOk,
+        outcome: outcome,
+        strings: s,
+      ),
+    );
   }
 
   @override

@@ -19,8 +19,10 @@ void main() {
 
       expect(admin, contains('_pullPayroll()'));
       expect(admin, contains('_pullQrScans()'));
+      expect(admin, contains('_pullEmployeeRegistry()'));
       expect(teacher, contains('_pullPayroll()'));
       expect(teacher, contains('_pullQrScans()'));
+      expect(teacher, contains('_pullEmployeeRegistry()'));
       expect(driver, contains('_pullSchoolRegistry()'));
     },
   );

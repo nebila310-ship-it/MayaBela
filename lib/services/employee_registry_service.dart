@@ -66,6 +66,22 @@ class EmployeeRecord {
     'isActive': isActive,
   };
 
+  /// Keeps a just-saved local row when the cloud snapshot is poorer or older.
+  factory EmployeeRecord.mergePersisted(
+    EmployeeRecord incoming,
+    EmployeeRecord previous,
+  ) {
+    return incoming.copyWith(
+      phone: incoming.phone ?? previous.phone,
+      department: incoming.department ?? previous.department,
+      notes: incoming.notes ?? previous.notes,
+      campus: incoming.campus.trim().isNotEmpty
+          ? incoming.campus
+          : previous.campus,
+      isActive: previous.isActive ? incoming.isActive : false,
+    );
+  }
+
   factory EmployeeRecord.fromMap(Map<String, dynamic> map) {
     return EmployeeRecord(
       employeeId: (map['employeeId'] as String? ?? '').trim().toUpperCase(),
@@ -145,7 +161,6 @@ class EmployeeRegistryService extends ChangeNotifier {
     );
     _employees.add(record);
     notifyListeners();
-    unawaited(EmployeePersistenceService.instance.saveRegistryFromService());
     return record;
   }
 
@@ -167,7 +182,6 @@ class EmployeeRegistryService extends ChangeNotifier {
     if (index < 0) return false;
     _employees[index] = updated;
     notifyListeners();
-    unawaited(EmployeePersistenceService.instance.saveRegistryFromService());
     return true;
   }
 
@@ -179,24 +193,54 @@ class EmployeeRegistryService extends ChangeNotifier {
 
   /// Permanently removes the record. Prefer [deactivateEmployee] when the
   /// person might return; use this when the row should leave Human Resource.
-  bool removeEmployee(String employeeId) {
+  bool removeEmployee(String employeeId, {bool persist = true}) {
     final id = employeeId.trim().toUpperCase();
     final index = _employees.indexWhere((e) => e.employeeId == id);
     if (index < 0) return false;
     _employees.removeAt(index);
     notifyListeners();
-    unawaited(
-      EmployeePersistenceService.instance.persistDeletion(employeeId: id),
-    );
+    if (persist) {
+      unawaited(
+        EmployeePersistenceService.instance.persistDeletion(employeeId: id),
+      );
+    }
     return true;
   }
 
+  /// Cloud pull merges by employee id + school. An empty list clears RAM
+  /// (tests and an explicit local reset).
   void applyPersistedEmployees(List<EmployeeRecord> employees, {int? nextId}) {
-    _employees
-      ..clear()
-      ..addAll(employees);
+    if (employees.isEmpty) {
+      _employees.clear();
+    } else {
+      for (final employee in employees) {
+        final index = _indexOfPersistedEmployee(employee);
+        if (index >= 0) {
+          _employees[index] = EmployeeRecord.mergePersisted(
+            employee,
+            _employees[index],
+          );
+        } else {
+          _employees.add(employee);
+        }
+      }
+    }
     final clamped = ShortRegistryId.clampCounter(nextId, fallback: _nextId);
     if (clamped > _nextId) _nextId = clamped;
     notifyListeners();
+  }
+
+  int _indexOfPersistedEmployee(EmployeeRecord record) {
+    final id = record.employeeId.trim().toUpperCase();
+    final sid = record.schoolId.trim().toUpperCase();
+    if (id.isEmpty || sid.isEmpty) return -1;
+    for (var i = 0; i < _employees.length; i++) {
+      final employee = _employees[i];
+      if (employee.employeeId.trim().toUpperCase() == id &&
+          employee.schoolId.toUpperCase() == sid) {
+        return i;
+      }
+    }
+    return -1;
   }
 }
