@@ -13,8 +13,10 @@ import 'package:mayabela/services/exam_service.dart';
 import 'package:mayabela/services/curriculum_service.dart';
 import 'package:mayabela/services/lesson_plan_service.dart';
 import 'package:mayabela/services/discipline_service.dart';
+import 'package:mayabela/services/employee_registry_service.dart';
 import 'package:mayabela/services/enrollment_service.dart';
 import 'package:mayabela/services/finance_service.dart';
+import 'package:mayabela/services/hr_staff_census.dart';
 import 'package:mayabela/services/institution_service.dart';
 import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/inventory_service.dart';
@@ -32,9 +34,9 @@ import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/cloud/conversation_realtime_sync.dart';
 import 'package:mayabela/services/school_content_sync_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
+import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/student_password_reset_store.dart';
-import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/services/transfer_workflow_service.dart';
 import 'package:mayabela/web_erp/config/web_erp_nav_config.dart';
 import 'package:mayabela/theme/classroom_palette.dart';
@@ -132,6 +134,8 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
         ConversationRealtimeSync.instance,
         InstitutionService.instance,
         StudentPasswordResetStore.instance,
+        EmployeeRegistryService.instance,
+        StaffRegistryNotifier.instance,
       ]),
       builder: (context, _) {
         final stats = _buildStats();
@@ -446,18 +450,14 @@ class _StaffRoleHomePageState extends State<StaffRoleHomePage> {
     }
 
     if (ModuleAccess.canView('hr')) {
-      final teachers = TeacherRegistryService.instance
-          .visibleClassroomTeachers(schoolId: sid)
-          .length;
-      final staff =
-          SchoolDataService.instance.getStaffForActiveSchool().length;
+      final census = HrStaffCensus.forSchool(sid);
       out.add(_StatCard(
         moduleId: 'hr',
         icon: Icons.badge_outlined,
         color: Colors.deepOrange,
-        value: '$teachers',
-        label: 'Teachers on record',
-        sub: '$staff staff accounts',
+        value: '${census.total}',
+        label: 'Staff on record',
+        sub: census.breakdownLabel,
       ));
     }
 
