@@ -4,12 +4,12 @@ import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/enrollment_service.dart';
+import 'package:mayabela/services/hr_staff_census.dart';
 import 'package:mayabela/services/institution_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
-import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/services/transport_service.dart';
 import 'package:mayabela/models/school_class.dart';
 import 'package:mayabela/theme/teacher_theme.dart';
@@ -321,13 +321,7 @@ class AdminDashboardSummary extends StatelessWidget {
         : schoolName;
     final name = AuthService.displayNameForRole(AuthService.roleAdmin);
 
-    final teacherCount = TeacherRegistryService.instance
-        .staffTeachersForSchool(schoolId)
-        .length;
-    final transportCount = DriverRegistryService.instance
-        .driversForSchool(schoolId)
-        .length;
-    final staffCount = teacherCount + transportCount;
+    final staffCount = HrStaffCensus.forSchool(schoolId).total;
     final studentCount = StudentRegistryService.instance
         .visibleStudents(schoolId: schoolId)
         .length;

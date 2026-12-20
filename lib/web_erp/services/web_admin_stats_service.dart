@@ -4,10 +4,10 @@ import 'package:mayabela/services/bus_registry_service.dart';
 import 'package:mayabela/services/dashboard_badge_service.dart';
 import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/finance_service.dart';
+import 'package:mayabela/services/hr_staff_census.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/school_enrollment_metrics_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
-import 'package:mayabela/services/teacher_registry_service.dart';
 
 /// Aggregated KPIs for the web admin overview (reads existing services).
 class WebAdminStats {
@@ -30,6 +30,8 @@ class WebAdminStats {
     required this.recentAdmissions,
     required this.totalTeachers,
     required this.totalAdministrationStaff,
+    required this.totalOtherStaff,
+    required this.totalStaff,
     required this.totalDrivers,
     required this.gradeBreakdown,
     required this.attendanceTrend,
@@ -55,6 +57,8 @@ class WebAdminStats {
   final int recentAdmissions;
   final int totalTeachers;
   final int totalAdministrationStaff;
+  final int totalOtherStaff;
+  final int totalStaff;
   final int totalDrivers;
   final Map<String, int> gradeBreakdown;
   final List<double> attendanceTrend;
@@ -98,13 +102,7 @@ class WebAdminStatsService {
     final announcements = DashboardBadgeService.instance.countFor('announcements');
     final homework = DashboardBadgeService.instance.countFor('homework');
 
-    final teachers = TeacherRegistryService.instance.visibleClassroomTeachers(
-      schoolId: schoolId,
-    );
-    final adminStaff =
-        TeacherRegistryService.instance.visibleAdministrationStaff(
-      schoolId: schoolId,
-    );
+    final census = HrStaffCensus.forSchool(schoolId);
     final drivers = schoolId == null
         ? DriverRegistryService.instance.getAllDrivers()
         : DriverRegistryService.instance.driversForSchool(schoolId);
@@ -221,8 +219,10 @@ class WebAdminStatsService {
       upcomingExams: examCount,
       birthdaysToday: birthdaysToday,
       recentAdmissions: recentAdmissions,
-      totalTeachers: teachers.length,
-      totalAdministrationStaff: adminStaff.length,
+      totalTeachers: census.classroomTeachers,
+      totalAdministrationStaff: census.administrationStaff,
+      totalOtherStaff: census.otherStaff,
+      totalStaff: census.total,
       totalDrivers: drivers.length,
       gradeBreakdown: gradeBreakdown,
       attendanceTrend: attendanceTrend,
