@@ -875,6 +875,61 @@ export function shouldReplaceLoginSecret(opts: {
   return opts.replacePassword === true;
 }
 
+/** Empty client arrays must not wipe stored parent/child links. */
+export function mergeLinkedIds(
+  incoming: unknown,
+  existing: unknown,
+): string[] {
+  if (Array.isArray(incoming) && incoming.length > 0) {
+    return uniqueStrings(incoming);
+  }
+  if (Array.isArray(existing) && existing.length > 0) {
+    return uniqueStrings(existing);
+  }
+  return [];
+}
+
+export function mergeOptionalId(
+  incoming: unknown,
+  existing: unknown,
+): string | null {
+  const next = String(incoming ?? "").trim();
+  if (next) return next;
+  const prev = String(existing ?? "").trim();
+  return prev || null;
+}
+
+/** Login and Reset password must match the stored username or phone. */
+export function accountMatchesLoginIdentifier(
+  data: Record<string, unknown>,
+  docId: string,
+  identifier: string,
+): boolean {
+  if (usernamesMatch(data.username || docId, identifier)) return true;
+  const phone = String(data.phone || "").trim();
+  return !!phone && usernamesMatch(phone, identifier);
+}
+
+export function loginSecretUsername(
+  account: Record<string, unknown>,
+  docId: string,
+): string {
+  const stored = String(account.username || "").trim();
+  return ethiopianLoginKey(stored) || normalizeUsername(stored || docId);
+}
+
+/** Reset password keeps the live profile; it only stamps mustChangePassword. */
+export function passwordResetProfile(
+  existing: Record<string, unknown>,
+): Record<string, unknown> {
+  const { password: _password, passwordHash: _hash, ...rest } = existing;
+  return {
+    ...rest,
+    mustChangePassword: true,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export function hasUsableLoginSecret(
   secrets: Array<Record<string, unknown> | null | undefined>,
   account?: Record<string, unknown> | null,
@@ -1755,7 +1810,10 @@ export async function findAccountDoc(
       500,
     );
     for (const doc of inSchool) {
-      if (usernamesMatch(doc.data.username || doc.id, identifier) && roleOk(doc.data)) {
+      if (
+        accountMatchesLoginIdentifier(doc.data, doc.id, identifier) &&
+        roleOk(doc.data)
+      ) {
         return { id: doc.id, data: doc.data };
       }
       if (
@@ -1797,7 +1855,7 @@ export async function findAccountDoc(
   const snap = await queryDocs(sb, "app_auth_accounts", [], 500);
   for (const doc of snap) {
     const data = doc.data;
-    if (usernamesMatch(data.username || doc.id, identifier) && roleOk(data)) {
+    if (accountMatchesLoginIdentifier(data, doc.id, identifier) && roleOk(data)) {
       return { id: doc.id, data };
     }
     if (emailKey && normalizeEmail(data.email) === emailKey && roleOk(data)) {
@@ -1814,6 +1872,119 @@ export async function findAccountDoc(
   }
 
   return null;
+}
+
+export async function findAccountByLinkedField(
+  sb: SupabaseClient,
+  schoolId: string,
+  roleKey: string,
+  field: "linkedTeacherId" | "linkedStudentId" | "linkedDriverId",
+  value: unknown,
+): Promise<{ id: string; data: Record<string, unknown> } | null> {
+  const sid = String(schoolId || "").trim().toUpperCase();
+  const target = String(value || "").trim();
+  if (!sid || !target) return null;
+  const roleOk = (data: Record<string, unknown>) =>
+    !roleKey || data.roleKey === roleKey;
+  const idsMatch = (stored: unknown) =>
+    field === "linkedStudentId"
+      ? studentIdsMatch(stored, target)
+      : String(stored || "").trim().toUpperCase() === target.toUpperCase();
+
+  const { data: rows, error } = await sb
+    .from("app_documents")
+    .select("doc_id, data")
+    .eq("collection", "app_auth_accounts")
+    .eq("school_id", sid)
+    .filter(`data->>${field}`, "ilike", target)
+    .limit(8);
+  if (error) throw error;
+  for (const row of rows || []) {
+    const data = { ...(row.data as Record<string, unknown>) };
+    if (roleOk(data) && idsMatch(data[field])) {
+      return { id: String(row.doc_id), data };
+    }
+  }
+
+  const inSchool = await queryDocs(
+    sb,
+    "app_auth_accounts",
+    [{ column: "schoolId", op: "eq", value: sid }],
+    500,
+  );
+  for (const doc of inSchool) {
+    if (roleOk(doc.data) && idsMatch(doc.data[field])) {
+      return { id: doc.id, data: doc.data };
+    }
+  }
+  return null;
+}
+
+/** Prefer the live account even when Reset password used a phone, not the stored username. */
+export async function resolveExistingAccount(
+  sb: SupabaseClient,
+  opts: {
+    username: string;
+    roleKey: string;
+    schoolId: string;
+    phone?: unknown;
+    email?: unknown;
+    linkedTeacherId?: unknown;
+    linkedStudentId?: unknown;
+    linkedDriverId?: unknown;
+  },
+): Promise<{ id: string; data: Record<string, unknown> } | null> {
+  const tried = new Set<string>();
+  const tryFind = async (identifier: unknown) => {
+    const key = String(identifier || "").trim();
+    if (!key) return null;
+    const seen = key.toLowerCase();
+    if (tried.has(seen)) return null;
+    tried.add(seen);
+    return findAccountDoc(sb, key, opts.roleKey, opts.schoolId);
+  };
+
+  let found = await tryFind(opts.username);
+  if (!found) found = await tryFind(opts.phone);
+  if (!found && opts.email) {
+    const mailbox = String(opts.email || "").trim();
+    if (mailbox && opts.roleKey !== "student") {
+      found = await findAccountByEmail(
+        sb,
+        opts.schoolId,
+        mailbox,
+        opts.roleKey,
+      );
+    }
+  }
+  if (!found) {
+    found = await findAccountByLinkedField(
+      sb,
+      opts.schoolId,
+      opts.roleKey,
+      "linkedTeacherId",
+      opts.linkedTeacherId,
+    );
+  }
+  if (!found) {
+    found = await findAccountByLinkedField(
+      sb,
+      opts.schoolId,
+      opts.roleKey,
+      "linkedStudentId",
+      opts.linkedStudentId,
+    );
+  }
+  if (!found) {
+    found = await findAccountByLinkedField(
+      sb,
+      opts.schoolId,
+      opts.roleKey,
+      "linkedDriverId",
+      opts.linkedDriverId,
+    );
+  }
+  return found;
 }
 
 function isStudentRole(role: unknown): boolean {
