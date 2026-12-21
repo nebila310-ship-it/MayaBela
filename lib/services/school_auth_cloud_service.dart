@@ -1307,13 +1307,25 @@ class SchoolAuthCloudService {
             .toUpperCase(),
         if (user.email != null && user.email!.trim().isNotEmpty)
           'email': user.email!.trim(),
-        'phone': user.phone,
-        'fullName': user.fullName,
-        'linkedStudentIds': user.linkedStudentIds,
-        'linkedTeacherId': user.linkedTeacherId,
-        'linkedAdminId': user.linkedAdminId,
-        'linkedDriverId': user.linkedDriverId,
-        'linkedStudentId': user.linkedStudentId,
+        if (user.phone != null && user.phone!.trim().isNotEmpty)
+          'phone': user.phone,
+        if (user.fullName != null && user.fullName!.trim().isNotEmpty)
+          'fullName': user.fullName,
+        // Omit empty lists so the server keeps stored parent/child links.
+        if (user.linkedStudentIds.isNotEmpty)
+          'linkedStudentIds': user.linkedStudentIds,
+        if (user.linkedTeacherId != null &&
+            user.linkedTeacherId!.trim().isNotEmpty)
+          'linkedTeacherId': user.linkedTeacherId,
+        if (user.linkedAdminId != null &&
+            user.linkedAdminId!.trim().isNotEmpty)
+          'linkedAdminId': user.linkedAdminId,
+        if (user.linkedDriverId != null &&
+            user.linkedDriverId!.trim().isNotEmpty)
+          'linkedDriverId': user.linkedDriverId,
+        if (user.linkedStudentId != null &&
+            user.linkedStudentId!.trim().isNotEmpty)
+          'linkedStudentId': user.linkedStudentId,
         'mustChangePassword': user.mustChangePassword,
         if (password != null && password.isNotEmpty) 'password': password,
         if (replacePassword) 'replacePassword': true,

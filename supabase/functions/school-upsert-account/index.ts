@@ -13,11 +13,16 @@ import {
   hasUsableLoginSecret,
   isUserFacingEmail,
   loadLoginSecrets,
+  loginSecretUsername,
+  mergeLinkedIds,
+  mergeOptionalId,
   normalizeStaffRoles,
   normalizeEmail,
   normalizeUsername,
+  passwordResetProfile,
   permissionsForRoles,
   profileFromAccount,
+  resolveExistingAccount,
   shouldReplaceLoginSecret,
   upsertSecret,
 } from "../_shared/school_auth.ts";
@@ -95,38 +100,89 @@ serve(async (req) => {
       return errorResponse("Admin authentication required.", 403, "denied");
     }
 
-    const docId = accountDocId(schoolId, username);
+    const found = await resolveExistingAccount(sb, {
+      username,
+      roleKey,
+      schoolId,
+      phone: body.phone,
+      email: body.email,
+      linkedTeacherId: body.linkedTeacherId,
+      linkedStudentId: body.linkedStudentId,
+      linkedDriverId: body.linkedDriverId,
+    });
+    const existing = found?.data ?? null;
+    const docId = found?.id || accountDocId(schoolId, username);
+    const secretUser = existing
+      ? loginSecretUsername(existing, docId)
+      : username;
 
-    const existing =
-      (await getDoc(sb, "app_auth_accounts", docId, schoolId)) ||
-      (
-        await (async () => {
-          const legacy = await getDoc(sb, "app_auth_accounts", username, schoolId);
-          if (
-            legacy &&
-            String(legacy.schoolId || "").trim().toUpperCase() === schoolId
-          ) {
-            return legacy;
-          }
-          return null;
-        })()
-      );
+    // Reset password must rotate the live secret only. Rewriting the profile
+    // from a thin client payload wipes staffRoles / linked students, and a
+    // missed lookup used to mint a second empty account whose password worked.
+    if (body.replacePassword === true) {
+      if (!password || typeof password !== "string") {
+        return errorResponse("Password is required.", 400, "invalid");
+      }
+      const resetPolicy = passwordPolicyError(password, secretUser);
+      if (resetPolicy) {
+        return errorResponse(resetPolicy, 400, "password_too_short");
+      }
+      if (!found) {
+        return errorResponse(
+          "No login account found for this person. The new password was not saved.",
+          404,
+          "not_found",
+        );
+      }
+      await upsertSecret(sb, secretUser, password, schoolId);
+      const resetProfile = passwordResetProfile(existing || {});
+      const { error: resetErr } = await sb.from("app_documents").upsert({
+        collection: "app_auth_accounts",
+        doc_id: docId,
+        school_id: schoolId,
+        data: resetProfile,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "collection,school_id,doc_id" });
+      if (resetErr) {
+        return errorResponse(
+          `Account save failed: ${resetErr.message}`,
+          500,
+          "invalid",
+        );
+      }
+      const accessProfile = await enrichAccessProfile(sb, resetProfile);
+      try {
+        await ensureAuthUser(sb, secretUser, password, accessProfile);
+      } catch (authErr) {
+        return errorResponse(
+          `Auth user failed: ${String((authErr as Error)?.message || authErr)}`,
+          500,
+          "invalid",
+        );
+      }
+      return jsonResponse({
+        ok: true,
+        teacherSynced: false,
+        passwordOnly: true,
+        profile: profileFromAccount(secretUser, resetProfile),
+      });
+    }
 
     if (password) {
       const policy = typeof password === "string"
-        ? passwordPolicyError(password, username)
+        ? passwordPolicyError(password, secretUser)
         : "Password is required.";
       if (policy) {
         return errorResponse(policy, 400, "password_too_short");
       }
-      const secrets = await loadLoginSecrets(sb, username, schoolId, docId);
+      const secrets = await loadLoginSecrets(sb, secretUser, schoolId, docId);
       if (
         shouldReplaceLoginSecret({
           replacePassword: body.replacePassword === true,
           hasExistingSecret: hasUsableLoginSecret(secrets, existing),
         })
       ) {
-        await upsertSecret(sb, username, password, schoolId);
+        await upsertSecret(sb, secretUser, password, schoolId);
       }
     }
 
@@ -235,27 +291,41 @@ serve(async (req) => {
       email = normalizeEmail(body.email);
     }
 
-    const profile = {
-      username,
+    const profile: Record<string, unknown> = {
+      ...(existing || {}),
+      username: existing
+        ? (String(existing.username || "").trim() || username)
+        : username,
       roleKey,
       schoolId,
       email,
-      phone: body.phone || null,
-      fullName: body.fullName || null,
-      linkedStudentIds: body.linkedStudentIds || existing?.linkedStudentIds ||
-        [],
-      linkedTeacherId: body.linkedTeacherId || existing?.linkedTeacherId ||
-        null,
-      linkedAdminId: body.linkedAdminId || existing?.linkedAdminId || null,
-      linkedDriverId: body.linkedDriverId || existing?.linkedDriverId || null,
-      linkedStudentId: body.linkedStudentId || existing?.linkedStudentId ||
-        null,
+      phone: mergeOptionalId(body.phone, existing?.phone),
+      fullName: mergeOptionalId(body.fullName, existing?.fullName),
+      linkedStudentIds: mergeLinkedIds(
+        body.linkedStudentIds,
+        existing?.linkedStudentIds,
+      ),
+      linkedTeacherId: mergeOptionalId(
+        body.linkedTeacherId,
+        existing?.linkedTeacherId,
+      ),
+      linkedAdminId: mergeOptionalId(body.linkedAdminId, existing?.linkedAdminId),
+      linkedDriverId: mergeOptionalId(
+        body.linkedDriverId,
+        existing?.linkedDriverId,
+      ),
+      linkedStudentId: mergeOptionalId(
+        body.linkedStudentId,
+        existing?.linkedStudentId,
+      ),
       mustChangePassword: !!body.mustChangePassword,
       staffRoles,
       staffPermissions,
       claimsVersion,
       updatedAt: new Date().toISOString(),
     };
+    delete profile.password;
+    delete profile.passwordHash;
 
     const { error: upsertErr } = await sb.from("app_documents").upsert({
       collection: "app_auth_accounts",
@@ -319,7 +389,7 @@ serve(async (req) => {
     const accessProfile = await enrichAccessProfile(sb, profile);
     if (password) {
       try {
-        await ensureAuthUser(sb, username, password, accessProfile);
+        await ensureAuthUser(sb, secretUser, password, accessProfile);
       } catch (authErr) {
         return errorResponse(
           `Auth user failed: ${String((authErr as Error)?.message || authErr)}`,
@@ -329,7 +399,7 @@ serve(async (req) => {
       }
     } else if (rolesChanged && existing) {
       try {
-        await ensureAuthUser(sb, username, "refresh", accessProfile);
+        await ensureAuthUser(sb, secretUser, "refresh", accessProfile);
       } catch (_) {
         // Non-fatal: next login / refresh-claims will restamp metadata.
       }
@@ -338,7 +408,7 @@ serve(async (req) => {
     return jsonResponse({
       ok: true,
       teacherSynced,
-      profile: profileFromAccount(username, profile),
+      profile: profileFromAccount(secretUser, profile),
     });
   } catch (e) {
     console.error(e);
