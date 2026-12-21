@@ -1,6 +1,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   accountMatchesLoginIdentifier,
+  driverRegistryMatchesLogin,
+  linkedDriverIdFromRegistry,
   loginSecretUsername,
   mergeLinkedIds,
   mergeOptionalId,
@@ -120,4 +122,19 @@ Deno.test("a thin phone duplicate loses to the live staff account", () => {
     },
   ]);
   assertEquals(classroom?.id, "MAL838__abebe.teacher");
+});
+
+Deno.test("driver registry matches login by username, phone, or id", () => {
+  const row = {
+    driverId: "DRV-1",
+    loginUsername: "abebe.driver",
+    phone: "0911999888",
+  };
+  assertEquals(driverRegistryMatchesLogin(row, "DRV-1", "abebe.driver"), true);
+  assertEquals(driverRegistryMatchesLogin(row, "DRV-1", "0911999888"), true);
+  assertEquals(driverRegistryMatchesLogin(row, "DRV-1", "+251911999888"), true);
+  assertEquals(driverRegistryMatchesLogin(row, "DRV-1", "DRV-1"), true);
+  assertEquals(driverRegistryMatchesLogin(row, "DRV-1", "0911000000"), false);
+  assertEquals(linkedDriverIdFromRegistry(row, "OTHER"), "DRV-1");
+  assertEquals(linkedDriverIdFromRegistry({}, "drv-9"), "DRV-9");
 });

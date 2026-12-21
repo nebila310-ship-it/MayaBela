@@ -41,6 +41,14 @@ as $$
   select t.claims('driver', 'drv2', jsonb_build_object('linkedDriverId', 'DRV-2'));
 $$;
 
+-- After Reset password the driver often logs in with phone, and the JWT
+-- may not yet carry linkedDriverId. Phone must still resolve their bus.
+create function t.as_reset_driver() returns jsonb
+language sql
+as $$
+  select t.claims('driver', '0911999888');
+$$;
+
 create function t.as_admin() returns jsonb
 language sql
 as $$
@@ -106,11 +114,13 @@ $$;
 insert into public.app_documents (collection, doc_id, school_id, data)
 values
   ('driver_registry', 'DRV-1', 'SCH1',
-    '{"driverId":"DRV-1","busId":"BUS-1001","loginUsername":"drv1","fullName":"One"}'),
+    '{"driverId":"DRV-1","busId":"BUS-1001","loginUsername":"drv1","phone":"0911999888","fullName":"One"}'),
   ('driver_registry', 'DRV-2', 'SCH1',
     '{"driverId":"DRV-2","busId":"BUS-1002","loginUsername":"drv2","fullName":"Two"}'),
   ('student_registry', 'STU-ON', 'SCH1',
     '{"studentId":"STU-ON","fullName":"On Route","transportId":"BUS-1001"}'),
+  ('student_registry', 'STU-DRV', 'SCH1',
+    '{"studentId":"STU-DRV","fullName":"Driver Id Link","transportId":"DRV-1"}'),
   ('student_registry', 'STU-OFF', 'SCH1',
     '{"studentId":"STU-OFF","fullName":"Other Bus","transportId":"BUS-1002"}'),
   ('student_registry', 'STU-WALK', 'SCH1',
@@ -120,6 +130,15 @@ values
 
 select t.check('driver reads own-bus student',
   t.can_read(t.as_driver(), 'student_registry', 'STU-ON'));
+select t.check('driver reads student assigned by driver id',
+  t.can_read(t.as_driver(), 'student_registry', 'STU-DRV'));
+select t.check('phone login after reset still reads own-bus student',
+  t.can_read(t.as_reset_driver(), 'student_registry', 'STU-ON'));
+select t.check('phone login after reset still reads driver-id passenger',
+  t.can_read(t.as_reset_driver(), 'student_registry', 'STU-DRV'));
+select t.check('phone login after reset cannot read other-bus student',
+  not t.can_read(t.as_reset_driver(), 'student_registry', 'STU-OFF')
+  and not t.can_read(t.as_reset_driver(), 'student_registry', 'STU-WALK'));
 select t.check('driver cannot read other-bus student',
   not t.can_read(t.as_driver(), 'student_registry', 'STU-OFF'));
 select t.check('driver cannot read student with no bus',

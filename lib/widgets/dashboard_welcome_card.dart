@@ -704,7 +704,12 @@ class DriverDashboardSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: InstitutionService.instance,
+      listenable: Listenable.merge([
+        InstitutionService.instance,
+        StaffRegistryNotifier.instance,
+        AuthService.sessionListenable,
+        TransportService.instance,
+      ]),
       builder: (context, _) => _buildCard(context),
     );
   }
