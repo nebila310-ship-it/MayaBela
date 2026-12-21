@@ -930,6 +930,39 @@ export function passwordResetProfile(
   };
 }
 
+function accountRichness(data: Record<string, unknown>): number {
+  return normalizeStaffRoles(data.staffRoles).length * 10 +
+    ((Array.isArray(data.assignedClassNames)
+      ? data.assignedClassNames
+      : []).length) * 5 +
+    ((Array.isArray(data.linkedStudentIds) ? data.linkedStudentIds : []).length) *
+      5 +
+    (String(data.linkedTeacherId || "").trim() ? 3 : 0) +
+    (String(data.linkedStudentId || "").trim() ? 3 : 0) +
+    (String(data.linkedDriverId || "").trim() ? 3 : 0) +
+    (String(data.email || "").trim() ? 1 : 0) +
+    (String(data.fullName || "").trim() ? 1 : 0);
+}
+
+function accountAgeStamp(data: Record<string, unknown>): string {
+  return String(data.createdAt || data.updatedAt || "");
+}
+
+/** A SCHOOL__phone ghost from an old Reset password must not beat the live row. */
+export function pickRicherAccount(
+  candidates: Array<{ id: string; data: Record<string, unknown> }>,
+): { id: string; data: Record<string, unknown> } | null {
+  if (!candidates.length) return null;
+  return [...candidates].sort((a, b) => {
+    const rich = accountRichness(b.data) - accountRichness(a.data);
+    if (rich !== 0) return rich;
+    const ageA = accountAgeStamp(a.data);
+    const ageB = accountAgeStamp(b.data);
+    if (ageA && ageB && ageA !== ageB) return ageA < ageB ? -1 : 1;
+    return a.id.localeCompare(b.id);
+  })[0] ?? null;
+}
+
 export function hasUsableLoginSecret(
   secrets: Array<Record<string, unknown> | null | undefined>,
   account?: Record<string, unknown> | null,
@@ -1772,12 +1805,54 @@ export async function findAccountDoc(
 
   // Prefer school-scoped account ids: SCHOOLID__username
   if (sid) {
+    const candidates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const seen = new Set<string>();
+    const add = (
+      hit: { id: string; data: Record<string, unknown> } | null,
+    ) => {
+      if (!hit || seen.has(hit.id) || !roleOk(hit.data)) return;
+      seen.add(hit.id);
+      candidates.push(hit);
+    };
+
     for (const lookupKey of keys) {
       const compositeId = accountDocId(sid, lookupKey);
       const composite = await getDoc(sb, "app_auth_accounts", compositeId, sid);
-      if (composite && roleOk(composite)) {
-        return { id: compositeId, data: composite };
-      }
+      if (composite) add({ id: compositeId, data: composite });
+    }
+
+    for (const hit of [...candidates]) {
+      add(
+        await findAccountByLinkedField(
+          sb,
+          sid,
+          roleKey,
+          "linkedTeacherId",
+          hit.data.linkedTeacherId,
+        ),
+      );
+      add(
+        await findAccountByLinkedField(
+          sb,
+          sid,
+          roleKey,
+          "linkedStudentId",
+          hit.data.linkedStudentId,
+        ),
+      );
+      add(
+        await findAccountByLinkedField(
+          sb,
+          sid,
+          roleKey,
+          "linkedDriverId",
+          hit.data.linkedDriverId,
+        ),
+      );
+    }
+
+    if (candidates.length) {
+      return pickRicherAccount(candidates);
     }
 
     if (roleKey === "student") {
@@ -1899,12 +1974,17 @@ export async function findAccountByLinkedField(
     .filter(`data->>${field}`, "ilike", target)
     .limit(8);
   if (error) throw error;
+  const matches: Array<{ id: string; data: Record<string, unknown> }> = [];
+  const seen = new Set<string>();
+  const add = (id: string, data: Record<string, unknown>) => {
+    if (!id || seen.has(id) || !roleOk(data) || !idsMatch(data[field])) return;
+    seen.add(id);
+    matches.push({ id, data });
+  };
   for (const row of rows || []) {
-    const data = { ...(row.data as Record<string, unknown>) };
-    if (roleOk(data) && idsMatch(data[field])) {
-      return { id: String(row.doc_id), data };
-    }
+    add(String(row.doc_id), { ...(row.data as Record<string, unknown>) });
   }
+  if (matches.length) return pickRicherAccount(matches);
 
   const inSchool = await queryDocs(
     sb,
@@ -1913,11 +1993,9 @@ export async function findAccountByLinkedField(
     500,
   );
   for (const doc of inSchool) {
-    if (roleOk(doc.data) && idsMatch(doc.data[field])) {
-      return { id: doc.id, data: doc.data };
-    }
+    add(doc.id, doc.data);
   }
-  return null;
+  return pickRicherAccount(matches);
 }
 
 /** Prefer the live account even when Reset password used a phone, not the stored username. */
@@ -1934,57 +2012,68 @@ export async function resolveExistingAccount(
     linkedDriverId?: unknown;
   },
 ): Promise<{ id: string; data: Record<string, unknown> } | null> {
+  const candidates: Array<{ id: string; data: Record<string, unknown> }> = [];
+  const seenIds = new Set<string>();
+  const add = (
+    hit: { id: string; data: Record<string, unknown> } | null,
+  ) => {
+    if (!hit || seenIds.has(hit.id)) return;
+    seenIds.add(hit.id);
+    candidates.push(hit);
+  };
   const tried = new Set<string>();
   const tryFind = async (identifier: unknown) => {
     const key = String(identifier || "").trim();
-    if (!key) return null;
+    if (!key) return;
     const seen = key.toLowerCase();
-    if (tried.has(seen)) return null;
+    if (tried.has(seen)) return;
     tried.add(seen);
-    return findAccountDoc(sb, key, opts.roleKey, opts.schoolId);
+    add(await findAccountDoc(sb, key, opts.roleKey, opts.schoolId));
   };
 
-  let found = await tryFind(opts.username);
-  if (!found) found = await tryFind(opts.phone);
-  if (!found && opts.email) {
-    const mailbox = String(opts.email || "").trim();
-    if (mailbox && opts.roleKey !== "student") {
-      found = await findAccountByEmail(
-        sb,
-        opts.schoolId,
-        mailbox,
-        opts.roleKey,
-      );
-    }
-  }
-  if (!found) {
-    found = await findAccountByLinkedField(
+  add(
+    await findAccountByLinkedField(
       sb,
       opts.schoolId,
       opts.roleKey,
       "linkedTeacherId",
       opts.linkedTeacherId,
-    );
-  }
-  if (!found) {
-    found = await findAccountByLinkedField(
+    ),
+  );
+  add(
+    await findAccountByLinkedField(
       sb,
       opts.schoolId,
       opts.roleKey,
       "linkedStudentId",
       opts.linkedStudentId,
-    );
-  }
-  if (!found) {
-    found = await findAccountByLinkedField(
+    ),
+  );
+  add(
+    await findAccountByLinkedField(
       sb,
       opts.schoolId,
       opts.roleKey,
       "linkedDriverId",
       opts.linkedDriverId,
-    );
+    ),
+  );
+  await tryFind(opts.username);
+  await tryFind(opts.phone);
+  if (opts.email) {
+    const mailbox = String(opts.email || "").trim();
+    if (mailbox && opts.roleKey !== "student") {
+      add(
+        await findAccountByEmail(
+          sb,
+          opts.schoolId,
+          mailbox,
+          opts.roleKey,
+        ),
+      );
+    }
   }
-  return found;
+  return pickRicherAccount(candidates);
 }
 
 function isStudentRole(role: unknown): boolean {

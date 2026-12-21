@@ -28,6 +28,7 @@ void main() {
     expect(auth, contains('loginSecretUsername'));
     expect(auth, contains('findAccountByLinkedField'));
     expect(auth, contains('resolveExistingAccount'));
+    expect(auth, contains('pickRicherAccount'));
   });
 
   test('client omits empty linkedStudentIds so Reset password cannot wipe children',

@@ -5,6 +5,7 @@ import {
   mergeLinkedIds,
   mergeOptionalId,
   passwordResetProfile,
+  pickRicherAccount,
 } from "./school_auth.ts";
 
 Deno.test("empty linkedStudentIds from Reset password do not wipe children", () => {
@@ -78,4 +79,45 @@ Deno.test("password reset keeps staff roles and class claims", () => {
   assertEquals(next.linkedTeacherId, "TCH-1");
   assertEquals(next.mustChangePassword, true);
   assertEquals(next.password, undefined);
+});
+
+Deno.test("a thin phone duplicate loses to the live staff account", () => {
+  const ghost = {
+    id: "MAL838__0911234567",
+    data: {
+      username: "0911234567",
+      roleKey: "teacher",
+      linkedTeacherId: "TCH-1",
+      staffRoles: [],
+      createdAt: "2026-12-21T00:00:00.000Z",
+    },
+  };
+  const live = {
+    id: "MAL838__abebe.teacher",
+    data: {
+      username: "abebe.teacher",
+      phone: "0911234567",
+      roleKey: "teacher",
+      linkedTeacherId: "TCH-1",
+      staffRoles: ["hr"],
+      assignedClassNames: ["4A"],
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  };
+  const picked = pickRicherAccount([ghost, live]);
+  assertEquals(picked?.id, "MAL838__abebe.teacher");
+  const classroom = pickRicherAccount([
+    ghost,
+    {
+      id: "MAL838__abebe.teacher",
+      data: {
+        username: "abebe.teacher",
+        phone: "0911234567",
+        linkedTeacherId: "TCH-1",
+        staffRoles: [],
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+    },
+  ]);
+  assertEquals(classroom?.id, "MAL838__abebe.teacher");
 });
