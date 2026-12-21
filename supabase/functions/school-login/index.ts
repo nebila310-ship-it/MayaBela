@@ -355,6 +355,7 @@ serve(async (req) => {
         linkedClassNames: accessProfile.linkedClassNames,
         linkedStudentNames: accessProfile.linkedStudentNames,
         assignedClassNames: accessProfile.assignedClassNames,
+        linkedDriverId: accessProfile.linkedDriverId,
       },
       school,
     });

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/bus_registry_service.dart';
 import 'package:mayabela/services/persistence/driver_persistence_service.dart';
+import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/utils/phone_utils.dart';
 import 'package:mayabela/utils/short_registry_id.dart';
 
@@ -491,6 +492,7 @@ class DriverRegistryService {
     if (clamped > _nextId) {
       _nextId = clamped;
     }
+    StaffRegistryNotifier.instance.notifyChanged();
   }
 
   static String formatRoute(

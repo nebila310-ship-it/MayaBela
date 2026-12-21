@@ -472,6 +472,27 @@ export function usernamesMatch(a: unknown, b: unknown): boolean {
   return !!ka && ka === kb;
 }
 
+/** True when a driver_registry row belongs to this login (id, username, or phone). */
+export function driverRegistryMatchesLogin(
+  data: Record<string, unknown>,
+  docId: string,
+  identifier: string,
+): boolean {
+  const raw = String(identifier || "").trim();
+  if (!raw) return false;
+  if (usernamesMatch(data.loginUsername, raw)) return true;
+  if (usernamesMatch(data.phone, raw)) return true;
+  const driverId = String(data.driverId || docId || "").trim();
+  return !!driverId && usernamesMatch(driverId, raw);
+}
+
+export function linkedDriverIdFromRegistry(
+  data: Record<string, unknown>,
+  docId: string,
+): string {
+  return String(data.driverId || docId || "").trim().toUpperCase();
+}
+
 /** `STU-1013`, `stu-1013`, and `1013` are the same roster id. */
 export function studentIdsMatch(a: unknown, b: unknown): boolean {
   const na = String(a || "").trim().toUpperCase();
@@ -1783,6 +1804,38 @@ export async function enrichAccessProfile(
 
   if (roleKey === "student" && enriched.linkedStudentId) {
     enriched.linkedStudentIds = uniqueStrings([enriched.linkedStudentId]);
+  }
+
+  if (roleKey === "driver" && schoolId) {
+    let resolved = String(enriched.linkedDriverId || "").trim().toUpperCase();
+    if (resolved) {
+      const byId = await getDoc(sb, "driver_registry", resolved, schoolId);
+      resolved = byId
+        ? linkedDriverIdFromRegistry(byId, resolved)
+        : "";
+    }
+    if (!resolved) {
+      const rows = await queryDocs(
+        sb,
+        "driver_registry",
+        [{ column: "schoolId", op: "eq", value: schoolId }],
+        500,
+      );
+      const identifiers = uniqueStrings([
+        enriched.username,
+        enriched.phone,
+        username,
+      ]);
+      for (const doc of rows) {
+        const hit = identifiers.some((id) =>
+          driverRegistryMatchesLogin(doc.data, doc.id, id),
+        );
+        if (!hit) continue;
+        resolved = linkedDriverIdFromRegistry(doc.data, doc.id);
+        break;
+      }
+    }
+    if (resolved) enriched.linkedDriverId = resolved;
   }
 
   return enriched;

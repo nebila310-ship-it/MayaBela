@@ -12,10 +12,13 @@ import 'package:mayabela/services/driver_registry_service.dart';
 import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/persistence/cloud_app_store.dart';
 import 'package:mayabela/services/school_data_service.dart';
+import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 /// Bus roster, onboard state, QR transport scans, and parent alerts.
 class TransportService extends ChangeNotifier {
-  TransportService._();
+  TransportService._() {
+    StaffRegistryNotifier.instance.addListener(notifyListeners);
+  }
   static final instance = TransportService._();
 
   final Map<String, TransportPassengerStatus> _statusByStudentId = {};

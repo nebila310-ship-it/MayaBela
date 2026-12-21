@@ -7,6 +7,7 @@ import 'package:mayabela/models/transport_passenger.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/bus_live_location_service.dart';
 import 'package:mayabela/services/bus_registry_service.dart';
+import 'package:mayabela/services/staff_registry_notifier.dart';
 import 'package:mayabela/services/transport_service.dart';
 import 'package:mayabela/deferred/maps_loader.dart';
 import 'package:mayabela/deferred/scanner_loader.dart';
@@ -24,18 +25,29 @@ class TransportBusListScreen extends StatefulWidget {
 }
 
 class _TransportBusListScreenState extends State<TransportBusListScreen> {
+  bool _openedDriverBus = false;
+
   @override
   void initState() {
     super.initState();
     if (!widget.adminMode) {
+      TransportService.instance.addListener(_maybeOpenDriverBus);
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _maybeOpenDriverBus(),
       );
     }
   }
 
+  @override
+  void dispose() {
+    if (!widget.adminMode) {
+      TransportService.instance.removeListener(_maybeOpenDriverBus);
+    }
+    super.dispose();
+  }
+
   void _maybeOpenDriverBus() {
-    if (!mounted) return;
+    if (!mounted || _openedDriverBus) return;
     final transport = TransportService.instance;
     final linked = transport.linkedDriverId;
     if (linked == null) return;
@@ -43,6 +55,7 @@ class _TransportBusListScreenState extends State<TransportBusListScreen> {
     final buses = transport.busesForSchool(AuthService.activeSchoolId);
     final mine = buses.where((b) => b.driverId == linked).toList();
     if (mine.length == 1) {
+      _openedDriverBus = true;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -60,7 +73,11 @@ class _TransportBusListScreenState extends State<TransportBusListScreen> {
     final schoolId = AuthService.activeSchoolId;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([transport, BusRegistryService.instance]),
+      listenable: Listenable.merge([
+        transport,
+        BusRegistryService.instance,
+        StaffRegistryNotifier.instance,
+      ]),
       builder: (context, _) {
         final s = AppLocale.instance.strings;
         var buses = transport.busesForSchool(schoolId);
@@ -371,7 +388,10 @@ class _TransportPassengerListScreenState
     final driver = transport.driverForId(widget.driverId);
 
     return ListenableBuilder(
-      listenable: transport,
+      listenable: Listenable.merge([
+        transport,
+        StaffRegistryNotifier.instance,
+      ]),
       builder: (context, _) {
         final s = AppLocale.instance.strings;
         final passengers = transport.passengersForDriver(widget.driverId);
