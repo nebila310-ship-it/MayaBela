@@ -216,7 +216,11 @@ class TeacherDashboardSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: InstitutionService.instance,
+      listenable: Listenable.merge([
+        InstitutionService.instance,
+        StaffRegistryNotifier.instance,
+        AuthService.sessionListenable,
+      ]),
       builder: (context, _) => _buildCard(context),
     );
   }

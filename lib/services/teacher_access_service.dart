@@ -56,7 +56,30 @@ class TeacherAccessService {
     final id = teacherId;
     if (id.isEmpty) return const [];
     _ensureAssignmentsSynced();
-    return SchoolDataService.instance.getClassAssignmentsForTeacher(id);
+    final fromData =
+        SchoolDataService.instance.getClassAssignmentsForTeacher(id);
+    if (fromData.isNotEmpty) return fromData;
+
+    final names = <String>{
+      ...?_record?.assignedClassNames,
+      ...AuthService.cloudAssignedClassNames,
+    };
+    if (names.isEmpty) return const [];
+    final schoolId = _record?.schoolId ?? AuthService.activeSchoolId;
+    return [
+      for (final name in names)
+        if (name.trim().isNotEmpty)
+          ClassAssignment(
+            className: name.trim(),
+            role: ClassTeacherRole.subject,
+            room: '',
+            schedule: '',
+            students: SchoolDataService.instance.getStudentsForClass(
+              name.trim(),
+              schoolId: schoolId,
+            ),
+          ),
+    ];
   }
 
   void _ensureAssignmentsSynced() {

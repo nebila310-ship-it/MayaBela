@@ -964,6 +964,7 @@ class TeacherRegistryService {
     if (clamped > _nextId) {
       _nextId = clamped;
     }
+    StaffRegistryNotifier.instance.notifyChanged();
     return healed;
   }
 
