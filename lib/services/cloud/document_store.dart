@@ -578,7 +578,10 @@ class DocumentStore {
     if (collection == 'class_timetables') {
       if (permissions.contains(SchoolPermissions.manageTimetables) ||
           staffRoles.any(
-            (role) => StaffRoles.holds([role], StaffRoles.fullAccess),
+            (role) =>
+                StaffRoles.holds([role], StaffRoles.fullAccess) ||
+                StaffRoles.holds([role], StaffRoles.principal) ||
+                StaffRoles.holds([role], StaffRoles.vicePresident),
           )) {
         return true;
       }

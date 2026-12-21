@@ -17,7 +17,6 @@ const Map<String, String> kModuleIdAliases = {
   'add_driver': 'transport',
   'add_student': 'students',
   'sis': 'students',
-  'timetable': 'academic',
   'student_portal_settings': 'school',
   'student_password_resets': 'students',
   'grade_workflow_settings': 'examinations',
