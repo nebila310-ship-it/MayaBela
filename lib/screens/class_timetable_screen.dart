@@ -4,7 +4,6 @@ import 'package:mayabela/l10n/app_strings.dart';
 import 'package:mayabela/models/class_timetable.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/campus_room_service.dart';
-import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/services/timetable_conflict_service.dart';
 import 'package:mayabela/services/timetable_service.dart';
@@ -47,20 +46,23 @@ class _ClassTimetableScreenState extends State<ClassTimetableScreen>
     return switch (widget.mode) {
       TimetableViewMode.parent => _service.parentClassNames(),
       TimetableViewMode.student => _service.studentClassNames(),
-      TimetableViewMode.adminDetail =>
-        widget.initialClass != null ? [widget.initialClass!] : const [],
+      TimetableViewMode.adminDetail => _adminClassOptions,
       TimetableViewMode.teacher => _service.readableClassNamesForTeacher(),
     };
+  }
+
+  List<String> get _adminClassOptions {
+    if (_service.canManageAllClasses) {
+      final names = _service.editableClassNames();
+      if (names.isNotEmpty) return names;
+    }
+    return widget.initialClass != null ? [widget.initialClass!] : const [];
   }
 
   bool get _canEdit {
     if (widget.readOnly) return false;
     final className = _selectedClass;
     if (className == null) return false;
-    if (widget.mode == TimetableViewMode.adminDetail &&
-        ModuleAccess.canManage('timetable')) {
-      return true;
-    }
     return _service.canEdit(className);
   }
 
@@ -595,9 +597,7 @@ class _ClassTimetableScreenState extends State<ClassTimetableScreen>
     final s = AppLocale.instance.strings;
     final accent = TeacherTheme.primaryDark;
     final timetable = _timetable;
-    final showClassPicker =
-        widget.mode != TimetableViewMode.adminDetail &&
-        _classOptions.length > 1;
+    final showClassPicker = _classOptions.length > 1;
 
     return PopScope(
       canPop: !_hasUnsavedChanges || !_canEdit,
@@ -867,7 +867,7 @@ class _AdminTimetablesBody extends StatelessWidget {
     final s = AppLocale.instance.strings;
     final timetables = TimetableService.instance.allTimetables();
     final conflicts = TimetableConflictService.detect(timetables);
-    final canGenerate = ModuleAccess.canManage('timetable');
+    final canManage = TimetableService.instance.canManageAllClasses;
     const accent = Color(0xFF4527A0);
 
     return Scaffold(
@@ -961,7 +961,7 @@ class _AdminTimetablesBody extends StatelessWidget {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (canGenerate)
+                            if (canManage)
                               IconButton(
                                 tooltip: s.timetableGenerateFromAllocations,
                                 icon: const Icon(Icons.auto_fix_high_outlined),
@@ -988,7 +988,7 @@ class _AdminTimetablesBody extends StatelessWidget {
                             builder: (_) => ClassTimetableScreen(
                               mode: TimetableViewMode.adminDetail,
                               initialClass: item.className,
-                              readOnly: true,
+                              readOnly: !canManage,
                             ),
                           ),
                         ),

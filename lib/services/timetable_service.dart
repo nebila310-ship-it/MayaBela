@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:mayabela/models/class_timetable.dart';
+import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/persistence/timetable_persistence_service.dart';
+import 'package:mayabela/services/rbac/module_access.dart';
+import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_access_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 
-/// In-memory class timetables — homeroom teachers edit, others read.
+/// In-memory class timetables — homeroom teachers edit their class;
+/// principal and vice principal (and other timetable managers) edit every class.
 class TimetableService {
   TimetableService._();
 
@@ -347,14 +351,41 @@ class TimetableService {
 
   List<String> studentClassNames() => parentClassNames();
 
+  /// School-wide timetable editors: owner, Principal, Vice Principal, and
+  /// anyone holding `manage_timetables` / the timetable desk.
+  bool get canManageAllClasses {
+    final user = AuthService.currentUser;
+    if (user == null) return false;
+    if (user.roleKey == AuthService.roleAdmin) return true;
+    if (StaffRoles.holds(user.staffRoles, StaffRoles.principal) ||
+        StaffRoles.holds(user.staffRoles, StaffRoles.vicePresident)) {
+      return true;
+    }
+    if (AuthService.hasPermission(SchoolPermissions.manageTimetables)) {
+      return true;
+    }
+    return ModuleAccess.canManage('timetable');
+  }
+
   bool canEdit(String className) =>
+      canManageAllClasses ||
       TeacherAccessService.instance.isHomeroomFor(className);
 
-  List<String> editableClassNames() =>
-      TeacherAccessService.instance.homeroomClassNames;
+  List<String> editableClassNames() {
+    if (canManageAllClasses) {
+      return SchoolDataService.instance.getAllClassNames();
+    }
+    return TeacherAccessService.instance.homeroomClassNames;
+  }
 
-  List<String> readableClassNamesForTeacher() =>
-      TeacherAccessService.instance.myClasses.map((a) => a.className).toList();
+  List<String> readableClassNamesForTeacher() {
+    if (canManageAllClasses) {
+      return SchoolDataService.instance.getAllClassNames();
+    }
+    return TeacherAccessService.instance.myClasses
+        .map((a) => a.className)
+        .toList();
+  }
 }
 
 class SubjectTeacherAllocation {

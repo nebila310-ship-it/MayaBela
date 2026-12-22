@@ -377,6 +377,7 @@ abstract final class StaffRoles {
         SchoolPermissions.messageParents,
         SchoolPermissions.assignTeachers,
         SchoolPermissions.manageClasses,
+        SchoolPermissions.manageTimetables,
         SchoolPermissions.manageStudents,
         SchoolPermissions.manageParentLinks,
         SchoolPermissions.manageFees,

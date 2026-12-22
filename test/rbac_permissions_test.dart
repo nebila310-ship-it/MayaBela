@@ -128,6 +128,7 @@ void main() {
       expect(vp, contains(SchoolPermissions.accessSupport));
       expect(vp, contains(SchoolPermissions.messageParents));
       expect(vp, contains(SchoolPermissions.manageStudents));
+      expect(vp, contains(SchoolPermissions.manageTimetables));
       expect(vp, contains(SchoolPermissions.manageFees));
       expect(vp, contains(SchoolPermissions.manageParentLinks));
       expect(vp, isNot(contains(SchoolPermissions.assignRoles)));
