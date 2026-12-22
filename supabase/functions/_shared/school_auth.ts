@@ -1688,6 +1688,34 @@ export async function findAuthUserByEmail(
   return null;
 }
 
+export function normalizeClassNameKey(name: string): string {
+  return String(name || "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .replace(/^GRADE/, "");
+}
+
+export function classNamesEquivalent(a: string, b: string): boolean {
+  const left = normalizeClassNameKey(a);
+  const right = normalizeClassNameKey(b);
+  return left.length > 0 && left === right;
+}
+
+export function expandClassNameAliases(name: string): string[] {
+  const raw = String(name || "").trim();
+  if (!raw) return [];
+  const aliases = [raw, raw.replace(/\s+/g, " ")];
+  const compact = raw.replace(/\s+/g, " ");
+  const numbered = compact.match(/^(?:Grade\s*)?(\d+)\s*([A-Za-z]{1,3})$/i);
+  if (numbered) {
+    const n = numbered[1];
+    const s = numbered[2];
+    aliases.push(`${n}${s}`, `Grade ${n}${s}`, `Grade ${n} ${s}`);
+  }
+  return uniqueStrings(aliases, 8);
+}
+
 export function classNamesFromTeacherData(data: Record<string, unknown> | null): string[] {
   const homeroom: string[] = [];
   const rest: string[] = [];
@@ -1711,13 +1739,22 @@ export function classNamesFromTeacherData(data: Record<string, unknown> | null):
       );
     }
   }
-  // Homeroom first so the 30-claim cap cannot drop the class the teacher edits.
-  return uniqueStrings([...homeroom, ...rest]);
+  // Homeroom first, then Grade/compact aliases, so SQL exact-match JWT checks
+  // and the 30-claim cap cannot drop the class the teacher edits.
+  const ordered = [...homeroom, ...rest];
+  const expanded: string[] = [];
+  for (const name of ordered) expanded.push(...expandClassNameAliases(name));
+  return uniqueStrings(expanded);
 }
 
 export async function findTeacherRegistryRecord(
   sb: SupabaseClient,
-  opts: { teacherId?: string; username?: string; schoolId: string },
+  opts: {
+    teacherId?: string;
+    username?: string;
+    phone?: string;
+    schoolId: string;
+  },
 ): Promise<Record<string, unknown> | null> {
   const sid = String(opts.schoolId || "").trim().toUpperCase();
   const teacherId = String(opts.teacherId || "").trim().toUpperCase();
@@ -1729,20 +1766,92 @@ export async function findTeacherRegistryRecord(
     }
   }
   const username = normalizeUsername(opts.username);
-  if (!username || !sid) return null;
-  const { data: rows, error } = await sb
+  const phoneKey = ethiopianLoginKey(opts.phone);
+  if (!sid || (!username && !phoneKey)) return null;
+  if (username) {
+    const { data: rows, error } = await sb
+      .from("app_documents")
+      .select("data")
+      .eq("collection", "teacher_registry")
+      .eq("school_id", sid)
+      .filter("data->>loginUsername", "ilike", username)
+      .limit(8);
+    if (error) throw error;
+    for (const row of rows || []) {
+      const data = (row.data || {}) as Record<string, unknown>;
+      if (usernamesMatch(data.loginUsername, username)) return data;
+    }
+  }
+  const { data: all, error: scanErr } = await sb
     .from("app_documents")
     .select("data")
     .eq("collection", "teacher_registry")
     .eq("school_id", sid)
-    .filter("data->>loginUsername", "ilike", username)
-    .limit(8);
-  if (error) throw error;
-  for (const row of rows || []) {
+    .limit(500);
+  if (scanErr) throw scanErr;
+  for (const row of all || []) {
     const data = (row.data || {}) as Record<string, unknown>;
-    if (usernamesMatch(data.loginUsername, username)) return data;
+    if (username && (
+      usernamesMatch(data.loginUsername, username) ||
+      usernamesMatch(data.username, username)
+    )) {
+      return data;
+    }
+    if (phoneKey && ethiopianLoginKey(data.phone) === phoneKey) return data;
   }
   return null;
+}
+
+export function classTimetableDocId(className: string): string {
+  const aliases = expandClassNameAliases(className);
+  let pick = String(className || "").trim();
+  const gradeCompact = /^Grade\s+\d+[A-Za-z]/i;
+  for (const alias of aliases) {
+    if (gradeCompact.test(alias) && !gradeCompact.test(pick)) pick = alias;
+  }
+  if (!pick && aliases.length) pick = aliases[0];
+  return pick.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+
+export async function teacherMayPublishClassTimetable(
+  sb: SupabaseClient,
+  meta: Record<string, unknown>,
+  className: string,
+  schoolId: string,
+): Promise<boolean> {
+  const role = String(meta.role || meta.roleKey || "").trim().toLowerCase();
+  if (role === "admin") return true;
+  const staffRoles = Array.isArray(meta.staffRoles)
+    ? (meta.staffRoles as unknown[]).map((r) => String(r))
+    : [];
+  const permissions = Array.isArray(meta.permissions)
+    ? (meta.permissions as unknown[]).map((p) => String(p))
+    : [];
+  if (
+    staffRoles.includes("full_access") ||
+    staffRoles.includes("principal") ||
+    staffRoles.includes("vice_president") ||
+    staffRoles.includes("vice_principal") ||
+    permissions.includes("manage_timetables")
+  ) {
+    return true;
+  }
+  if (role !== "teacher") return false;
+  const jwtClasses = Array.isArray(meta.assignedClassNames)
+    ? (meta.assignedClassNames as unknown[]).map((n) => String(n))
+    : [];
+  if (jwtClasses.some((name) => classNamesEquivalent(name, className))) {
+    return true;
+  }
+  const tea = await findTeacherRegistryRecord(sb, {
+    teacherId: String(meta.linkedTeacherId || ""),
+    username: String(meta.username || ""),
+    phone: String(meta.phone || ""),
+    schoolId,
+  });
+  return classNamesFromTeacherData(tea).some((name) =>
+    classNamesEquivalent(name, className),
+  );
 }
 
 export async function enrichAccessProfile(
@@ -1833,6 +1942,7 @@ export async function enrichAccessProfile(
     const tea = await findTeacherRegistryRecord(sb, {
       teacherId: String(enriched.linkedTeacherId || ""),
       username,
+      phone: String(enriched.phone || ""),
       schoolId,
     });
     if (tea) {

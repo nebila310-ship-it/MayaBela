@@ -2315,6 +2315,14 @@ class AppStrings implements AppStringsLike {
   String get timetableEmptyDay =>
       t('No slots for this day', 'ለዚህ ቀን ጊዜ አልተዘጋጀም');
   String get timetableSaved => t('Timetable saved', 'የጊዜ ሰሌዳ ተቀምጧል');
+  String get timetableSavedToCloud => t(
+    'Timetable saved for this school',
+    'የጊዜ ሰሌዳ ለዚህ ትምህርት ቤት ተቀምጧል',
+  );
+  String get timetableSaveFailed => t(
+    'Could not publish timetable. Check the network and try Save again.',
+    'የጊዜ ሰሌዳ ማተም አልተቻለም። ኔትወርኩን ያረጋግጡና እንደገና ያስቀምጡ።',
+  );
   String get timetableSaveChanges => t('Save timetable', 'የጊዜ ሰሌዳ አስቀምጥ');
   String get timetableUnsavedChanges => t(
     'Unsaved changes — save to publish for teachers, parents and admins',

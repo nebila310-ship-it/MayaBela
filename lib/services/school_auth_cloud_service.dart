@@ -1224,6 +1224,66 @@ class SchoolAuthCloudService {
     }
   }
 
+  /// Publishes one class timetable with a service-role write after the
+  /// homeroom / leadership check. Direct PostgREST upserts are `write_denied`
+  /// when JWT class spelling does not match the roster name.
+  Future<SchoolAuthCloudResult> upsertClassTimetable({
+    required String docId,
+    required Map<String, dynamic> record,
+  }) async {
+    if (!isAvailable) {
+      return const SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'cloud_required',
+      );
+    }
+    final sid =
+        (record['schoolId']?.toString() ??
+                AuthService.activeSchoolId ??
+                resolvedSchoolId() ??
+                '')
+            .trim()
+            .toUpperCase();
+    if (sid.isEmpty || docId.trim().isEmpty) {
+      return const SchoolAuthCloudResult(ok: false, errorCode: 'invalid');
+    }
+    try {
+      await SupabaseBootstrap.tryInitialize(deferAnonymousAuth: true);
+      await ensureValidSchoolJwt();
+      final payload = Map<String, dynamic>.from(record);
+      payload['schoolId'] = sid;
+      payload.remove('_docId');
+      final data = await _invoke('school-upsert-class-timetable', {
+        'schoolId': sid,
+        'docId': docId.trim(),
+        'record': payload,
+      });
+      if (data == null || data['error'] != null || data['ok'] != true) {
+        return SchoolAuthCloudResult(
+          ok: false,
+          errorCode: (data?['code'] as String?) ?? 'invalid',
+          errorMessage: data?['error']?.toString(),
+        );
+      }
+      return const SchoolAuthCloudResult(ok: true);
+    } on FunctionException catch (e) {
+      return SchoolAuthCloudResult(
+        ok: false,
+        errorCode: _mapFunctionsError(e),
+        errorMessage: _functionsErrorMessage(e),
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('SchoolAuthCloudService.upsertClassTimetable: $e');
+      }
+      return SchoolAuthCloudResult(
+        ok: false,
+        errorCode: 'invalid',
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
   /// Saves a new sign-in password for an existing school account.
   /// Returns the password only after the server accepts it.
   Future<({String? password, String? error})> issueTemporaryPassword({

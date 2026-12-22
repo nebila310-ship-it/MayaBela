@@ -137,7 +137,7 @@ class _ClassTimetableScreenState extends State<ClassTimetableScreen>
     _loadTimetable();
   }
 
-  void _saveChanges() {
+  Future<void> _saveChanges() async {
     final timetable = _timetable;
     final className = _selectedClass;
     if (timetable == null ||
@@ -146,27 +146,38 @@ class _ClassTimetableScreenState extends State<ClassTimetableScreen>
         !_hasUnsavedChanges) {
       return;
     }
-    _service.saveTimetable(timetable);
-    final published = _service.getOrCreateForClass(className);
-    setState(() {
-      _timetable = published.duplicate();
-      _lastPublishedAt = published.updatedAt;
-      _hasUnsavedChanges = false;
-    });
     final messenger = ScaffoldMessenger.of(context);
-    final message = AppLocale.instance.strings.timetableSaved;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    final s = AppLocale.instance.strings;
+    try {
+      await _service.saveTimetable(timetable);
+      if (!mounted) return;
+      final published = _service.getOrCreateForClass(className);
+      setState(() {
+        _timetable = published.duplicate();
+        _lastPublishedAt = published.updatedAt;
+        _hasUnsavedChanges = false;
+      });
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(s.timetableSavedToCloud),
+          backgroundColor: const Color(0xFF2E7D32),
+          duration: const Duration(seconds: 3),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
       if (!mounted) return;
       messenger.clearSnackBars();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(message),
-          backgroundColor: const Color(0xFF2E7D32),
-          duration: const Duration(seconds: 2),
+          content: Text(s.timetableSaveFailed),
+          backgroundColor: const Color(0xFFC62828),
+          duration: const Duration(seconds: 5),
           behavior: SnackBarBehavior.floating,
         ),
       );
-    });
+    }
   }
 
   DayTimetable _currentDay() {

@@ -38,6 +38,9 @@ verify_jwt = false
 [functions.school-upsert-registry]
 verify_jwt = false
 
+[functions.school-upsert-class-timetable]
+verify_jwt = false
+
 [functions.school-change-password]
 verify_jwt = true
 

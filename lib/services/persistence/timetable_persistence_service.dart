@@ -21,6 +21,7 @@ class TimetablePersistenceService {
   Future<void> saveFromService({
     bool pushCloud = true,
     ClassTimetable? changed,
+    bool requireCloud = false,
   }) async {
     final items = TimetableService.instance.allPersistedTimetables();
     await LocalJsonStore.writeList(
@@ -29,7 +30,10 @@ class TimetablePersistenceService {
     );
     if (pushCloud) {
       if (changed != null) {
-        await CloudAppStore.instance.pushClassTimetable(changed);
+        await CloudAppStore.instance.pushClassTimetable(
+          changed,
+          requireCloud: requireCloud,
+        );
       } else {
         await CloudAppStore.instance.pushAllClassTimetables();
       }

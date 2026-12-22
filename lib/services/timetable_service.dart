@@ -171,7 +171,7 @@ class TimetableService {
     return null;
   }
 
-  void saveTimetable(ClassTimetable timetable) {
+  Future<void> saveTimetable(ClassTimetable timetable) async {
     var toSave = attachAllocatedTeachers(timetable);
     final access = TeacherAccessService.instance;
     if (access.isHomeroomFor(timetable.className)) {
@@ -182,8 +182,9 @@ class TimetableService {
     }
     final saved = toSave.copyWith(updatedAt: DateTime.now());
     _storeUnique(saved);
-    unawaited(
-      TimetablePersistenceService.instance.saveFromService(changed: saved),
+    await TimetablePersistenceService.instance.saveFromService(
+      changed: saved,
+      requireCloud: true,
     );
   }
 
@@ -295,7 +296,7 @@ class TimetableService {
       days[dayKey] = day.copyWith(slots: slots);
     }
     final generated = existing.copyWith(days: days);
-    saveTimetable(generated);
+    unawaited(saveTimetable(generated));
     return getOrCreateForClass(className);
   }
 
