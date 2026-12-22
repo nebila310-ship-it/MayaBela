@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:mayabela/models/class_timetable.dart';
 import 'package:mayabela/services/persistence/timetable_persistence_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
@@ -90,42 +92,49 @@ class TimetableService {
   }
 
   ClassTimetable? getTimetable(String className) {
-    final direct = _byClass[className];
-    if (direct != null) return direct;
+    final matches = <MapEntry<String, ClassTimetable>>[];
     for (final entry in _byClass.entries) {
-      if (StudentRegistryService.classNamesMatch(entry.key, className)) {
-        return entry.value;
+      if (entry.key == className ||
+          StudentRegistryService.classNamesMatch(entry.key, className)) {
+        matches.add(entry);
       }
     }
-    return null;
+    if (matches.isEmpty) return null;
+    if (matches.length == 1) return matches.first.value;
+
+    // Compact "5A" and roster "Grade 5A" used to live as two rows. Keep the
+    // newest published copy so an unsaved default cannot hide the cloud one.
+    matches.sort((a, b) => b.value.updatedAt.compareTo(a.value.updatedAt));
+    final best = matches.first.value;
+    _storeUnique(best);
+    return best;
   }
 
   void applyPersistedTimetables(List<ClassTimetable> timetables) {
-    for (final timetable in timetables) {
-      if (timetable.className.trim().isEmpty) continue;
-      _byClass[timetable.className] = _withResolvedHomeroom(timetable);
+    for (final timetable in _collapseAliasedTimetables(timetables)) {
+      _storeUnique(_withResolvedHomeroom(timetable));
     }
   }
 
   void cacheTimetable(ClassTimetable timetable) {
-    _byClass[timetable.className] = timetable;
+    _storeUnique(timetable);
   }
 
   List<ClassTimetable> allPersistedTimetables() =>
       List.unmodifiable(_byClass.values);
 
+  /// Preview a week for a class that has never been saved. Do not cache it —
+  /// that used to persist as a second alias and overwrite the published week.
   ClassTimetable getOrCreateForClass(String className) {
     final existing = getTimetable(className);
     if (existing != null) return _withResolvedHomeroom(existing);
 
     final homeroom = _resolveHomeroomForClass(className);
-    final created = defaultForClass(
+    return defaultForClass(
       className: className,
       homeroomTeacherId: homeroom?.teacherId ?? '',
       homeroomTeacherName: homeroom?.fullName ?? 'Homeroom teacher',
     );
-    _byClass[className] = created;
-    return created;
   }
 
   ClassTimetable _withResolvedHomeroom(ClassTimetable timetable) {
@@ -171,8 +180,61 @@ class TimetableService {
         homeroomTeacherName: access.teacherName,
       );
     }
-    _byClass[timetable.className] = toSave.copyWith(updatedAt: DateTime.now());
-    unawaited(TimetablePersistenceService.instance.saveFromService());
+    final saved = toSave.copyWith(updatedAt: DateTime.now());
+    _storeUnique(saved);
+    unawaited(
+      TimetablePersistenceService.instance.saveFromService(changed: saved),
+    );
+  }
+
+  void _storeUnique(ClassTimetable timetable) {
+    final name = timetable.className.trim();
+    if (name.isEmpty) return;
+    _removeMatching(name);
+    _byClass[name] = timetable;
+  }
+
+  void _removeMatching(String className) {
+    final keys = _byClass.keys
+        .where(
+          (key) =>
+              key == className ||
+              StudentRegistryService.classNamesMatch(key, className),
+        )
+        .toList();
+    for (final key in keys) {
+      _byClass.remove(key);
+    }
+  }
+
+  List<ClassTimetable> _collapseAliasedTimetables(
+    Iterable<ClassTimetable> timetables,
+  ) {
+    final collapsed = <ClassTimetable>[];
+    for (final timetable in timetables) {
+      final name = timetable.className.trim();
+      if (name.isEmpty) continue;
+      final index = collapsed.indexWhere(
+        (existing) => StudentRegistryService.classNamesMatch(
+          existing.className,
+          name,
+        ),
+      );
+      if (index < 0) {
+        collapsed.add(timetable);
+        continue;
+      }
+      if (!timetable.updatedAt.isBefore(collapsed[index].updatedAt)) {
+        collapsed[index] = timetable;
+      }
+    }
+    return collapsed;
+  }
+
+  @visibleForTesting
+  void resetForTests() {
+    _byClass.clear();
+    _nextSlotId = 100;
   }
 
   /// Subject teachers already assigned to [className].

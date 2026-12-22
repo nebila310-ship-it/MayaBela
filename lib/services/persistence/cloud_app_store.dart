@@ -3264,19 +3264,104 @@ class CloudAppStore {
   }
 
   Future<void> pushAllClassTimetables() async {
-    final timetables = TimetableService.instance.allPersistedTimetables();
+    final timetables = _writableClassTimetables(
+      TimetableService.instance.allPersistedTimetables(),
+    );
+    if (timetables.isEmpty) return;
+    final jwtClasses = SchoolAuthCloudService.accessTokenClassNames();
     await _pushSafe(
       () => _crud.writeBatch(
         collection: AppCollections.classTimetables,
-        items: timetables.map(AppDataMaps.classTimetableToMap).toList(),
+        items: [
+          for (final timetable in timetables)
+            _classTimetableCloudMap(timetable, jwtClasses),
+        ],
         docIdFor: (item) =>
             _classTimetableDocId(item['className'] as String? ?? ''),
       ),
     );
   }
 
-  static String _classTimetableDocId(String className) =>
-      className.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+  /// Publish one homeroom save without dumping every in-memory default week.
+  Future<void> pushClassTimetable(ClassTimetable timetable) async {
+    final writable = _writableClassTimetables([timetable]);
+    if (writable.isEmpty) return;
+    final jwtClasses = SchoolAuthCloudService.accessTokenClassNames();
+    final item = writable.first;
+    await _pushSafe(
+      () => _crud.createOrUpdate(
+        collection: AppCollections.classTimetables,
+        docId: _classTimetableDocId(item.className),
+        data: _classTimetableCloudMap(item, jwtClasses),
+      ),
+    );
+  }
+
+  List<ClassTimetable> _writableClassTimetables(List<ClassTimetable> items) {
+    return teacherWritableByClass(
+      items: items,
+      classNameOf: (item) => item.className,
+      roleKey: AuthService.currentUser?.roleKey,
+      mayWriteAllSchool: AuthService.mayReadAllSchoolData,
+      assignedClasses: [
+        ...AuthService.accessClassNamesForSync(),
+        ...AuthService.cloudAssignedClassNames,
+        ...SchoolAuthCloudService.accessTokenClassNames(),
+      ],
+    );
+  }
+
+  /// Compact `5A` and roster `Grade 5A` must share one `app_documents` row.
+  static String _classTimetableDocId(String className) {
+    final aliases = StudentRegistryService.classNameQueryValues(className);
+    var pick = className.trim();
+    final gradeCompact = RegExp(
+      r'^Grade\s+\d+[A-Za-z]',
+      caseSensitive: false,
+    );
+    for (final alias in aliases) {
+      if (gradeCompact.hasMatch(alias) && !gradeCompact.hasMatch(pick)) {
+        pick = alias;
+      }
+    }
+    if (pick.isEmpty && aliases.isNotEmpty) pick = aliases.first;
+    return pick.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+  }
+
+  /// SQL `app_doc_teacher_class_readable` is an exact JWT class-name match.
+  /// Rewrite the payload to the token spelling when it is the same class.
+  static Map<String, dynamic> _classTimetableCloudMap(
+    ClassTimetable timetable,
+    List<String> jwtClassNames,
+  ) {
+    final map = AppDataMaps.classTimetableToMap(timetable);
+    final current = timetable.className.trim();
+    if (current.isEmpty) return map;
+    for (final assigned in jwtClassNames) {
+      final name = assigned.trim();
+      if (name.isEmpty) continue;
+      if (name.toLowerCase() == current.toLowerCase()) return map;
+    }
+    for (final assigned in jwtClassNames) {
+      final name = assigned.trim();
+      if (name.isEmpty) continue;
+      if (StudentRegistryService.classNamesMatch(name, current)) {
+        map['className'] = name;
+        return map;
+      }
+    }
+    return map;
+  }
+
+  @visibleForTesting
+  static String classTimetableDocIdForTest(String className) =>
+      _classTimetableDocId(className);
+
+  @visibleForTesting
+  static Map<String, dynamic> classTimetableCloudMapForTest(
+    ClassTimetable timetable, {
+    List<String> jwtClassNames = const [],
+  }) => _classTimetableCloudMap(timetable, jwtClassNames);
 
   Future<void> pushAllSchools({bool ignoreActiveFilter = false}) async {
     if (!shouldRunFullLocalPush(AuthService.currentUser?.roleKey)) {

@@ -1689,20 +1689,60 @@ export async function findAuthUserByEmail(
 }
 
 export function classNamesFromTeacherData(data: Record<string, unknown> | null): string[] {
-  const names: string[] = [];
-  if (!data) return names;
+  const homeroom: string[] = [];
+  const rest: string[] = [];
+  const add = (raw: unknown, isHomeroom = false) => {
+    const name = String(raw || "").trim();
+    if (!name) return;
+    (isHomeroom ? homeroom : rest).push(name);
+  };
+  if (!data) return [];
   if (typeof data.assignedClass === "string") {
-    for (const part of data.assignedClass.split(",")) names.push(part.trim());
+    for (const part of data.assignedClass.split(",")) add(part);
   }
   if (Array.isArray(data.assignedClassNames)) {
-    names.push(...(data.assignedClassNames as string[]));
+    for (const name of data.assignedClassNames) add(name);
   }
   if (Array.isArray(data.classAssignments)) {
     for (const row of data.classAssignments as Array<Record<string, unknown>>) {
-      if (row?.className) names.push(String(row.className));
+      add(
+        row?.className,
+        String(row?.role || "") === "homeroomTeacher",
+      );
     }
   }
-  return uniqueStrings(names);
+  // Homeroom first so the 30-claim cap cannot drop the class the teacher edits.
+  return uniqueStrings([...homeroom, ...rest]);
+}
+
+export async function findTeacherRegistryRecord(
+  sb: SupabaseClient,
+  opts: { teacherId?: string; username?: string; schoolId: string },
+): Promise<Record<string, unknown> | null> {
+  const sid = String(opts.schoolId || "").trim().toUpperCase();
+  const teacherId = String(opts.teacherId || "").trim().toUpperCase();
+  if (teacherId && sid) {
+    const tea = await getDoc(sb, "teacher_registry", teacherId, sid);
+    if (tea) {
+      const recSchool = String(tea.schoolId || "").trim().toUpperCase();
+      if (!recSchool || recSchool === sid) return tea;
+    }
+  }
+  const username = normalizeUsername(opts.username);
+  if (!username || !sid) return null;
+  const { data: rows, error } = await sb
+    .from("app_documents")
+    .select("data")
+    .eq("collection", "teacher_registry")
+    .eq("school_id", sid)
+    .filter("data->>loginUsername", "ilike", username)
+    .limit(8);
+  if (error) throw error;
+  for (const row of rows || []) {
+    const data = (row.data || {}) as Record<string, unknown>;
+    if (usernamesMatch(data.loginUsername, username)) return data;
+  }
+  return null;
 }
 
 export async function enrichAccessProfile(
@@ -1790,16 +1830,26 @@ export async function enrichAccessProfile(
     for (const name of classNamesFromTeacherData(profile)) {
       if (name) names.add(name);
     }
-    const teacherId = String(enriched.linkedTeacherId || "").trim().toUpperCase();
-    if (teacherId) {
-      const tea = await getDoc(sb, "teacher_registry", teacherId, schoolId);
-      if (tea && (!schoolId || !tea.schoolId || tea.schoolId === schoolId)) {
-        for (const name of classNamesFromTeacherData(tea)) {
-          if (name) names.add(name);
-        }
+    const tea = await findTeacherRegistryRecord(sb, {
+      teacherId: String(enriched.linkedTeacherId || ""),
+      username,
+      schoolId,
+    });
+    if (tea) {
+      for (const name of classNamesFromTeacherData(tea)) {
+        if (name) names.add(name);
+      }
+      const registryId = String(tea.teacherId || "").trim().toUpperCase();
+      if (registryId && !String(enriched.linkedTeacherId || "").trim()) {
+        enriched.linkedTeacherId = registryId;
       }
     }
-    enriched.assignedClassNames = uniqueStrings([...names]);
+    enriched.assignedClassNames = uniqueStrings([
+      ...classNamesFromTeacherData({
+        classAssignments: tea?.classAssignments,
+        assignedClassNames: [...names],
+      }),
+    ]);
   }
 
   if (roleKey === "student" && enriched.linkedStudentId) {

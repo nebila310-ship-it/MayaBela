@@ -1,3 +1,4 @@
+import 'package:mayabela/models/class_timetable.dart';
 import 'package:mayabela/models/cloud/app_data_maps.dart';
 import 'package:mayabela/services/persistence/cloud_app_store.dart';
 import 'package:mayabela/services/persistence/local_json_store.dart';
@@ -17,14 +18,21 @@ class TimetablePersistenceService {
     TimetableService.instance.applyPersistedTimetables(parsed);
   }
 
-  Future<void> saveFromService({bool pushCloud = true}) async {
+  Future<void> saveFromService({
+    bool pushCloud = true,
+    ClassTimetable? changed,
+  }) async {
     final items = TimetableService.instance.allPersistedTimetables();
     await LocalJsonStore.writeList(
       _key,
       items.map(AppDataMaps.classTimetableToMap).toList(),
     );
     if (pushCloud) {
-      await CloudAppStore.instance.pushAllClassTimetables();
+      if (changed != null) {
+        await CloudAppStore.instance.pushClassTimetable(changed);
+      } else {
+        await CloudAppStore.instance.pushAllClassTimetables();
+      }
     }
     SchoolContentSyncService.instance.markDataChanged();
   }
