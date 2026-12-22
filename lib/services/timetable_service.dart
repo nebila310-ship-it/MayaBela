@@ -171,7 +171,10 @@ class TimetableService {
     return null;
   }
 
-  Future<void> saveTimetable(ClassTimetable timetable) async {
+  Future<void> saveTimetable(
+    ClassTimetable timetable, {
+    bool requireCloud = false,
+  }) async {
     var toSave = attachAllocatedTeachers(timetable);
     final access = TeacherAccessService.instance;
     if (access.isHomeroomFor(timetable.className)) {
@@ -184,7 +187,7 @@ class TimetableService {
     _storeUnique(saved);
     await TimetablePersistenceService.instance.saveFromService(
       changed: saved,
-      requireCloud: true,
+      requireCloud: requireCloud,
     );
   }
 

@@ -149,7 +149,7 @@ class _ClassTimetableScreenState extends State<ClassTimetableScreen>
     final messenger = ScaffoldMessenger.of(context);
     final s = AppLocale.instance.strings;
     try {
-      await _service.saveTimetable(timetable);
+      await _service.saveTimetable(timetable, requireCloud: true);
       if (!mounted) return;
       final published = _service.getOrCreateForClass(className);
       setState(() {
