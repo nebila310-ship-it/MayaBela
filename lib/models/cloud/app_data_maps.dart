@@ -445,19 +445,26 @@ abstract final class AppDataMaps {
 
   // —— Class timetables ——
 
+  static int _jsonInt(Object? value, int fallback) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse('$value') ?? fallback;
+  }
+
   static Map<String, dynamic> classTimetableToMap(ClassTimetable timetable) => {
     'className': timetable.className,
     'homeroomTeacherId': timetable.homeroomTeacherId,
     'homeroomTeacherName': timetable.homeroomTeacherName,
     'updatedAt': timetable.updatedAt.toIso8601String(),
-    'days': timetable.days.map(
-      (key, day) => MapEntry(key, {
-        'dayKey': day.dayKey,
-        'dayStartHour': day.dayStart.hour,
-        'dayStartMinute': day.dayStart.minute,
-        'slots': day.slots
-            .map(
-              (slot) => {
+    'days': {
+      for (final entry in timetable.days.entries)
+        entry.key: {
+          'dayKey': entry.value.dayKey,
+          'dayStartHour': entry.value.dayStart.hour,
+          'dayStartMinute': entry.value.dayStart.minute,
+          'slots': [
+            for (final slot in entry.value.slots)
+              {
                 'id': slot.id,
                 'kind': slot.kind.name,
                 if (slot.subject != null) 'subject': slot.subject,
@@ -470,10 +477,9 @@ abstract final class AppDataMaps {
                 if (slot.substituteTeacherName != null)
                   'substituteTeacherName': slot.substituteTeacherName,
               },
-            )
-            .toList(),
-      }),
-    ),
+          ],
+        },
+    },
   };
 
   static ClassTimetable classTimetableFromMap(Map<String, dynamic> map) {
@@ -494,7 +500,7 @@ abstract final class AppDataMaps {
                 subject: raw['subject'] as String?,
                 teacherId: raw['teacherId'] as String?,
                 teacherName: raw['teacherName'] as String?,
-                durationMinutes: raw['durationMinutes'] as int? ?? 40,
+                durationMinutes: _jsonInt(raw['durationMinutes'], 40),
                 room: raw['room'] as String?,
                 substituteTeacherId: raw['substituteTeacherId'] as String?,
                 substituteTeacherName: raw['substituteTeacherName'] as String?,
@@ -505,8 +511,8 @@ abstract final class AppDataMaps {
           dayKey: dayMap['dayKey'] as String? ?? entry.key.toString(),
           slots: slots,
           dayStart: TimeOfDay(
-            hour: dayMap['dayStartHour'] as int? ?? 8,
-            minute: dayMap['dayStartMinute'] as int? ?? 0,
+            hour: _jsonInt(dayMap['dayStartHour'], 8),
+            minute: _jsonInt(dayMap['dayStartMinute'], 0),
           ),
         );
       }
