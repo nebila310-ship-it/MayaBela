@@ -80,7 +80,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check security Edge Functions
-        run: deno check supabase/functions/platform-owner-pin/index.ts supabase/functions/school-upsert-account/index.ts supabase/functions/school-upsert-registry/index.ts
+        run: deno check supabase/functions/platform-owner-pin/index.ts supabase/functions/school-upsert-account/index.ts supabase/functions/school-upsert-registry/index.ts supabase/functions/school-upsert-class-timetable/index.ts
 
       - name: Test platform PIN hashing, registry write rules, and Edge auth inventory
         run: |
@@ -94,7 +94,8 @@ jobs:
             supabase/functions/_shared/push_audience_test.ts \
             supabase/functions/_shared/public_student_match_test.ts \
             supabase/functions/_shared/parent_registration_test.ts \
-            supabase/functions/_shared/account_profile_merge_test.ts
+            supabase/functions/_shared/account_profile_merge_test.ts \
+            supabase/functions/_shared/class_timetable_publish_test.ts
 
       - name: Test existing passwords still verify at login
         run: |

@@ -43,6 +43,12 @@ export const EDGE_AUTH_INVENTORY: EdgeAuthEntry[] = [
     notes: "JWT then guardRegistryRecord then service-role upsert.",
   },
   {
+    name: "school-upsert-class-timetable",
+    mode: "user-jwt",
+    notes:
+      "JWT then homeroom/leadership check then service-role class_timetables upsert.",
+  },
+  {
     name: "school-delete-account",
     mode: "user-jwt",
     notes: "JWT; cannot delete another school's account.",

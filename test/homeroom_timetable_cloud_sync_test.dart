@@ -143,6 +143,26 @@ void main() {
       expect(map['className'], '5A');
     });
 
+    test('save keeps the week locally even if cloud is down', () async {
+      final t = week(
+        className: 'Grade 5A',
+        updatedAt: DateTime.utc(2026, 12, 22),
+        subject: 'Geography',
+      );
+      try {
+        await TimetableService.instance.saveTimetable(t);
+      } catch (_) {}
+      expect(
+        TimetableService.instance
+            .getOrCreateForClass('5A')
+            .day('monday')
+            .slots
+            .single
+            .subject,
+        'Geography',
+      );
+    });
+
     test('jsonb numbers round-trip into slots', () {
       final restored = AppDataMaps.classTimetableFromMap({
         'className': 'Grade 5A',

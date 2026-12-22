@@ -27,6 +27,7 @@ on:
       - "supabase/functions/school-public-brand/**"
       - "supabase/functions/school-verify-student/**"
       - "supabase/functions/school-login/**"
+      - "supabase/functions/school-upsert-class-timetable/**"
       - "supabase/functions/platform-owner-pin/**"
       - "supabase/functions/product-support-ticket/**"
       - "supabase/functions/maya-assistant-chat/**"
@@ -90,6 +91,7 @@ jobs:
           deploy school-public-brand
           deploy school-verify-student
           deploy school-login
+          deploy school-upsert-class-timetable
           deploy platform-owner-pin
           deploy product-support-ticket
           deploy maya-assistant-chat

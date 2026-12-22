@@ -3283,18 +3283,29 @@ class CloudAppStore {
   }
 
   /// Publish one homeroom save without dumping every in-memory default week.
-  Future<void> pushClassTimetable(ClassTimetable timetable) async {
-    final writable = _writableClassTimetables([timetable]);
-    if (writable.isEmpty) return;
+  Future<void> pushClassTimetable(
+    ClassTimetable timetable, {
+    bool requireCloud = false,
+  }) async {
     final jwtClasses = SchoolAuthCloudService.accessTokenClassNames();
-    final item = writable.first;
-    await _pushSafe(
-      () => _crud.createOrUpdate(
+    final payload = _classTimetableCloudMap(timetable, [
+      ...jwtClasses,
+      ...AuthService.accessClassNamesForSync(),
+      ...AuthService.cloudAssignedClassNames,
+    ]);
+    final docId = _classTimetableDocId(timetable.className);
+    await _pushSafe(() async {
+      final viaFn = await SchoolAuthCloudService.instance.upsertClassTimetable(
+        docId: docId,
+        record: payload,
+      );
+      if (viaFn.ok) return;
+      await _crud.createOrUpdate(
         collection: AppCollections.classTimetables,
-        docId: _classTimetableDocId(item.className),
-        data: _classTimetableCloudMap(item, jwtClasses),
-      ),
-    );
+        docId: docId,
+        data: payload,
+      );
+    }, rethrowOnError: requireCloud, immediate: true);
   }
 
   List<ClassTimetable> _writableClassTimetables(List<ClassTimetable> items) {
