@@ -40,7 +40,7 @@ serve(async (req) => {
     }
 
     const body = await req.json();
-    const meta = {
+    const meta: Record<string, unknown> = {
       ...((user.app_metadata || {}) as Record<string, unknown>),
       phone: user.phone ||
         (user.user_metadata as Record<string, unknown> | undefined)?.phone,
