@@ -124,7 +124,7 @@ abstract final class SupabaseBootstrap {
           .timeout(HttpOnlyCookieLocalStorage.ioTimeout);
       if (json == null || json.trim().isEmpty) return;
       await client.auth.recoverSession(json).timeout(
-            const Duration(seconds: 4),
+            const Duration(seconds: 12),
           );
     } catch (_) {}
   }
