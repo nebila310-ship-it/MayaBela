@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LIA hybrid — collect placement, then install</title>
+  <style>
+    :root {
+      --blue: #1a4f9c; --green: #1f8a4c; --ink: #142033; --muted: #4a5568;
+      --line: #d6dde8; --paper: #fff; --wash: #f4f7fb; --ok: #0f7a3a;
+      --ok-bg: #e8f7ee; --warn: #8a5a00; --warn-bg: #fff8e8; --stop: #9b1c1c;
+      --stop-bg: #fdecec;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; color: var(--ink); background: #e8eef5;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 10.5pt; line-height: 1.45;
+    }
+    .toolbar {
+      position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; flex-wrap: wrap;
+      justify-content: center; padding: 10px; background: rgba(20, 32, 51, 0.94);
+      color: #fff; font-size: 13px;
+    }
+    .toolbar a {
+      color: #fff; font-weight: 700; background: var(--green);
+      padding: 6px 12px; border-radius: 6px; text-decoration: none;
+    }
+    .sheet {
+      width: 210mm; max-width: 100%; margin: 18px auto; background: var(--paper);
+      box-shadow: 0 8px 28px rgba(20, 32, 51, 0.12); padding: 14mm 14mm 12mm;
+    }
+    .brand-sub {
+      margin: 0; color: var(--green); font-weight: 700; font-size: 9pt;
+      text-transform: uppercase; letter-spacing: 0.7px;
+    }
+    .brand-name { margin: 4px 0 0; color: var(--blue); font-size: 13.5pt; }
+    h1.doc-title { margin: 16px 0 6px; font-size: 17.5pt; line-height: 1.2; }
+    .doc-for { margin: 0 0 12px; font-size: 12pt; color: var(--blue); font-weight: 700; }
+    h2 {
+      margin: 22px 0 8px; font-size: 13pt; color: var(--blue);
+      border-bottom: 2px solid var(--line); padding-bottom: 4px; page-break-after: avoid;
+    }
+    h3 {
+      margin: 14px 0 6px; font-size: 11.2pt; color: var(--blue);
+      border-left: 4px solid var(--green); padding-left: 8px; page-break-after: avoid;
+    }
+    p, li { orphans: 3; widows: 3; }
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 0 0 10px; padding-left: 22px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9pt; }
+    tr { page-break-inside: avoid; }
+    th, td { border: 1px solid var(--line); padding: 6px 7px; vertical-align: top; text-align: left; }
+    th { background: var(--wash); color: var(--blue); }
+    .banner, .note, .stop, .see { border-radius: 8px; padding: 10px 12px; margin: 10px 0; page-break-inside: avoid; }
+    .banner { background: var(--ok-bg); border: 1px solid #b7e2c6; }
+    .banner strong { color: var(--ok); }
+    .note { background: var(--warn-bg); border: 1px solid #f0d48a; }
+    .note strong { color: var(--warn); }
+    .stop { background: var(--stop-bg); border: 1px solid #f3b4b4; }
+    .stop strong { color: var(--stop); }
+    .see { background: var(--ok-bg); border: 1px solid #b7e2c6; }
+    .see strong { color: var(--ok); }
+    .check td:first-child { width: 22px; text-align: center; font-size: 12pt; }
+    pre {
+      background: #f3f6fb; color: #0b1220; border: 1px solid #c5d0e0;
+      border-radius: 8px; padding: 10px 12px;
+      font-size: 8.7pt; line-height: 1.5; overflow-x: auto; white-space: pre-wrap;
+      word-break: normal; overflow-wrap: break-word; page-break-inside: avoid;
+      font-family: "DejaVu Sans Mono", Consolas, "Courier New", monospace;
+    }
+    code { font-family: "DejaVu Sans Mono", Consolas, "Courier New", monospace; }
+    .footer-note {
+      margin-top: 18px; color: var(--muted); font-size: 8.3pt;
+      border-top: 1px solid var(--line); padding-top: 8px;
+    }
+    .fill { background: var(--wash); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+    .fill strong { display: block; color: var(--blue); font-size: 8.2pt; text-transform: uppercase; margin-bottom: 4px; }
+    .fill .line { border-bottom: 1px dotted #8a96a8; min-height: 18px; margin-top: 6px; }
+    .fill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; margin: 0; width: auto; padding: 0; }
+    }
+    @page { size: A4; margin: 12mm; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    Collect then install ·
+    <a href="MaJo_Bridge_LIA_Hybrid_Collect_Then_Install.pdf" download>Download PDF</a>
+    ·
+    <a href="lia-hybrid-option-a-beginner-guide.html">Copy-paste install book</a>
+  </div>
+  <article class="sheet">
+    <p class="brand-sub">Do-this-now playbook · hybrid hosting · beginner</p>
+    <p class="brand-name">Majo Bridge Technologies and Events</p>
+    <h1 class="doc-title">LIA hybrid: first collect what lives where, then install</h1>
+    <p class="doc-for">Lebawi International Academy · MaJo e-School Bridge</p>
+    <p>Version 1.0 · 24 December 2026, East Africa Time (Africa/Nairobi). Written for the MaJo engineer who has never commissioned a hybrid school. Each step says who does it, how long it takes, the calendar date, and the exact text to copy.</p>
+
+    <div class="stop">
+      <strong>Golden rule — read twice.</strong>
+      “Our Supabase” for LIA is <b>not</b> the live Fnote / MayaBela shared project.
+      Never type <code>https://hwkiihonthueadbhcvfi.supabase.co</code> into the LIA server, website, or APK.
+      Never run <code>deploy-cloudflare-pages.cmd</code> for LIA.
+      Fnote stays on <code>https://mayabela.pages.dev</code>. LIA gets its own empty database on the school’s physical server, and a MaJo-operated public door on a <b>new</b> cloud VM.
+    </div>
+
+    <div class="banner">
+      <strong>Hybrid in one sentence.</strong>
+      Teachers save children’s records on the computer in LIA’s compound.
+      Parents on mobile data open a public website on MaJo’s cloud computer.
+      That cloud computer talks to the school through an encrypted tunnel. There is only one live school — not two copies.
+    </div>
+
+    <h2>A. Picture (so the later steps make sense)</h2>
+<pre>Parents / phones  --HTTPS--&gt;  MAJO CLOUD VM (public IP, padlock)
+                                    website files + login door
+                                       |
+                                       | encrypted tunnel (campus starts it)
+                                       v
+Staff on school Wi-Fi --LAN--&gt;  LIA PHYSICAL SERVER (compound)
+                                  the only write database
+                                  students, marks, health, safeguarding
+                                  nightly USB + replica dump to cloud</pre>
+    <p>If LIA later wants a hosted Supabase project, it must be a <b>new dedicated project named for LIA</b>, used as disaster-recovery / tooling — not a second live writer, and never the Fnote project.</p>
+
+    <h2>B. Overall time (print this page)</h2>
+    <p>Hours are hands-on. Calendar dates assume LIA answers after Ethiopian Christmas (7 January 2027). If they sign earlier, slide every date forward.</p>
+    <table>
+      <tr><th>Block</th><th>Hands-on</th><th>Calendar (EAT)</th><th>Wait / risk</th></tr>
+      <tr><td>0 — Collect placement + send letter</td><td>45–90 min (you)</td><td><b>Today, Thu 24 Dec 2026</b></td><td>LIA signature: 3–15 days (holiday)</td></tr>
+      <tr><td>1 — Paper values + cloud VM</td><td>1–2 h</td><td>Mon 12 Jan 2027</td><td>VM invoice / SSH key</td></tr>
+      <tr><td>2 — DNS names</td><td>15 min + wait</td><td>Mon 12 Jan</td><td>1–30 min DNS</td></tr>
+      <tr><td>3–5 — Cloud, campus, tunnel, empty DB</td><td>5–7 h on site</td><td>Tue 13 Jan</td><td>Need LIA IT in the server room</td></tr>
+      <tr><td>6–8 — Padlock, LAN site, load MayaBela</td><td>4–6 h</td><td>Wed 14 Jan</td><td>Let’s Encrypt needs DNS grey</td></tr>
+      <tr><td>9–11 — LIA website build, school id, backup</td><td>4–5 h</td><td>Thu 15 Jan</td><td>Flutter SDK on your laptop</td></tr>
+      <tr><td>12 — Prove isolation + paper handover</td><td>2–3 h</td><td>Fri 16 Jan</td><td>—</td></tr>
+      <tr><td>13 — UAT with LIA roles</td><td>2 days (half days)</td><td>Mon 19 – Wed 21 Jan</td><td>Their staff availability</td></tr>
+      <tr><td>Go-live target</td><td>—</td><td><b>Fri 23 Jan 2027</b></td><td>Buffer to Fri 30 Jan</td></tr>
+    </table>
+    <p><b>Overall:</b> 8 working days of MaJo technical work after the signed matrix, plus 3 UAT days. From today to go-live if LIA signs in the first week of January: <b>about 4 weeks calendar</b>.</p>
+    <div class="note">
+      <strong>Do not start Docker on campus until the matrix is signed.</strong>
+      You may send the letter today. You may buy the cloud VM after LIA names a domain. You must not pour children’s data anywhere until they tick Campus vs Cloud.
+    </div>
+
+    <h2>C. Do this now (Thursday 24 December 2026) — 45 minutes</h2>
+    <h3>C.1 Tick while you sit at your desk</h3>
+    <table class="check">
+      <tr><th></th><th>Action</th><th>Done</th></tr>
+      <tr><td>☐</td><td>Print this PDF and the Option A install book.</td><td></td></tr>
+      <tr><td>☐</td><td>Write the LIA contact who must sign (IT + principal / director).</td><td></td></tr>
+      <tr><td>☐</td><td>Copy the email in C.3. Send it. Also send the WhatsApp in C.4.</td><td></td></tr>
+      <tr><td>☐</td><td>Attach the matrix (section D) as the same PDF or a photo of the printed table.</td><td></td></tr>
+      <tr><td>☐</td><td>Ask for a 90-minute workshop on <b>Mon 12 Jan 2027, 09:00 EAT</b> at LIA (or Zoom if they are away).</td><td></td></tr>
+      <tr><td>☐</td><td>Do not log into Fnote / mayabela.pages.dev “to prepare LIA data”.</td><td></td></tr>
+    </table>
+
+    <h3>C.2 Fill these names before you send (leave blank if unknown — LIA will fill)</h3>
+    <div class="fill-grid">
+      <div class="fill"><strong>LIA IT name + phone</strong><div class="line"></div></div>
+      <div class="fill"><strong>LIA principal / director</strong><div class="line"></div></div>
+      <div class="fill"><strong>School domain they own</strong>example lia.edu.et<div class="line"></div></div>
+      <div class="fill"><strong>Physical server OS / RAM</strong>need Ubuntu, 16 GB RAM, UPS<div class="line"></div></div>
+      <div class="fill"><strong>Who pays for the cloud VM</strong>LIA or MaJo on LIA invoice<div class="line"></div></div>
+      <div class="fill"><strong>Preferred workshop date</strong>default Mon 12 Jan 2027 09:00<div class="line"></div></div>
+    </div>
+
+    <h3>C.3 Copy this email — send today</h3>
+    <p>To: LIA IT and the principal / director. Subject line included. Replace the bracket words.</p>
+<pre>Subject: LIA hybrid SMS — please tick what lives on campus vs MaJo cloud
+
+Dear [Name],
+
+The signed agreement is hybrid: Lebawi’s physical server in the compound
+plus a MaJo-operated public cloud door so parents can log in on mobile data.
+
+We cannot start the technical install until LIA ticks, for each desk, whether
+the live records sit on:
+
+  A) the physical server in your compound (recommended for children, marks,
+     health, safeguarding, discipline, payroll, fees), or
+  B) the MaJo cloud door (recommended for the public website, HTTPS padlock,
+     parent login door, app updates, mail/push, and a nightly backup copy).
+
+Attached is the placement matrix. Please:
+  1. Tick Campus or Cloud on every row (or write “agree default”).
+  2. Name the IT person who will be in the server room with us.
+  3. Confirm a 90-minute workshop: Monday 12 January 2027, 09:00, at LIA.
+  4. Tell us the domain you own for the school website (example lia.edu.et).
+
+We will not put LIA on the shared Fnote / MayaBela cloud used by other schools.
+LIA gets its own empty database on your server.
+
+Please reply with the signed/ticked matrix by Friday 9 January 2027.
+
+Kind regards,
+[Your name]
+Majo Bridge Technologies and Events
++251 911 646 444 / majobridgetech@gmail.com
+</pre>
+
+    <h3>C.4 Copy this WhatsApp — send the same day</h3>
+<pre>Selam [Name] — for the hybrid SMS we need LIA to tick what lives on your
+compound server vs the MaJo public cloud door. I emailed the matrix.
+Please reply “agree default” or tick the table, and hold Mon 12 Jan 09:00
+for a 90-min workshop. We will not mix LIA with Fnote. Thanks.</pre>
+
+    <div class="see">
+      <strong>Success for today.</strong>
+      Email sent. WhatsApp sent. Printed matrix ready. You wait. You do not SSH into anything yet.
+    </div>
+
+    <h2>D. Placement matrix — LIA ticks this (recommended defaults already filled)</h2>
+    <p>Ask them: “Do you agree the defaults, or change a row?” One live writer only. A row marked Campus is stored on the physical server. Cloud = public door / replica / files, not a second school.</p>
+    <table class="check">
+      <tr><th></th><th>Desk / data</th><th>Recommended live home</th><th>LIA tick (C / Cloud / Off)</th></tr>
+      <tr><td>☐</td><td>Student register (SIS), class, house, parents link</td><td>Campus</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Marks, exam bank, report cards, grade approval</td><td>Campus</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Attendance, homework, timetable, lesson plans</td><td>Campus</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Health, medical flags, safeguarding, discipline</td><td>Campus</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Fees, payroll, HR staff files</td><td>Campus</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Admissions applications</td><td>Campus</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Library, inventory, procurement</td><td>Campus</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Teacher / parent / student / driver logins (the accounts)</td><td>Campus Auth (same DB)</td><td>Campus</td></tr>
+      <tr><td>☐</td><td>Public website files parents open on the phone</td><td>MaJo cloud VM</td><td>Cloud</td></tr>
+      <tr><td>☐</td><td>HTTPS padlock (Let’s Encrypt)</td><td>MaJo cloud VM</td><td>Cloud</td></tr>
+      <tr><td>☐</td><td>Parent login door on mobile data</td><td>Cloud proxies to campus</td><td>Cloud door</td></tr>
+      <tr><td>☐</td><td>App updates (new website / APK)</td><td>MaJo cloud VM</td><td>Cloud</td></tr>
+      <tr><td>☐</td><td>Mail / SMS / push notifications</td><td>MaJo cloud (no pupil dump in the message)</td><td>Cloud</td></tr>
+      <tr><td>☐</td><td>Live bus map display for parents</td><td>Cloud door; GPS points still school-scoped</td><td>Cloud door</td></tr>
+      <tr><td>☐</td><td>Nightly backup copy</td><td>Campus USB + encrypted dump on cloud</td><td>Both</td></tr>
+      <tr><td>☐</td><td>Maya Assistant</td><td>Off until LIA writes approval</td><td>Off</td></tr>
+      <tr><td>☐</td><td>The 10 TOR-excluded desks</td><td>Off</td><td>Off</td></tr>
+    </table>
+    <p>Signature line for LIA:</p>
+    <div class="fill">
+      <strong>We agree the ticks above. One live database on the campus server. Date / name / title</strong>
+      <div class="line"></div>
+      <div class="line"></div>
+    </div>
+
+    <h2>E. What you collect in the 12 January workshop (90 minutes)</h2>
+    <p>Who: you + LIA IT + one academic lead. Where: server room then a table. Do not skip a row.</p>
+    <table class="check">
+      <tr><th></th><th>Ask LIA</th><th>Write the answer</th><th>Min</th></tr>
+      <tr><td>☐</td><td>Signed matrix from section D</td><td></td><td>15</td></tr>
+      <tr><td>☐</td><td>Domain they own (yourdomain.com)</td><td></td><td>5</td></tr>
+      <tr><td>☐</td><td>Who can create DNS A records (IT or registrar login)</td><td></td><td>5</td></tr>
+      <tr><td>☐</td><td>Campus server: Ubuntu? CPU/RAM/disk? UPS?</td><td>Need 16 GB RAM, UPS</td><td>15</td></tr>
+      <tr><td>☐</td><td>LAN IP of that server (example 192.168.1.50)</td><td></td><td>5</td></tr>
+      <tr><td>☐</td><td>May we SSH from a laptop on school Wi-Fi?</td><td></td><td>5</td></tr>
+      <tr><td>☐</td><td>Outbound UDP 51820 from campus to the internet allowed?</td><td>Must be yes</td><td>10</td></tr>
+      <tr><td>☐</td><td>Who pays / owns the cloud VM invoice</td><td></td><td>5</td></tr>
+      <tr><td>☐</td><td>First admin name (not your MaJo login)</td><td></td><td>5</td></tr>
+      <tr><td>☐</td><td>Where the weekly USB backup will be locked</td><td>Principal</td><td>5</td></tr>
+      <tr><td>☐</td><td>Photo of the server, UPS, and room (for the file)</td><td></td><td>10</td></tr>
+    </table>
+    <p>When every row has writing, you are allowed to open the copy-paste install book and start Phase 0 (buy / confirm the cloud VM).</p>
+
+    <h2>F. After they sign — install map (do not invent a second path)</h2>
+    <p>Open <a href="lia-hybrid-option-a-beginner-guide.html">lia-hybrid-option-a-beginner-guide.html</a> (PDF: MaJo_Bridge_LIA_Hybrid_Option_A_Beginner_Guide.pdf). That book is the copy-paste. This table is only the calendar wrapper.</p>
+    <table class="check">
+      <tr><th></th><th>Date (EAT)</th><th>Install book phase</th><th>Hours</th><th>Done</th></tr>
+      <tr><td>☐</td><td>Mon 12 Jan</td><td>Phase 0 cloud VM + Phase 1 DNS</td><td>2</td><td></td></tr>
+      <tr><td>☐</td><td>Tue 13 Jan</td><td>Phases 2–5 cloud, campus, WireGuard, empty DB</td><td>6</td><td></td></tr>
+      <tr><td>☐</td><td>Wed 14 Jan</td><td>Phases 6–8 padlock, LAN site, load MayaBela SQL</td><td>5</td><td></td></tr>
+      <tr><td>☐</td><td>Thu 15 Jan</td><td>Phases 9–11 Flutter LIA build, school LIA, backup</td><td>5</td><td></td></tr>
+      <tr><td>☐</td><td>Fri 16 Jan</td><td>Phase 12 isolation tests + paper handover</td><td>3</td><td></td></tr>
+      <tr><td>☐</td><td>Mon 19 – Wed 21 Jan</td><td>UAT: admin, teacher, parent, student doors</td><td>2 half-days</td><td></td></tr>
+      <tr><td>☐</td><td>Fri 23 Jan</td><td>Go-live if UAT signed. Else slip to 30 Jan</td><td>—</td><td></td></tr>
+    </table>
+    <div class="note">
+      <strong>If a command fails.</strong>
+      Stay in that phase of the install book. Do not “try the shared MayaBela cloud instead”. Call the next engineer with: which phase, which machine (CLOUD or CAMPUS), and the last 20 lines of the terminal.
+    </div>
+
+    <h2>G. Isolation proof (Friday 16 January) — must all be true</h2>
+    <table class="check">
+      <tr><th></th><th>Test</th><th>Pass</th></tr>
+      <tr><td>☐</td><td>Search the LIA website JS: the string <code>hwkiihonthueadbhcvfi</code> is absent.</td><td></td></tr>
+      <tr><td>☐</td><td>Create school id <code>LIA</code> only. No Fnote school on this database.</td><td></td></tr>
+      <tr><td>☐</td><td>Log in as LIA admin on <code>https://erp.yourdomain.com</code> (phone hotspot, not school Wi-Fi).</td><td></td></tr>
+      <tr><td>☐</td><td>Staff PC on school Wi-Fi still opens the LAN address if you pull the WAN cable.</td><td></td></tr>
+      <tr><td>☐</td><td>Parents on hotspot fail only if the tunnel is down — they never see campus LAN IPs.</td><td></td></tr>
+      <tr><td>☐</td><td>Nightly dump file exists on campus; USB handed to principal; replica arrived on cloud.</td><td></td></tr>
+    </table>
+
+    <h2>H. If LIA wants something else</h2>
+    <ul>
+      <li><b>“Put the live database on MaJo’s existing Supabase.”</b> Refuse. That is the Fnote tenancy. Offer a <i>new</i> dedicated project only as backup, not as the live writer.</li>
+      <li><b>“Open port 443 on the school router.”</b> That leaves Option A. Parents then depend on the school public IP. Record the change in writing before you do it.</li>
+      <li><b>“Two live databases that both accept saves.”</b> Do not. Marks will split. That is Option D in the architecture paper.</li>
+    </ul>
+
+    <p class="footer-note">
+      MBT-LIA-HYB-COLLECT-2026-01 · 24 December 2026 EAT · Print with the Option A beginner guide.
+      Contacts: +251 911 646 444 · +251 911 133 548 · majobridgetech@gmail.com
+    </p>
+  </article>
+</body>
+</html>
