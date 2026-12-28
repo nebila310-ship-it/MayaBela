@@ -49,7 +49,6 @@ Future<bool> showAssignTeacherClassesDialog({
       schoolGrades: schoolGrades,
       accent: theme.primary,
       secondary: theme.secondary,
-      lockHomeroomRole: TeacherRegistryService.isRegisteredHomeroom(teacher),
       onChanged: () => setDialogState(() {}),
     ),
   );
@@ -72,13 +71,6 @@ Future<bool> showAssignTeacherClassesDialog({
     }
     return false;
   }
-  final keepHomeroom = TeacherRegistryService.isRegisteredHomeroom(teacher);
-  if (keepHomeroom) {
-    assignments = TeacherRegistryService.homeroomAssignmentsForRegistered(
-      assignments,
-    );
-  }
-
   await ensureTeacherAssignmentSections(assignmentEntries);
   await ClassStructureService.instance.syncAfterTeacherAssignments(
     previousClassNames: originalAssignments.map((a) => a.className),

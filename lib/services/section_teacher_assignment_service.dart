@@ -17,25 +17,17 @@ class SectionTeacherAssignmentService {
     AdminTeacherRecord teacher,
     List<TeacherClassAssignment> assignments,
   ) {
-    var nextAssignments = assignments;
-    if (TeacherRegistryService.isRegisteredHomeroom(teacher)) {
-      nextAssignments = TeacherRegistryService.homeroomAssignmentsForRegistered(
-        assignments,
-      );
-    }
-    final assignedClass = nextAssignments
+    final assignedClass = assignments
         .map((a) => a.className)
         .toSet()
         .join(', ');
     final roles = <TeacherStaffRole>{
       ...teacher.roles,
-      ...nextAssignments.map((a) => a.role),
+      ...assignments.map((a) => a.role),
     }.toList();
-    final derived = TeacherRegistryService.subjectsFromAssignments(
-      nextAssignments,
-    );
+    final derived = TeacherRegistryService.subjectsFromAssignments(assignments);
     return teacher.copyWith(
-      classAssignments: nextAssignments,
+      classAssignments: assignments,
       assignedClass: assignedClass,
       roles: roles.isEmpty ? teacher.roles : roles,
       subjects: derived.isNotEmpty ? derived : teacher.subjects,

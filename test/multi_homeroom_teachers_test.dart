@@ -190,45 +190,33 @@ void main() {
   });
 
   test(
-    'registered homeroom teachers assigned as subject still have full HR access',
+    'a homeroom teacher who also teaches another class as subject is not HR there',
     () {
+      const subjectClass = 'Grade 5B';
       TeacherRegistryService.instance.applyPersistedTeachers([
         AdminTeacherRecord(
           teacherId: teacherAId,
           fullName: 'Ms. Abebe',
-          assignedClass: className,
+          assignedClass: '$className, $subjectClass',
           schoolId: schoolId,
           loginUsername: 'abebe.hr',
-          roles: const [TeacherStaffRole.homeroomTeacher],
+          roles: const [
+            TeacherStaffRole.homeroomTeacher,
+            TeacherStaffRole.subjectTeacher,
+          ],
           classAssignments: const [
             TeacherClassAssignment(
               className: className,
+              role: TeacherStaffRole.homeroomTeacher,
+            ),
+            TeacherClassAssignment(
+              className: subjectClass,
               role: TeacherStaffRole.subjectTeacher,
             ),
           ],
         ),
-        AdminTeacherRecord(
-          teacherId: teacherBId,
-          fullName: 'Mr. Bekele',
-          assignedClass: className,
-          schoolId: schoolId,
-          loginUsername: 'bekele.hr',
-          roles: const [TeacherStaffRole.homeroomTeacher],
-          classAssignments: const [
-            TeacherClassAssignment(
-              className: className,
-              role: TeacherStaffRole.subjectTeacher,
-            ),
-          ],
-        ),
+        teacher(id: teacherBId, name: 'Mr. Bekele', username: 'bekele.hr'),
       ]);
-
-      expect(
-        SchoolDataService.instance
-            .homeroomTeacherIdsForClass(className)
-            .toSet(),
-        {teacherAId, teacherBId},
-      );
 
       signIn(
         username: 'abebe.hr',
@@ -236,13 +224,20 @@ void main() {
         linkedTeacherId: teacherAId,
       );
       expect(TeacherAccessService.instance.isHomeroomFor(className), isTrue);
-
-      signIn(
-        username: 'bekele.hr',
-        roleKey: AuthService.roleTeacher,
-        linkedTeacherId: teacherBId,
+      expect(
+        TeacherAccessService.instance.isHomeroomFor(subjectClass),
+        isFalse,
       );
-      expect(TeacherAccessService.instance.isHomeroomFor(className), isTrue);
+      expect(
+        SchoolDataService.instance.homeroomTeacherIdsForClass(className),
+        contains(teacherAId),
+      );
+      expect(
+        SchoolDataService.instance
+            .homeroomTeacherIdsForClass(subjectClass)
+            .contains(teacherAId),
+        isFalse,
+      );
     },
   );
 

@@ -386,31 +386,40 @@ class TeacherRegistryService {
     return false;
   }
 
-  /// Registered homeroom teachers have full homeroom access on every class
-  /// they are assigned to. No one person has to be picked as "the" homeroom.
+  /// True when this teacher is a homeroom teacher of [className].
+  ///
+  /// Two (or more) teachers may be homeroom on the same class. Subject-only
+  /// rows stay subject even if the teacher is also homeroom elsewhere.
   static bool actsAsHomeroomFor(AdminTeacherRecord teacher, String className) {
     if (!teacher.isActive) return false;
     if (!isAssignedToClass(teacher, className)) return false;
-    if (isRegisteredHomeroom(teacher)) return true;
-    return teacher.classAssignments.any(
-      (assignment) =>
-          StudentRegistryService.classNamesMatch(
-            assignment.className,
-            className,
-          ) &&
-          assignment.role == TeacherStaffRole.homeroomTeacher,
-    );
+    final matching = [
+      for (final assignment in teacher.classAssignments)
+        if (StudentRegistryService.classNamesMatch(
+          assignment.className,
+          className,
+        ))
+          assignment,
+    ];
+    if (matching.isNotEmpty) {
+      return matching.any(
+        (assignment) => assignment.role == TeacherStaffRole.homeroomTeacher,
+      );
+    }
+    return isRegisteredHomeroom(teacher);
   }
 
-  static List<TeacherClassAssignment> homeroomAssignmentsForRegistered(
-    List<TeacherClassAssignment> assignments,
-  ) {
-    return [
-      for (final assignment in assignments)
-        assignment.role == TeacherStaffRole.homeroomTeacher
-            ? assignment
-            : assignment.copyWith(role: TeacherStaffRole.homeroomTeacher),
-    ];
+  static Iterable<String> homeroomClassNamesFor(AdminTeacherRecord teacher) {
+    if (!teacher.isActive) return const [];
+    if (teacher.classAssignments.isNotEmpty) {
+      return [
+        for (final assignment in teacher.classAssignments)
+          if (assignment.role == TeacherStaffRole.homeroomTeacher)
+            assignment.className,
+      ];
+    }
+    if (isRegisteredHomeroom(teacher)) return teacher.assignedClassNames;
+    return const [];
   }
 
   int _nextId = 1005;
@@ -800,15 +809,7 @@ class TeacherRegistryService {
     final classes = <String>{};
     final teacher = lookupById(id);
     if (teacher != null) {
-      if (isRegisteredHomeroom(teacher)) {
-        classes.addAll(teacher.assignedClassNames);
-      } else {
-        for (final assignment in teacher.classAssignments) {
-          if (assignment.role == TeacherStaffRole.homeroomTeacher) {
-            classes.add(assignment.className);
-          }
-        }
-      }
+      classes.addAll(homeroomClassNamesFor(teacher));
     }
     classes.addAll(SchoolDataService.instance.homeroomClassNamesForTeacher(id));
     final list = classes.toList()..sort();
