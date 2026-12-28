@@ -151,6 +151,9 @@ class OromoCatalog {
     'Holiday': 'Ayyaana',
     'Homeroom Class': 'Kutaa Barsiisaa',
     'Homeroom Teacher': 'Barsiisaa Kutaa',
+    'Homeroom Teachers': 'Barsiisota Kutaa',
+    'Every teacher registered as Homeroom who is assigned to this class already has full homeroom access. Add another registered homeroom teacher if needed — you do not pick one person as “the” homeroom.':
+        'Barsiisaa kutaa ta\'ee galmaa\'ee kutaa kanaaf ramadame hundi hayyama guutuu qaba. Nama tokko qofa filachuun hin barbaachisu.',
     'Homework': 'Hojii Manaa',
     'Homework details': 'Bal\'ina hojii manaa',
     'Homework posted': 'Hojii manaa maxxanfame',

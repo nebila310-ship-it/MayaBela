@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
+import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/class_structure_service.dart';
 import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
 import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
@@ -57,7 +58,7 @@ Future<bool> showAssignTeacherClassesDialog({
     return false;
   }
 
-  final assignments = resolveTeacherClassAssignmentsForSave(
+  var assignments = resolveTeacherClassAssignmentsForSave(
     entries: assignmentEntries,
     fallback: originalAssignments,
   );
@@ -70,14 +71,16 @@ Future<bool> showAssignTeacherClassesDialog({
     }
     return false;
   }
-
   await ensureTeacherAssignmentSections(assignmentEntries);
   await ClassStructureService.instance.syncAfterTeacherAssignments(
     previousClassNames: originalAssignments.map((a) => a.className),
     nextClassNames: assignments.map((a) => a.className),
   );
   final assignedClass = assignments.map((a) => a.className).toSet().join(', ');
-  final roles = assignments.map((a) => a.role).toSet().toList();
+  final roles = <TeacherStaffRole>{
+    ...teacher.roles,
+    ...assignments.map((a) => a.role),
+  }.toList();
   final derivedSubjects = TeacherRegistryService.subjectsFromAssignments(
     assignments,
   );
@@ -92,8 +95,9 @@ Future<bool> showAssignTeacherClassesDialog({
 
   TeacherRegistryService.instance.updateTeacher(updated);
   SchoolDataService.instance.setTeacherAssignmentsFromRegistry(updated);
-  final outcome = await TeacherPersistenceService.instance
-      .saveClassAssignments(updated);
+  final outcome = await TeacherPersistenceService.instance.saveClassAssignments(
+    updated,
+  );
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       CloudSaveHonesty.snackBar(

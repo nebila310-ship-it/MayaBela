@@ -167,8 +167,9 @@ class AdminTeacherRecord {
     String? assignedClass,
   }) {
     final parsed = <TeacherClassAssignment>[];
-    for (final item in _assignmentItems(map['classAssignments'] ??
-        map['class_assignments'])) {
+    for (final item in _assignmentItems(
+      map['classAssignments'] ?? map['class_assignments'],
+    )) {
       if (item is! Map) continue;
       final assignment = TeacherClassAssignment.fromMap(
         Map<String, dynamic>.from(item),
@@ -257,11 +258,11 @@ class AdminTeacherRecord {
     if (classes.isEmpty) return const [];
     final hasHomeroom = roles.contains(TeacherStaffRole.homeroomTeacher);
     final assignments = <TeacherClassAssignment>[];
-    for (var i = 0; i < classes.length; i++) {
+    for (final className in classes) {
       assignments.add(
         TeacherClassAssignment(
-          className: classes[i],
-          role: i == 0 && hasHomeroom
+          className: className,
+          role: hasHomeroom
               ? TeacherStaffRole.homeroomTeacher
               : TeacherStaffRole.subjectTeacher,
         ),
@@ -366,6 +367,60 @@ class AdminTeacherRecord {
 class TeacherRegistryService {
   TeacherRegistryService._();
   static final instance = TeacherRegistryService._();
+
+  static bool isRegisteredHomeroom(AdminTeacherRecord teacher) =>
+      teacher.roles.contains(TeacherStaffRole.homeroomTeacher);
+
+  static bool isAssignedToClass(AdminTeacherRecord teacher, String className) {
+    for (final assignment in teacher.classAssignments) {
+      if (StudentRegistryService.classNamesMatch(
+        assignment.className,
+        className,
+      )) {
+        return true;
+      }
+    }
+    for (final name in teacher.assignedClassNames) {
+      if (StudentRegistryService.classNamesMatch(name, className)) return true;
+    }
+    return false;
+  }
+
+  /// True when this teacher is a homeroom teacher of [className].
+  ///
+  /// Two (or more) teachers may be homeroom on the same class. Subject-only
+  /// rows stay subject even if the teacher is also homeroom elsewhere.
+  static bool actsAsHomeroomFor(AdminTeacherRecord teacher, String className) {
+    if (!teacher.isActive) return false;
+    if (!isAssignedToClass(teacher, className)) return false;
+    final matching = [
+      for (final assignment in teacher.classAssignments)
+        if (StudentRegistryService.classNamesMatch(
+          assignment.className,
+          className,
+        ))
+          assignment,
+    ];
+    if (matching.isNotEmpty) {
+      return matching.any(
+        (assignment) => assignment.role == TeacherStaffRole.homeroomTeacher,
+      );
+    }
+    return isRegisteredHomeroom(teacher);
+  }
+
+  static Iterable<String> homeroomClassNamesFor(AdminTeacherRecord teacher) {
+    if (!teacher.isActive) return const [];
+    if (teacher.classAssignments.isNotEmpty) {
+      return [
+        for (final assignment in teacher.classAssignments)
+          if (assignment.role == TeacherStaffRole.homeroomTeacher)
+            assignment.className,
+      ];
+    }
+    if (isRegisteredHomeroom(teacher)) return teacher.assignedClassNames;
+    return const [];
+  }
 
   int _nextId = 1005;
   int _nextSlotId = 1004;
@@ -754,11 +809,7 @@ class TeacherRegistryService {
     final classes = <String>{};
     final teacher = lookupById(id);
     if (teacher != null) {
-      for (final assignment in teacher.classAssignments) {
-        if (assignment.role == TeacherStaffRole.homeroomTeacher) {
-          classes.add(assignment.className);
-        }
-      }
+      classes.addAll(homeroomClassNamesFor(teacher));
     }
     classes.addAll(SchoolDataService.instance.homeroomClassNamesForTeacher(id));
     final list = classes.toList()..sort();
@@ -950,8 +1001,7 @@ class TeacherRegistryService {
         final previous = _teachers[index];
         final merged = AdminTeacherRecord.mergePersisted(teacher, previous);
         _teachers[index] = merged;
-        if (merged.classAssignments.length !=
-                teacher.classAssignments.length ||
+        if (merged.classAssignments.length != teacher.classAssignments.length ||
             merged.assignedClass != teacher.assignedClass ||
             merged.staffRoles.length != teacher.staffRoles.length) {
           healed = true;

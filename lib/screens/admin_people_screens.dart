@@ -829,6 +829,14 @@ class _AdminTeacherProfileScreenState extends State<AdminTeacherProfileScreen> {
 
     for (final className in homeroomClasses) {
       if (!mounted) return;
+      final others = SchoolDataService.instance
+          .homeroomTeacherIdsForClass(className)
+          .where(
+            (id) =>
+                id.trim().toUpperCase() !=
+                teacher.teacherId.trim().toUpperCase(),
+          );
+      if (others.isNotEmpty) continue;
 
       final picked = await showReplacementTeacherPicker(
         context,
@@ -1418,8 +1426,8 @@ class _AdminDriverProfileScreenState extends State<AdminDriverProfileScreen> {
                   child: FilledButton.icon(
                     onPressed: () async {
                       final driverId = driver.driverId;
-                      final username =
-                          DriverCredentialsService.instance.loginFor(driver);
+                      final username = DriverCredentialsService.instance
+                          .loginFor(driver);
                       await issueLoginPassword(
                         context,
                         fullName: driver.fullName,

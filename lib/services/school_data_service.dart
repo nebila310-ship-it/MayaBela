@@ -2491,37 +2491,82 @@ class SchoolDataService {
     }
   }
 
-  String? homeroomTeacherIdForClass(String className) {
-    final cached = _homeroomTeacherIds[className];
-    if (cached != null && cached.trim().isNotEmpty) return cached;
+  /// Every homeroom teacher assigned to [className] (schools may have more
+  /// than one). Registry assignments are the source of truth.
+  List<String> homeroomTeacherIdsForClass(String className) {
+    final ids = <String>[];
+    final seen = <String>{};
+
+    void add(String raw) {
+      final id = raw.trim().toUpperCase();
+      if (id.isEmpty || !seen.add(id)) return;
+      ids.add(id);
+    }
+
+    bool inThisSchool(String teacherId) {
+      return TeacherRegistryService.instance.lookupById(teacherId) != null;
+    }
 
     for (final teacher in TeacherRegistryService.instance.visibleTeachers()) {
-      for (final assignment in teacher.classAssignments) {
-        if (_classNamesMatch(assignment.className, className) &&
-            assignment.role == TeacherStaffRole.homeroomTeacher) {
-          return teacher.teacherId;
-        }
+      if (TeacherRegistryService.actsAsHomeroomFor(teacher, className)) {
+        add(teacher.teacherId);
       }
     }
-    return null;
+
+    for (final link in _teacherAssignments) {
+      if (link['role'] != ClassTeacherRole.homeroom) continue;
+      if (!_classNamesMatch('${link['className'] ?? ''}', className)) continue;
+      final id = '${link['teacherId'] ?? ''}';
+      if (inThisSchool(id)) add(id);
+    }
+
+    final cached = _homeroomTeacherIds[className];
+    if (cached != null && inThisSchool(cached)) add(cached);
+
+    return ids;
+  }
+
+  String? homeroomTeacherIdForClass(String className) {
+    final ids = homeroomTeacherIdsForClass(className);
+    return ids.isEmpty ? null : ids.first;
+  }
+
+  List<String> homeroomTeacherNamesForClass(String className) {
+    final names = <String>[];
+    final seen = <String>{};
+    for (final id in homeroomTeacherIdsForClass(className)) {
+      final teacher = TeacherRegistryService.instance.lookupById(id);
+      final name = teacher?.fullName.trim() ?? '';
+      if (name.isEmpty || !seen.add(name.toLowerCase())) continue;
+      names.add(name);
+    }
+    if (names.isEmpty) {
+      final cached = _homeroomTeacherNames[className]?.trim() ?? '';
+      if (cached.isNotEmpty) names.add(cached);
+    }
+    return names;
   }
 
   String? homeroomTeacherNameForClass(String className) {
-    final id = homeroomTeacherIdForClass(className);
-    if (id != null) {
-      final teacher = TeacherRegistryService.instance.lookupById(id);
-      if (teacher != null) return teacher.fullName;
-    }
-    return _homeroomTeacherNames[className];
+    final names = homeroomTeacherNamesForClass(className);
+    if (names.isEmpty) return null;
+    return names.join(' · ');
   }
 
   /// Classes where this teacher is the assigned homeroom teacher.
   List<String> homeroomClassNamesForTeacher(String teacherId) {
     final id = teacherId.trim().toUpperCase();
-    return _homeroomTeacherIds.entries
-        .where((entry) => entry.value.toUpperCase() == id)
-        .map((entry) => entry.key)
-        .toList();
+    final names = <String>{};
+    for (final entry in _homeroomTeacherIds.entries) {
+      if (entry.value.toUpperCase() == id) names.add(entry.key);
+    }
+    for (final link in _teacherAssignments) {
+      if (link['role'] != ClassTeacherRole.homeroom) continue;
+      if ('${link['teacherId'] ?? ''}'.trim().toUpperCase() != id) continue;
+      final className = '${link['className'] ?? ''}'.trim();
+      if (className.isNotEmpty) names.add(className);
+    }
+    return names.toList();
   }
 
   String? _senderCounterpartyStaffId(String senderRole) {
@@ -3148,7 +3193,7 @@ class SchoolDataService {
               teacher,
               TeacherClassAssignment(
                 className: parsed[i],
-                role: (i == 0 && hasHomeroom)
+                role: hasHomeroom
                     ? TeacherStaffRole.homeroomTeacher
                     : TeacherStaffRole.subjectTeacher,
               ),
@@ -3184,10 +3229,13 @@ class SchoolDataService {
   }) {
     final className = assignment.className;
     _ensureClassShell(className);
-    final isHomeroom = assignment.role == TeacherStaffRole.homeroomTeacher;
+    final isHomeroom = TeacherRegistryService.actsAsHomeroomFor(
+      teacher,
+      className,
+    );
     if (isHomeroom) {
-      _homeroomTeacherIds[className] = teacher.teacherId;
-      _homeroomTeacherNames[className] = teacher.fullName;
+      _homeroomTeacherIds.putIfAbsent(className, () => teacher.teacherId);
+      _homeroomTeacherNames.putIfAbsent(className, () => teacher.fullName);
     }
     return ClassAssignment(
       className: className,
@@ -7381,7 +7429,30 @@ class SchoolDataService {
     final homeroomClasses = TeacherRegistryService.instance.homeroomClassesFor(
       teacherId,
     );
+    final leavingId = teacherId.trim().toUpperCase();
     for (final className in homeroomClasses) {
+      final others = homeroomTeacherIdsForClass(
+        className,
+      ).where((id) => id.trim().toUpperCase() != leavingId).toList();
+      if (others.isNotEmpty) {
+        final keepId = others.first;
+        for (final student in StudentRegistryService.instance.studentsForClass(
+          className,
+          schoolId: teacher.schoolId,
+        )) {
+          if (student.homeroomTeacherId?.trim().toUpperCase() != leavingId) {
+            continue;
+          }
+          StudentRegistryService.instance.updateStudentPlacement(
+            studentId: student.studentId,
+            grade: student.grade,
+            className: student.className,
+            homeroomTeacherId: keepId,
+          );
+          syncChildFromRegistry(student.studentId);
+        }
+        continue;
+      }
       final replacementId = homeroomReplacementsByClass[className];
       if (replacementId == null || replacementId.trim().isEmpty) return false;
       assignHomeroomTeacherForClass(
@@ -7424,12 +7495,7 @@ class SchoolDataService {
 
     for (final entry in _homeroomTeacherIds.entries.toList()) {
       if (entry.value.trim().toUpperCase() != teacherId) continue;
-      final stillHomeroom = teacher.classAssignments.any(
-        (assignment) =>
-            _classNamesMatch(assignment.className, entry.key) &&
-            assignment.role == TeacherStaffRole.homeroomTeacher,
-      );
-      if (!stillHomeroom) {
+      if (!TeacherRegistryService.actsAsHomeroomFor(teacher, entry.key)) {
         _homeroomTeacherIds.remove(entry.key);
         _homeroomTeacherNames.remove(entry.key);
       }
@@ -7441,7 +7507,10 @@ class SchoolDataService {
 
     for (final assignment in teacher.classAssignments) {
       _ensureClassShell(assignment.className);
-      if (assignment.role == TeacherStaffRole.homeroomTeacher) {
+      if (TeacherRegistryService.actsAsHomeroomFor(
+        teacher,
+        assignment.className,
+      )) {
         assignHomeroomTeacherForClass(
           className: assignment.className,
           teacherId: teacher.teacherId,
@@ -7553,14 +7622,8 @@ class SchoolDataService {
       return;
     }
 
-    _teacherAssignments.removeWhere(
-      (link) =>
-          link['className'] == className &&
-          link['role'] == ClassTeacherRole.homeroom,
-    );
-
-    _homeroomTeacherIds[className] = teacher.teacherId;
-    _homeroomTeacherNames[className] = teacher.fullName;
+    _homeroomTeacherIds.putIfAbsent(className, () => teacher.teacherId);
+    _homeroomTeacherNames.putIfAbsent(className, () => teacher.fullName);
     _ensureClassShell(className);
     _addTeacherAssignmentIfMissing(
       teacherId: teacher.teacherId,
@@ -8492,9 +8555,9 @@ class SchoolDataService {
           ? getFeesForParent()
           : getAllFees();
       final fee = visible.cast<FeeRecord?>().firstWhere(
-            (f) => f!.id == feeId,
-            orElse: () => null,
-          );
+        (f) => f!.id == feeId,
+        orElse: () => null,
+      );
       if (fee == null || fee.isPaid) return false;
 
       fee.status = FeeStatus.paid;

@@ -45,18 +45,24 @@ List<TeacherClassAssignmentEntry> teacherAssignmentEntriesFromRecord(
 
   return assignments.map((assignment) {
     final entry = TeacherClassAssignmentEntry();
-    final parts = StudentRegistryService.parseClassNameParts(assignment.className);
+    final parts = StudentRegistryService.parseClassNameParts(
+      assignment.className,
+    );
     if (parts != null && parts.section.isNotEmpty) {
       entry.selectedGrade = _normalizeGradeForPicker(parts.grade, schoolGrades);
       entry.section.text = parts.section;
     } else {
-      entry.selectedGrade =
-          _normalizeGradeForPicker(assignment.className, schoolGrades);
+      entry.selectedGrade = _normalizeGradeForPicker(
+        assignment.className,
+        schoolGrades,
+      );
       entry.section.text = parts?.section ?? '';
     }
     entry.roleType = assignment.role;
     entry.selectedSubjects = List<String>.from(assignment.subjectNames);
-    entry.existingSlots = List<SubjectTeachingSlot>.from(assignment.teachingSlots);
+    entry.existingSlots = List<SubjectTeachingSlot>.from(
+      assignment.teachingSlots,
+    );
     return entry;
   }).toList();
 }
@@ -143,12 +149,17 @@ Future<void> ensureTeacherAssignmentSections(
       entry.section.text,
       grade: grade,
     )) {
-      await ClassStructureService.instance.ensureSectionForGrade(grade, section);
+      await ClassStructureService.instance.ensureSectionForGrade(
+        grade,
+        section,
+      );
     }
   }
 }
 
-void disposeTeacherAssignmentEntries(List<TeacherClassAssignmentEntry> entries) {
+void disposeTeacherAssignmentEntries(
+  List<TeacherClassAssignmentEntry> entries,
+) {
   for (final entry in entries) {
     entry.dispose();
   }
@@ -168,18 +179,18 @@ List<TeacherClassAssignment> _legacyAssignmentsFromString(
   final hasSubject = teacher.roles.contains(TeacherStaffRole.subjectTeacher);
   final assignments = <TeacherClassAssignment>[];
 
-  for (var i = 0; i < classes.length; i++) {
-    if (i == 0 && hasHomeroom) {
+  for (final className in classes) {
+    if (hasHomeroom) {
       assignments.add(
         TeacherClassAssignment(
-          className: classes[i],
+          className: className,
           role: TeacherStaffRole.homeroomTeacher,
         ),
       );
-    } else if (hasSubject || (i > 0 && hasHomeroom)) {
+    } else if (hasSubject) {
       assignments.add(
         TeacherClassAssignment(
-          className: classes[i],
+          className: className,
           role: TeacherStaffRole.subjectTeacher,
         ),
       );
@@ -197,6 +208,7 @@ class TeacherClassAssignmentEditor extends StatelessWidget {
     required this.accent,
     required this.secondary,
     required this.schoolGrades,
+    this.lockHomeroomRole = false,
   });
 
   final List<TeacherClassAssignmentEntry> entries;
@@ -204,9 +216,14 @@ class TeacherClassAssignmentEditor extends StatelessWidget {
   final Color accent;
   final Color secondary;
   final List<String> schoolGrades;
+  final bool lockHomeroomRole;
 
   void _addEntry() {
-    entries.add(TeacherClassAssignmentEntry());
+    final entry = TeacherClassAssignmentEntry();
+    if (lockHomeroomRole) {
+      entry.roleType = TeacherStaffRole.homeroomTeacher;
+    }
+    entries.add(entry);
     onChanged();
   }
 
@@ -228,8 +245,9 @@ class TeacherClassAssignmentEditor extends StatelessWidget {
           final entry = entries[index];
           final existingSections = entry.selectedGrade == null
               ? <String>[]
-              : ClassStructureService.instance
-                  .sectionsForGrade(entry.selectedGrade!);
+              : ClassStructureService.instance.sectionsForGrade(
+                  entry.selectedGrade!,
+                );
 
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
@@ -265,7 +283,8 @@ class TeacherClassAssignmentEditor extends StatelessWidget {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   key: ValueKey('grade-$index-${entry.selectedGrade}'),
-                  initialValue: entry.selectedGrade != null &&
+                  initialValue:
+                      entry.selectedGrade != null &&
                           schoolGrades.contains(entry.selectedGrade)
                       ? entry.selectedGrade
                       : null,
@@ -276,12 +295,7 @@ class TeacherClassAssignmentEditor extends StatelessWidget {
                   ),
                   hint: Text(s.selectGrade),
                   items: schoolGrades
-                      .map(
-                        (g) => DropdownMenuItem(
-                          value: g,
-                          child: Text(g),
-                        ),
-                      )
+                      .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                       .toList(),
                   onChanged: schoolGrades.isEmpty
                       ? null
@@ -338,32 +352,40 @@ class TeacherClassAssignmentEditor extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                DropdownButtonFormField<TeacherStaffRole>(
-                  key: ValueKey('role-$index-${entry.roleType.name}'),
-                  initialValue: entry.roleType,
-                  decoration: adminFieldDecoration(
-                    label: s.classRole,
-                    icon: Icons.work_outline,
-                    accent: secondary,
+                if (lockHomeroomRole)
+                  adminStatusChip(
+                    label: s.homeroomTeacher,
+                    color: accent,
+                    icon: Icons.home_work_outlined,
+                  )
+                else
+                  DropdownButtonFormField<TeacherStaffRole>(
+                    key: ValueKey('role-$index-${entry.roleType.name}'),
+                    initialValue: entry.roleType,
+                    decoration: adminFieldDecoration(
+                      label: s.classRole,
+                      icon: Icons.work_outline,
+                      accent: secondary,
+                    ),
+                    items:
+                        const [
+                              TeacherStaffRole.homeroomTeacher,
+                              TeacherStaffRole.subjectTeacher,
+                            ]
+                            .map(
+                              (role) => DropdownMenuItem(
+                                value: role,
+                                child: Text(s.teacherRoleLabel(role)),
+                              ),
+                            )
+                            .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        entry.roleType = value;
+                        onChanged();
+                      }
+                    },
                   ),
-                  items: const [
-                    TeacherStaffRole.homeroomTeacher,
-                    TeacherStaffRole.subjectTeacher,
-                  ]
-                      .map(
-                        (role) => DropdownMenuItem(
-                          value: role,
-                          child: Text(s.teacherRoleLabel(role)),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      entry.roleType = value;
-                      onChanged();
-                    }
-                  },
-                ),
                 const SizedBox(height: 8),
                 SubjectMultiPicker(
                   selected: entry.selectedSubjects,

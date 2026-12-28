@@ -32,69 +32,69 @@ class AdminGradesScreen extends StatelessWidget {
       builder: (context, _) {
         final s = AppLocale.instance.strings;
         final body = Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: WebErpRelatedToolsCard(
-                  tools: [
-                    WebErpRelatedTool(
-                      routeId: 'approvals',
-                      label: s.dashboardTitle('approvals', roleKey: 'admin'),
-                      icon: Icons.verified_outlined,
-                      subtitle: 'Lesson plans, grades, and other workflows',
-                    ),
-                    WebErpRelatedTool(
-                      routeId: 'timetable',
-                      label: s.timetableAdminTitle,
-                      icon: Icons.calendar_view_week,
-                      subtitle: 'Homeroom class schedules',
-                    ),
-                  ],
-                ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: WebErpRelatedToolsCard(
+                tools: [
+                  WebErpRelatedTool(
+                    routeId: 'approvals',
+                    label: s.dashboardTitle('approvals', roleKey: 'admin'),
+                    icon: Icons.verified_outlined,
+                    subtitle: 'Lesson plans, grades, and other workflows',
+                  ),
+                  WebErpRelatedTool(
+                    routeId: 'timetable',
+                    label: s.timetableAdminTitle,
+                    icon: Icons.calendar_view_week,
+                    subtitle: 'Homeroom class schedules',
+                  ),
+                ],
               ),
-              Expanded(
-                child: grades.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Text(
-                            s.noStudentsInSection,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.grey.shade700,
-                              fontSize: 15,
-                            ),
+            ),
+            Expanded(
+              child: grades.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          s.noStudentsInSection,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.grey.shade700,
+                            fontSize: 15,
                           ),
                         ),
-                      )
-                    : ListView.separated(
-                        padding: listPagePadding(context),
-                        itemCount: grades.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final grade = grades[index];
-                          final sectionCount = ClassStructureService.instance
-                              .sectionsForGrade(grade)
-                              .length;
-                          return AdminGradeCard(
-                            grade: grade,
-                            sectionCount: sectionCount,
-                            sectionLabel: s.section,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      AdminSectionsScreen(grade: grade),
-                                ),
-                              );
-                            },
-                          );
-                        },
                       ),
-              ),
-            ],
-          );
+                    )
+                  : ListView.separated(
+                      padding: listPagePadding(context),
+                      itemCount: grades.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final grade = grades[index];
+                        final sectionCount = ClassStructureService.instance
+                            .sectionsForGrade(grade)
+                            .length;
+                        return AdminGradeCard(
+                          grade: grade,
+                          sectionCount: sectionCount,
+                          sectionLabel: s.section,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    AdminSectionsScreen(grade: grade),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
 
         if (embedded) return body;
 
@@ -138,9 +138,9 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen> {
     final teachers = structure.teachersForSection(widget.grade, section);
     if (students.isNotEmpty || teachers.isNotEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.sectionNotEmpty)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(s.sectionNotEmpty)));
       return;
     }
     final ok = await showDialog<bool>(
@@ -270,8 +270,11 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen> {
                       widget.grade,
                       section,
                     );
-                    final homeroomName = SchoolDataService.instance
-                        .homeroomTeacherNameForClass(className);
+                    final homeroomNames = SchoolDataService.instance
+                        .homeroomTeacherNamesForClass(className);
+                    final homeroomName = homeroomNames.isEmpty
+                        ? null
+                        : homeroomNames.join(' · ');
                     return AdminSectionCard(
                       section: section,
                       className: className,
@@ -282,11 +285,12 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen> {
                           '${teachers.length} ${s.teachersTab.toLowerCase()}',
                       homeroomName: homeroomName,
                       homeroomLabel: homeroomName != null
-                          ? s.homeroomTeacher
+                          ? (homeroomNames.length > 1
+                                ? s.homeroomTeachers
+                                : s.homeroomTeacher)
                           : null,
-                      onDelete: canManage &&
-                              students.isEmpty &&
-                              teachers.isEmpty
+                      onDelete:
+                          canManage && students.isEmpty && teachers.isEmpty
                           ? () => _removeSection(section, className)
                           : null,
                       deleteTooltip: s.removeSection,
@@ -349,11 +353,14 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
         .toList();
   }
 
-  Future<void> _assignHomeroom(String className, {String? currentId}) async {
+  Future<void> _assignHomeroom(
+    String className, {
+    Iterable<String> currentIds = const [],
+  }) async {
     await showAssignHomeroomTeacherDialog(
       context: context,
       className: className,
-      currentTeacherId: currentId,
+      currentTeacherIds: currentIds,
     );
     _refresh();
   }
@@ -418,12 +425,15 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
     final teachers = structure.teachersForSection(widget.grade, widget.section);
     final homeroomTeachers = teachers.where((t) => t.isHomeroom).toList();
     final otherTeachers = teachers.where((t) => !t.isHomeroom).toList();
-    final homeroomName = SchoolDataService.instance.homeroomTeacherNameForClass(
+    final homeroomIds = SchoolDataService.instance.homeroomTeacherIdsForClass(
       className,
     );
-    final homeroomId = SchoolDataService.instance.homeroomTeacherIdForClass(
-      className,
-    );
+    final homeroomNames = homeroomTeachers.isNotEmpty
+        ? homeroomTeachers.map((info) => info.teacher.fullName).toList()
+        : SchoolDataService.instance.homeroomTeacherNamesForClass(className);
+    final homeroomName = homeroomNames.isEmpty
+        ? null
+        : homeroomNames.join(' · ');
     final canAssign = ModuleAccess.canAssignTeachers;
 
     return ListenableBuilder(
@@ -448,10 +458,10 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
               const SizedBox(height: 16),
               if (homeroomTeachers.isNotEmpty || homeroomName != null)
                 _HomeroomBanner(
-                  name: homeroomTeachers.isNotEmpty
-                      ? homeroomTeachers.first.teacher.fullName
-                      : homeroomName!,
-                  onTap: homeroomTeachers.isNotEmpty
+                  names: homeroomNames.isNotEmpty
+                      ? homeroomNames
+                      : [homeroomName!],
+                  onTap: homeroomTeachers.length == 1
                       ? () => _openTeacher(
                           context,
                           homeroomTeachers.first.teacher.teacherId,
@@ -460,23 +470,9 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
                   onEdit: canAssign
                       ? () => _assignHomeroom(
                           className,
-                          currentId: homeroomTeachers.isNotEmpty
-                              ? homeroomTeachers.first.teacher.teacherId
-                              : homeroomId,
-                        )
-                      : null,
-                  onClear:
-                      canAssign &&
-                          (homeroomTeachers.isNotEmpty ||
-                              (homeroomId != null && homeroomId.isNotEmpty))
-                      ? () => _removeFromClass(
-                          className: className,
-                          teacherId: homeroomTeachers.isNotEmpty
-                              ? homeroomTeachers.first.teacher.teacherId
-                              : homeroomId!,
-                          teacherName: homeroomTeachers.isNotEmpty
-                              ? homeroomTeachers.first.teacher.fullName
-                              : homeroomName!,
+                          currentIds: homeroomTeachers.isNotEmpty
+                              ? homeroomTeachers.map((t) => t.teacher.teacherId)
+                              : homeroomIds,
                         )
                       : null,
                 )
@@ -484,7 +480,7 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
                 OutlinedButton.icon(
                   onPressed: () => _assignHomeroom(className),
                   icon: const Icon(Icons.home_work_outlined),
-                  label: Text(s.homeroomTeacher),
+                  label: Text(s.homeroomTeachers),
                 ),
               const SizedBox(height: 24),
               Row(
@@ -614,17 +610,11 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
 }
 
 class _HomeroomBanner extends StatelessWidget {
-  const _HomeroomBanner({
-    required this.name,
-    this.onTap,
-    this.onEdit,
-    this.onClear,
-  });
+  const _HomeroomBanner({required this.names, this.onTap, this.onEdit});
 
-  final String name;
+  final List<String> names;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
-  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -676,7 +666,9 @@ class _HomeroomBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.homeroomTeacher,
+                        names.length > 1
+                            ? s.homeroomTeachers
+                            : s.homeroomTeacher,
                         style: TextStyle(
                           color: Colors.green.shade800,
                           fontWeight: FontWeight.w600,
@@ -686,7 +678,7 @@ class _HomeroomBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        name,
+                        names.join('\n'),
                         style: TextStyle(
                           color: Colors.green.shade900,
                           fontWeight: FontWeight.bold,
@@ -698,18 +690,12 @@ class _HomeroomBanner extends StatelessWidget {
                 ),
                 if (onEdit != null)
                   IconButton(
-                    tooltip: s.edit,
+                    tooltip: s.homeroomTeachers,
                     onPressed: onEdit,
                     icon: Icon(
-                      Icons.edit_outlined,
+                      Icons.person_add_outlined,
                       color: Colors.green.shade800,
                     ),
-                  ),
-                if (onClear != null)
-                  IconButton(
-                    tooltip: s.delete,
-                    onPressed: onClear,
-                    icon: Icon(Icons.clear, color: Colors.green.shade800),
                   ),
                 if (onTap != null)
                   Icon(Icons.chevron_right, color: Colors.green.shade700),

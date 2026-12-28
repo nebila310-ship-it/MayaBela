@@ -6,10 +6,7 @@ import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 
 class ClassTeacherInfo {
-  const ClassTeacherInfo({
-    required this.teacher,
-    required this.isHomeroom,
-  });
+  const ClassTeacherInfo({required this.teacher, required this.isHomeroom});
 
   final AdminTeacherRecord teacher;
   final bool isHomeroom;
@@ -27,7 +24,11 @@ class ClassStructureService {
       return List.from(school.gradeLevels);
     }
     final students = _students();
-    final grades = students.map((s) => s.grade.trim()).where((g) => g.isNotEmpty).toSet().toList();
+    final grades = students
+        .map((s) => s.grade.trim())
+        .where((g) => g.isNotEmpty)
+        .toSet()
+        .toList();
     grades.sort();
     return grades;
   }
@@ -44,7 +45,10 @@ class ClassStructureService {
       sections.add(_sectionLabel(student.className, grade));
     }
     for (final className in SchoolDataService.instance.getAllClassNames()) {
-      final label = StudentRegistryService.sectionLabelForGrade(className, grade);
+      final label = StudentRegistryService.sectionLabelForGrade(
+        className,
+        grade,
+      );
       if (label != null && label.isNotEmpty) sections.add(label);
     }
     for (final teacher in TeacherRegistryService.instance.teachersForSchool(
@@ -187,9 +191,7 @@ class ClassStructureService {
     for (final name in previousClassNames) {
       final trimmed = name.trim();
       if (trimmed.isEmpty) continue;
-      if (next.any(
-        (n) => StudentRegistryService.classNamesMatch(n, trimmed),
-      )) {
+      if (next.any((n) => StudentRegistryService.classNamesMatch(n, trimmed))) {
         continue;
       }
       await removeEmptyUnassignedClass(trimmed);
@@ -210,14 +212,20 @@ class ClassStructureService {
 
   List<ClassTeacherInfo> teachersForSection(String grade, String section) {
     final className = classNameFor(grade, section);
-    final homeroomId =
-        SchoolDataService.instance.homeroomTeacherIdForClass(className);
+    final homeroomIds = SchoolDataService.instance
+        .homeroomTeacherIdsForClass(className)
+        .map((id) => id.trim().toUpperCase())
+        .toSet();
     final teachers = <ClassTeacherInfo>[];
     final seen = <String>{};
 
     for (final teacher in TeacherRegistryService.instance.teachersForSchool(
       _schoolId ?? '',
     )) {
+      var assigned = false;
+      var isHomeroom =
+          homeroomIds.contains(teacher.teacherId.trim().toUpperCase()) ||
+          TeacherRegistryService.actsAsHomeroomFor(teacher, className);
       for (final assignment in teacher.classAssignments) {
         if (!StudentRegistryService.classNamesMatch(
           assignment.className,
@@ -225,15 +233,12 @@ class ClassStructureService {
         )) {
           continue;
         }
-        if (seen.add(teacher.teacherId)) {
-          teachers.add(
-            ClassTeacherInfo(
-              teacher: teacher,
-              isHomeroom: assignment.role == TeacherStaffRole.homeroomTeacher ||
-                  teacher.teacherId == homeroomId,
-            ),
-          );
-        }
+        assigned = true;
+      }
+      if (assigned && seen.add(teacher.teacherId)) {
+        teachers.add(
+          ClassTeacherInfo(teacher: teacher, isHomeroom: isHomeroom),
+        );
       }
       if (teacher.classAssignments.isEmpty &&
           teacher.assignedClass
@@ -245,10 +250,7 @@ class ClassStructureService {
               ) &&
           seen.add(teacher.teacherId)) {
         teachers.add(
-          ClassTeacherInfo(
-            teacher: teacher,
-            isHomeroom: teacher.teacherId == homeroomId,
-          ),
+          ClassTeacherInfo(teacher: teacher, isHomeroom: isHomeroom),
         );
       }
     }

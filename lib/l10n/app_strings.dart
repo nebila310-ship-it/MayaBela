@@ -207,12 +207,8 @@ class AppStrings implements AppStringsLike {
     'Deeggarsa, rakkoo fi yaada',
     'الدعم والصعوبات والتعليقات',
   );
-  String get productSupportLoginHelpTooltip => t(
-    'Help',
-    'እርዳታ',
-    'Gargaarsa',
-    'مساعدة',
-  );
+  String get productSupportLoginHelpTooltip =>
+      t('Help', 'እርዳታ', 'Gargaarsa', 'مساعدة');
   String get productSupportLoginLink => t(
     'Having trouble? Send a support ticket',
     'ችግር አጋጥሞዎታል? የድጋፍ ትኬት ይላኩ',
@@ -2157,8 +2153,7 @@ class AppStrings implements AppStringsLike {
   String get passwordStrengthWeak => t('Weak', 'ደካማ', 'Laafaa', 'ضعيفة');
   String get passwordStrengthMedium =>
       t('Medium', 'መካከለኛ', 'Giddu galeessa', 'متوسطة');
-  String get passwordStrengthStrong =>
-      t('Strong', 'ጠንካራ', 'Cimaa', 'قوية');
+  String get passwordStrengthStrong => t('Strong', 'ጠንካራ', 'Cimaa', 'قوية');
   String get passwordStrengthHint => t(
     'At least 10 characters, with one capital letter, one number, and one special character',
     'ቢያንስ 10 ቁምፊ፣ አንድ አቢይ ፊደል፣ አንድ ቁጥር እና አንድ ልዩ ምልክት',
@@ -2253,6 +2248,14 @@ class AppStrings implements AppStringsLike {
 
   // —— My Classes ——
   String get homeroomTeacher => t('Homeroom Teacher', 'የክፍል መምህር');
+  String get homeroomTeachers =>
+      t('Homeroom Teachers', 'የክፍል መምህራን', 'Barsiisota Kutaa', 'معلمو الصف');
+  String get selectHomeroomTeachersHint => t(
+    'Every teacher registered as Homeroom who is assigned to this class already has full homeroom access. Add another registered homeroom teacher if needed — you do not pick one person as “the” homeroom.',
+    'እንደ የክፍል መምህር የተመዘገበ እና ለዚህ ክፍል የተመደበ ማንኛውም መምህር ሙሉ የክፍል መምህር መዳረሻ አለው። አንድ ሰውን ብቻ መምረጥ አያስፈልግም።',
+    'Barsiisaa kutaa ta\'ee galmaa\'ee kutaa kanaaf ramadame hundi hayyama guutuu qaba. Nama tokko qofa filachuun hin barbaachisu.',
+    'كل معلم مسجّل كمعلم صف ومُعيَّن لهذا الفصل لديه صلاحية معلم الصف كاملة. لا حاجة لاختيار شخص واحد.',
+  );
   String get subjectTeacher => t('Subject Teacher', 'የትምህርት መምህር');
   String studentsCount(int count) => t('$count students', '$count ተማሪዎች');
   String get fullAccess => t('Full access', 'ሙሉ መዳረሻ');
@@ -2315,10 +2318,8 @@ class AppStrings implements AppStringsLike {
   String get timetableEmptyDay =>
       t('No slots for this day', 'ለዚህ ቀን ጊዜ አልተዘጋጀም');
   String get timetableSaved => t('Timetable saved', 'የጊዜ ሰሌዳ ተቀምጧል');
-  String get timetableSavedToCloud => t(
-    'Timetable saved for this school',
-    'የጊዜ ሰሌዳ ለዚህ ትምህርት ቤት ተቀምጧል',
-  );
+  String get timetableSavedToCloud =>
+      t('Timetable saved for this school', 'የጊዜ ሰሌዳ ለዚህ ትምህርት ቤት ተቀምጧል');
   String get timetableSaveFailed => t(
     'Could not publish timetable. Check the network and try Save again.',
     'የጊዜ ሰሌዳ ማተም አልተቻለም። ኔትወርኩን ያረጋግጡና እንደገና ያስቀምጡ።',

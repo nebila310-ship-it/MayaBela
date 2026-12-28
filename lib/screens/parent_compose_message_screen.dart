@@ -32,6 +32,7 @@ class _ParentComposeMessageScreenState
   final _bodyController = TextEditingController();
 
   ChildProfile? _selectedChild;
+  StaffMemberOption? _pickedHomeroom;
   final List<AnnouncementAttachment> _attachments = [];
   bool _pickingAttachment = false;
 
@@ -50,18 +51,30 @@ class _ParentComposeMessageScreenState
 
   List<ChildProfile> get _children => _data.getChildren();
 
-  StaffMemberOption? get _homeroomContact {
+  List<StaffMemberOption> get _homeroomContacts {
     final studentId = _selectedChild?.studentId;
     if (studentId != null) {
-      final fromRegistry = ParentMessagingPolicy.homeroomStaffForStudent(
+      final fromRegistry = ParentMessagingPolicy.homeroomStaffListForStudent(
         studentId,
       );
-      if (fromRegistry != null) return fromRegistry;
+      if (fromRegistry.isNotEmpty) return fromRegistry;
     }
-    return MessagingAccessService.homeroomStaffForParentClass(
+    return MessagingAccessService.homeroomStaffListForParentClass(
       _selectedChild?.className ?? '',
       homeroomTeacherName: _selectedChild?.teacher,
     );
+  }
+
+  StaffMemberOption? get _homeroomContact {
+    final contacts = _homeroomContacts;
+    if (contacts.isEmpty) return null;
+    final pickedId = _pickedHomeroom?.id.trim().toUpperCase();
+    if (pickedId != null && pickedId.isNotEmpty) {
+      for (final contact in contacts) {
+        if (contact.id.trim().toUpperCase() == pickedId) return contact;
+      }
+    }
+    return contacts.first;
   }
 
   Future<void> _pickAttachments() async {
@@ -173,7 +186,10 @@ class _ParentComposeMessageScreenState
                       )
                       .toList(),
                   onChanged: (value) {
-                    setState(() => _selectedChild = value);
+                    setState(() {
+                      _selectedChild = value;
+                      _pickedHomeroom = null;
+                    });
                   },
                 ),
                 const SizedBox(height: 16),
@@ -192,6 +208,33 @@ class _ParentComposeMessageScreenState
                 ),
               ),
               const SizedBox(height: 12),
+              if (_homeroomContacts.length > 1) ...[
+                DropdownButtonFormField<String>(
+                  key: ValueKey(_homeroomContact?.id),
+                  initialValue: _homeroomContact?.id,
+                  decoration: adminFieldDecoration(
+                    label: s.homeroomTeachers,
+                    icon: Icons.home_work_outlined,
+                    accent: ParentChildPalette.primary,
+                  ),
+                  items: _homeroomContacts
+                      .map(
+                        (contact) => DropdownMenuItem(
+                          value: contact.id,
+                          child: Text(contact.labeledName),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (id) {
+                    setState(() {
+                      _pickedHomeroom = _homeroomContacts
+                          .where((contact) => contact.id == id)
+                          .firstOrNull;
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
               _HomeroomRecipientCard(
                 name:
                     homeroom?.labeledName ??

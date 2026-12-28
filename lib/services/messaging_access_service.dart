@@ -308,9 +308,7 @@ abstract final class MessagingAccessService {
   }
 
   static List<StaffMemberOption> staffContactsForParentChild(String className) {
-    return homeroomStaffForParentClass(className) == null
-        ? const []
-        : [homeroomStaffForParentClass(className)!];
+    return ParentMessagingPolicy.homeroomStaffListForClass(className);
   }
 
   static StaffMemberOption? homeroomStaffForParentClass(
@@ -318,6 +316,16 @@ abstract final class MessagingAccessService {
     String? homeroomTeacherName,
   }) {
     return ParentMessagingPolicy.homeroomStaffForClass(
+      className,
+      homeroomTeacherName: homeroomTeacherName,
+    );
+  }
+
+  static List<StaffMemberOption> homeroomStaffListForParentClass(
+    String className, {
+    String? homeroomTeacherName,
+  }) {
+    return ParentMessagingPolicy.homeroomStaffListForClass(
       className,
       homeroomTeacherName: homeroomTeacherName,
     );

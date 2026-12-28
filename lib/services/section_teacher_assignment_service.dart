@@ -17,11 +17,15 @@ class SectionTeacherAssignmentService {
     AdminTeacherRecord teacher,
     List<TeacherClassAssignment> assignments,
   ) {
-    final assignedClass =
-        assignments.map((a) => a.className).toSet().join(', ');
-    final roles = assignments.map((a) => a.role).toSet().toList();
-    final derived =
-        TeacherRegistryService.subjectsFromAssignments(assignments);
+    final assignedClass = assignments
+        .map((a) => a.className)
+        .toSet()
+        .join(', ');
+    final roles = <TeacherStaffRole>{
+      ...teacher.roles,
+      ...assignments.map((a) => a.role),
+    }.toList();
+    final derived = TeacherRegistryService.subjectsFromAssignments(assignments);
     return teacher.copyWith(
       classAssignments: assignments,
       assignedClass: assignedClass,
@@ -45,18 +49,59 @@ class SectionTeacherAssignmentService {
     return outcome;
   }
 
-  /// Sets (or clears) the single homeroom teacher for [className].
-  Future<CloudSaveOutcome> setHomeroomTeacher({
+  /// Adds registered homeroom teachers to [className] without removing anyone
+  /// already on the class. Every registered homeroom teacher assigned here
+  /// keeps full homeroom access.
+  Future<CloudSaveOutcome> setHomeroomTeachers({
     required String className,
-    required String? teacherId,
+    required Iterable<String> teacherIds,
   }) async {
     final targetClass = StudentRegistryService.canonicalClassName(className);
     if (targetClass.isEmpty) return CloudSaveOutcome.synced;
 
     var outcome = CloudSaveOutcome.synced;
-    // Clear existing HR rows for this class on every teacher.
-    for (final teacher in TeacherRegistryService.instance.visibleTeachers()) {
-      final before = teacher.classAssignments.length;
+    final seen = <String>{};
+    for (final raw in teacherIds) {
+      final id = raw.trim().toUpperCase();
+      if (id.isEmpty || !seen.add(id)) continue;
+      final teacher = TeacherRegistryService.instance.lookupById(id);
+      if (teacher == null) continue;
+      outcome = await _syncHomeroomRole(
+        teacher: teacher,
+        targetClass: targetClass,
+        shouldHave: true,
+        previous: outcome,
+      );
+    }
+
+    SchoolDataService.instance.syncEnrollmentFromRegistry();
+    return outcome;
+  }
+
+  Future<CloudSaveOutcome> setHomeroomTeacher({
+    required String className,
+    required String? teacherId,
+  }) {
+    final id = teacherId?.trim();
+    if (id == null || id.isEmpty) return Future.value(CloudSaveOutcome.synced);
+    return setHomeroomTeachers(className: className, teacherIds: [id]);
+  }
+
+  Future<CloudSaveOutcome> _syncHomeroomRole({
+    required AdminTeacherRecord teacher,
+    required String targetClass,
+    required bool shouldHave,
+    required CloudSaveOutcome previous,
+  }) async {
+    var outcome = previous;
+    final hasHr = teacher.classAssignments.any(
+      (a) =>
+          _sameClass(a.className, targetClass) &&
+          a.role == TeacherStaffRole.homeroomTeacher,
+    );
+    if (hasHr == shouldHave) return outcome;
+
+    if (!shouldHave) {
       final next = teacher.classAssignments
           .where(
             (a) =>
@@ -64,49 +109,34 @@ class SectionTeacherAssignmentService {
                     a.role == TeacherStaffRole.homeroomTeacher),
           )
           .toList();
-      if (next.length != before) {
-        final updated = _withDerivedFields(teacher, next);
-        if (updated != null) outcome = await _commit(updated);
-      }
-    }
-
-    final id = teacherId?.trim().toUpperCase();
-    if (id == null || id.isEmpty) {
-      SchoolDataService.instance.syncEnrollmentFromRegistry();
+      final updated = _withDerivedFields(teacher, next);
+      if (updated != null) outcome = await _commit(updated);
       return outcome;
     }
 
-    final teacher = TeacherRegistryService.instance.lookupById(id);
-    if (teacher == null) return outcome;
-
     final assignments = List<TeacherClassAssignment>.from(
       teacher.classAssignments,
-    )..removeWhere(
-        (a) =>
-            _sameClass(a.className, targetClass) &&
-            a.role == TeacherStaffRole.homeroomTeacher,
-      );
-    // Keep any existing subject row for this class; add HR row.
-    final existingSubjects = assignments
-        .where((a) => _sameClass(a.className, targetClass))
-        .expand((a) => a.teachingSlots)
-        .toList();
-    assignments.add(
-      TeacherClassAssignment(
-        className: targetClass,
-        role: TeacherStaffRole.homeroomTeacher,
-        teachingSlots: existingSubjects,
-      ),
     );
-    // If there was a separate ST row, drop duplicate className ST when HR
-    // already carries subjects — keep both HR + ST if ST has distinct slots.
-    // Prefer one HR row; leave ST rows for other subject teachers only.
+    final existingIndex = assignments.indexWhere(
+      (a) => _sameClass(a.className, targetClass),
+    );
+    if (existingIndex >= 0) {
+      assignments[existingIndex] = assignments[existingIndex].copyWith(
+        role: TeacherStaffRole.homeroomTeacher,
+      );
+    } else {
+      assignments.add(
+        TeacherClassAssignment(
+          className: targetClass,
+          role: TeacherStaffRole.homeroomTeacher,
+        ),
+      );
+    }
     final updated = _withDerivedFields(teacher, assignments);
     if (updated != null) outcome = await _commit(updated);
-
     SchoolDataService.instance.assignHomeroomTeacherForClass(
       className: targetClass,
-      teacherId: id,
+      teacherId: teacher.teacherId,
     );
     return outcome;
   }
@@ -124,7 +154,10 @@ class SectionTeacherAssignmentService {
     final teacher = TeacherRegistryService.instance.lookupById(id);
     if (teacher == null) return CloudSaveOutcome.synced;
 
-    final names = subjects.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final names = subjects
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
     if (names.isEmpty) {
       return removeTeacherFromClass(className: targetClass, teacherId: id);
     }
@@ -138,13 +171,13 @@ class SectionTeacherAssignmentService {
         .expand((a) => a.teachingSlots)
         .toList();
 
-    final assignments = List<TeacherClassAssignment>.from(
-      teacher.classAssignments,
-    )..removeWhere(
-        (a) =>
-            _sameClass(a.className, targetClass) &&
-            a.role == TeacherStaffRole.subjectTeacher,
-      );
+    final assignments =
+        List<TeacherClassAssignment>.from(teacher.classAssignments)
+          ..removeWhere(
+            (a) =>
+                _sameClass(a.className, targetClass) &&
+                a.role == TeacherStaffRole.subjectTeacher,
+          );
 
     assignments.add(
       TeacherClassAssignment(
