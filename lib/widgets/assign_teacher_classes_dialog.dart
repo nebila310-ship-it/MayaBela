@@ -48,6 +48,7 @@ Future<bool> showAssignTeacherClassesDialog({
       schoolGrades: schoolGrades,
       accent: theme.primary,
       secondary: theme.secondary,
+      lockHomeroomRole: TeacherRegistryService.isRegisteredHomeroom(teacher),
       onChanged: () => setDialogState(() {}),
     ),
   );
@@ -57,7 +58,7 @@ Future<bool> showAssignTeacherClassesDialog({
     return false;
   }
 
-  final assignments = resolveTeacherClassAssignmentsForSave(
+  var assignments = resolveTeacherClassAssignmentsForSave(
     entries: assignmentEntries,
     fallback: originalAssignments,
   );
@@ -70,6 +71,12 @@ Future<bool> showAssignTeacherClassesDialog({
     }
     return false;
   }
+  final keepHomeroom = TeacherRegistryService.isRegisteredHomeroom(teacher);
+  if (keepHomeroom) {
+    assignments = TeacherRegistryService.homeroomAssignmentsForRegistered(
+      assignments,
+    );
+  }
 
   await ensureTeacherAssignmentSections(assignmentEntries);
   await ClassStructureService.instance.syncAfterTeacherAssignments(
@@ -77,7 +84,10 @@ Future<bool> showAssignTeacherClassesDialog({
     nextClassNames: assignments.map((a) => a.className),
   );
   final assignedClass = assignments.map((a) => a.className).toSet().join(', ');
-  final roles = assignments.map((a) => a.role).toSet().toList();
+  final roles = <TeacherStaffRole>{
+    ...teacher.roles,
+    ...assignments.map((a) => a.role),
+  }.toList();
   final derivedSubjects = TeacherRegistryService.subjectsFromAssignments(
     assignments,
   );
@@ -92,8 +102,9 @@ Future<bool> showAssignTeacherClassesDialog({
 
   TeacherRegistryService.instance.updateTeacher(updated);
   SchoolDataService.instance.setTeacherAssignmentsFromRegistry(updated);
-  final outcome = await TeacherPersistenceService.instance
-      .saveClassAssignments(updated);
+  final outcome = await TeacherPersistenceService.instance.saveClassAssignments(
+    updated,
+  );
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       CloudSaveHonesty.snackBar(

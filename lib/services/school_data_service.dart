@@ -2508,12 +2508,8 @@ class SchoolDataService {
     }
 
     for (final teacher in TeacherRegistryService.instance.visibleTeachers()) {
-      if (!teacher.isActive) continue;
-      for (final assignment in teacher.classAssignments) {
-        if (_classNamesMatch(assignment.className, className) &&
-            assignment.role == TeacherStaffRole.homeroomTeacher) {
-          add(teacher.teacherId);
-        }
+      if (TeacherRegistryService.actsAsHomeroomFor(teacher, className)) {
+        add(teacher.teacherId);
       }
     }
 
@@ -3197,7 +3193,7 @@ class SchoolDataService {
               teacher,
               TeacherClassAssignment(
                 className: parsed[i],
-                role: (i == 0 && hasHomeroom)
+                role: hasHomeroom
                     ? TeacherStaffRole.homeroomTeacher
                     : TeacherStaffRole.subjectTeacher,
               ),
@@ -3233,7 +3229,10 @@ class SchoolDataService {
   }) {
     final className = assignment.className;
     _ensureClassShell(className);
-    final isHomeroom = assignment.role == TeacherStaffRole.homeroomTeacher;
+    final isHomeroom = TeacherRegistryService.actsAsHomeroomFor(
+      teacher,
+      className,
+    );
     if (isHomeroom) {
       _homeroomTeacherIds.putIfAbsent(className, () => teacher.teacherId);
       _homeroomTeacherNames.putIfAbsent(className, () => teacher.fullName);
@@ -7496,12 +7495,7 @@ class SchoolDataService {
 
     for (final entry in _homeroomTeacherIds.entries.toList()) {
       if (entry.value.trim().toUpperCase() != teacherId) continue;
-      final stillHomeroom = teacher.classAssignments.any(
-        (assignment) =>
-            _classNamesMatch(assignment.className, entry.key) &&
-            assignment.role == TeacherStaffRole.homeroomTeacher,
-      );
-      if (!stillHomeroom) {
+      if (!TeacherRegistryService.actsAsHomeroomFor(teacher, entry.key)) {
         _homeroomTeacherIds.remove(entry.key);
         _homeroomTeacherNames.remove(entry.key);
       }
@@ -7513,7 +7507,10 @@ class SchoolDataService {
 
     for (final assignment in teacher.classAssignments) {
       _ensureClassShell(assignment.className);
-      if (assignment.role == TeacherStaffRole.homeroomTeacher) {
+      if (TeacherRegistryService.actsAsHomeroomFor(
+        teacher,
+        assignment.className,
+      )) {
         assignHomeroomTeacherForClass(
           className: assignment.className,
           teacherId: teacher.teacherId,

@@ -62,8 +62,16 @@ String classroomAssignmentSummary(AdminTeacherRecord teacher, AppStrings s) {
 
   return assignments
       .map((a) {
-        final abbr = a.role == TeacherStaffRole.homeroomTeacher ? 'HR' : 'ST';
-        final role = s.teacherRoleLabel(a.role);
+        final isHr = TeacherRegistryService.actsAsHomeroomFor(
+          teacher,
+          a.className,
+        );
+        final abbr = isHr ? 'HR' : 'ST';
+        final role = s.teacherRoleLabel(
+          isHr
+              ? TeacherStaffRole.homeroomTeacher
+              : TeacherStaffRole.subjectTeacher,
+        );
         final subjects = a.subjectNames.join(', ');
         if (subjects.isEmpty) {
           return '${a.className} $abbr ($role)';

@@ -434,7 +434,6 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
     final homeroomName = homeroomNames.isEmpty
         ? null
         : homeroomNames.join(' · ');
-    final homeroomId = homeroomIds.isEmpty ? null : homeroomIds.first;
     final canAssign = ModuleAccess.canAssignTeachers;
 
     return ListenableBuilder(
@@ -474,21 +473,6 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
                           currentIds: homeroomTeachers.isNotEmpty
                               ? homeroomTeachers.map((t) => t.teacher.teacherId)
                               : homeroomIds,
-                        )
-                      : null,
-                  onClear:
-                      canAssign &&
-                          homeroomTeachers.length <= 1 &&
-                          (homeroomTeachers.isNotEmpty ||
-                              (homeroomId != null && homeroomId.isNotEmpty))
-                      ? () => _removeFromClass(
-                          className: className,
-                          teacherId: homeroomTeachers.isNotEmpty
-                              ? homeroomTeachers.first.teacher.teacherId
-                              : homeroomId!,
-                          teacherName: homeroomTeachers.isNotEmpty
-                              ? homeroomTeachers.first.teacher.fullName
-                              : homeroomName!,
                         )
                       : null,
                 )
@@ -626,17 +610,11 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
 }
 
 class _HomeroomBanner extends StatelessWidget {
-  const _HomeroomBanner({
-    required this.names,
-    this.onTap,
-    this.onEdit,
-    this.onClear,
-  });
+  const _HomeroomBanner({required this.names, this.onTap, this.onEdit});
 
   final List<String> names;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
-  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -712,18 +690,12 @@ class _HomeroomBanner extends StatelessWidget {
                 ),
                 if (onEdit != null)
                   IconButton(
-                    tooltip: s.edit,
+                    tooltip: s.homeroomTeachers,
                     onPressed: onEdit,
                     icon: Icon(
-                      Icons.edit_outlined,
+                      Icons.person_add_outlined,
                       color: Colors.green.shade800,
                     ),
-                  ),
-                if (onClear != null)
-                  IconButton(
-                    tooltip: s.delete,
-                    onPressed: onClear,
-                    icon: Icon(Icons.clear, color: Colors.green.shade800),
                   ),
                 if (onTap != null)
                   Icon(Icons.chevron_right, color: Colors.green.shade700),

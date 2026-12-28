@@ -136,15 +136,9 @@ abstract final class ParentMessagingPolicy {
       schoolId: schoolId,
     )) {
       if (!teacher.isActive) continue;
-      final isHomeroom = teacher.classAssignments.any(
-        (assignment) =>
-            StudentRegistryService.classNamesMatch(
-              assignment.className,
-              className,
-            ) &&
-            assignment.role == TeacherStaffRole.homeroomTeacher,
-      );
-      if (isHomeroom) add(teacher);
+      if (TeacherRegistryService.actsAsHomeroomFor(teacher, className)) {
+        add(teacher);
+      }
     }
     return options;
   }

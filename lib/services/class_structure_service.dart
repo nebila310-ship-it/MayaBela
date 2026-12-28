@@ -223,9 +223,9 @@ class ClassStructureService {
       _schoolId ?? '',
     )) {
       var assigned = false;
-      var isHomeroom = homeroomIds.contains(
-        teacher.teacherId.trim().toUpperCase(),
-      );
+      var isHomeroom =
+          homeroomIds.contains(teacher.teacherId.trim().toUpperCase()) ||
+          TeacherRegistryService.actsAsHomeroomFor(teacher, className);
       for (final assignment in teacher.classAssignments) {
         if (!StudentRegistryService.classNamesMatch(
           assignment.className,
@@ -234,9 +234,6 @@ class ClassStructureService {
           continue;
         }
         assigned = true;
-        if (assignment.role == TeacherStaffRole.homeroomTeacher) {
-          isHomeroom = true;
-        }
       }
       if (assigned && seen.add(teacher.teacherId)) {
         teachers.add(

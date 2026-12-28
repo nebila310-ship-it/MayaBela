@@ -182,35 +182,32 @@ class TeacherAccessService {
   }
 
   bool isHomeroomFor(String className) {
-    if (myClasses.any(
+    final record = _record;
+    if (record != null) {
+      return TeacherRegistryService.actsAsHomeroomFor(record, className);
+    }
+    return myClasses.any(
       (assignment) =>
           StudentRegistryService.classNamesMatch(
             assignment.className,
             className,
           ) &&
           assignment.isHomeroom,
-    )) {
-      return true;
-    }
-    final record = _record;
-    if (record == null) return false;
-    return record.classAssignments.any(
-      (assignment) =>
-          StudentRegistryService.classNamesMatch(
-            assignment.className,
-            className,
-          ) &&
-          assignment.role == TeacherStaffRole.homeroomTeacher,
     );
   }
 
   bool get hasAnyHomeroomClass {
-    if (myClasses.any((assignment) => assignment.isHomeroom)) return true;
     final record = _record;
-    if (record == null) return false;
-    return record.classAssignments.any(
-      (assignment) => assignment.role == TeacherStaffRole.homeroomTeacher,
-    );
+    if (record != null) {
+      if (TeacherRegistryService.isRegisteredHomeroom(record) &&
+          record.assignedClassNames.isNotEmpty) {
+        return true;
+      }
+      return record.classAssignments.any(
+        (assignment) => assignment.role == TeacherStaffRole.homeroomTeacher,
+      );
+    }
+    return myClasses.any((assignment) => assignment.isHomeroom);
   }
 
   bool get hasFullDashboardAccess => hasAnyHomeroomClass;
@@ -321,16 +318,20 @@ class TeacherAccessService {
 
   List<String> get homeroomClassNames {
     final names = <String>{};
-    for (final assignment in myClasses) {
-      if (assignment.isHomeroom) names.add(assignment.className);
-    }
     final record = _record;
     if (record != null) {
-      for (final assignment in record.classAssignments) {
-        if (assignment.role == TeacherStaffRole.homeroomTeacher) {
-          names.add(assignment.className);
+      if (TeacherRegistryService.isRegisteredHomeroom(record)) {
+        names.addAll(record.assignedClassNames);
+      } else {
+        for (final assignment in record.classAssignments) {
+          if (assignment.role == TeacherStaffRole.homeroomTeacher) {
+            names.add(assignment.className);
+          }
         }
       }
+    }
+    for (final assignment in myClasses) {
+      if (assignment.isHomeroom) names.add(assignment.className);
     }
     return names.toList();
   }

@@ -91,12 +91,7 @@ void main() {
     AuthService.currentUser = null;
   });
 
-  test('a class can keep two homeroom teachers', () async {
-    await SectionTeacherAssignmentService.instance.setHomeroomTeachers(
-      className: className,
-      teacherIds: const [teacherAId, teacherBId],
-    );
-
+  test('a class can keep two homeroom teachers', () {
     final ids = SchoolDataService.instance.homeroomTeacherIdsForClass(
       className,
     );
@@ -140,12 +135,7 @@ void main() {
     );
   });
 
-  test('both homeroom teachers can edit the class timetable', () async {
-    await SectionTeacherAssignmentService.instance.setHomeroomTeachers(
-      className: className,
-      teacherIds: const [teacherAId, teacherBId],
-    );
-
+  test('both homeroom teachers can edit the class timetable', () {
     signIn(
       username: 'abebe.hr',
       roleKey: AuthService.roleTeacher,
@@ -161,12 +151,24 @@ void main() {
     expect(TeacherAccessService.instance.isHomeroomFor(className), isTrue);
   });
 
-  test('parents may message every homeroom teacher of the class', () async {
-    await SectionTeacherAssignmentService.instance.setHomeroomTeachers(
-      className: className,
-      teacherIds: const [teacherAId, teacherBId],
-    );
+  test(
+    'adding another registered homeroom teacher does not drop existing ones',
+    () async {
+      await SectionTeacherAssignmentService.instance.setHomeroomTeachers(
+        className: className,
+        teacherIds: const [teacherBId],
+      );
 
+      expect(
+        SchoolDataService.instance
+            .homeroomTeacherIdsForClass(className)
+            .toSet(),
+        {teacherAId, teacherBId},
+      );
+    },
+  );
+
+  test('parents may message every homeroom teacher of the class', () {
     final contacts = ParentMessagingPolicy.homeroomStaffListForStudent(
       studentId,
     );
@@ -187,32 +189,62 @@ void main() {
     );
   });
 
-  test('unchecking one homeroom teacher leaves the other', () async {
-    await SectionTeacherAssignmentService.instance.setHomeroomTeachers(
-      className: className,
-      teacherIds: const [teacherAId, teacherBId],
-    );
-    await SectionTeacherAssignmentService.instance.setHomeroomTeachers(
-      className: className,
-      teacherIds: const [teacherBId],
-    );
-
-    expect(SchoolDataService.instance.homeroomTeacherIdsForClass(className), [
-      teacherBId,
-    ]);
-    final a = TeacherRegistryService.instance.lookupById(teacherAId)!;
-    expect(
-      a.classAssignments.any(
-        (assignment) =>
-            assignment.role == TeacherStaffRole.homeroomTeacher &&
-            StudentRegistryService.classNamesMatch(
-              assignment.className,
-              className,
+  test(
+    'registered homeroom teachers assigned as subject still have full HR access',
+    () {
+      TeacherRegistryService.instance.applyPersistedTeachers([
+        AdminTeacherRecord(
+          teacherId: teacherAId,
+          fullName: 'Ms. Abebe',
+          assignedClass: className,
+          schoolId: schoolId,
+          loginUsername: 'abebe.hr',
+          roles: const [TeacherStaffRole.homeroomTeacher],
+          classAssignments: const [
+            TeacherClassAssignment(
+              className: className,
+              role: TeacherStaffRole.subjectTeacher,
             ),
-      ),
-      isFalse,
-    );
-  });
+          ],
+        ),
+        AdminTeacherRecord(
+          teacherId: teacherBId,
+          fullName: 'Mr. Bekele',
+          assignedClass: className,
+          schoolId: schoolId,
+          loginUsername: 'bekele.hr',
+          roles: const [TeacherStaffRole.homeroomTeacher],
+          classAssignments: const [
+            TeacherClassAssignment(
+              className: className,
+              role: TeacherStaffRole.subjectTeacher,
+            ),
+          ],
+        ),
+      ]);
+
+      expect(
+        SchoolDataService.instance
+            .homeroomTeacherIdsForClass(className)
+            .toSet(),
+        {teacherAId, teacherBId},
+      );
+
+      signIn(
+        username: 'abebe.hr',
+        roleKey: AuthService.roleTeacher,
+        linkedTeacherId: teacherAId,
+      );
+      expect(TeacherAccessService.instance.isHomeroomFor(className), isTrue);
+
+      signIn(
+        username: 'bekele.hr',
+        roleKey: AuthService.roleTeacher,
+        linkedTeacherId: teacherBId,
+      );
+      expect(TeacherAccessService.instance.isHomeroomFor(className), isTrue);
+    },
+  );
 
   test('deactivating one homeroom teacher keeps the co-teacher', () {
     SchoolDataService.instance.assignHomeroomTeacherForClass(

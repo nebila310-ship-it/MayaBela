@@ -884,8 +884,8 @@ class ArabicCatalog {
     'Homeroom or Student Affairs decides': 'يقرر معلم الصف أو شؤون الطلاب',
     'Homeroom Teacher': 'معلم الصف',
     'Homeroom Teachers': 'معلمو الصف',
-    'Select every homeroom teacher for this class. A school may assign more than one.':
-        'اختر كل معلمي الصف لهذا الفصل. يمكن للمدرسة تعيين أكثر من واحد.',
+    'Every teacher registered as Homeroom who is assigned to this class already has full homeroom access. Add another registered homeroom teacher if needed — you do not pick one person as “the” homeroom.':
+        'كل معلم مسجّل كمعلم صف ومُعيَّن لهذا الفصل لديه صلاحية معلم الصف كاملة. لا حاجة لاختيار شخص واحد.',
     'Homeroom teacher ID': 'معرّف معلم الصف',
     'Homework': 'الواجبات',
     'Homework desk': 'مكتب الواجبات',

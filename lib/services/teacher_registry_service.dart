@@ -167,8 +167,9 @@ class AdminTeacherRecord {
     String? assignedClass,
   }) {
     final parsed = <TeacherClassAssignment>[];
-    for (final item in _assignmentItems(map['classAssignments'] ??
-        map['class_assignments'])) {
+    for (final item in _assignmentItems(
+      map['classAssignments'] ?? map['class_assignments'],
+    )) {
       if (item is! Map) continue;
       final assignment = TeacherClassAssignment.fromMap(
         Map<String, dynamic>.from(item),
@@ -257,11 +258,11 @@ class AdminTeacherRecord {
     if (classes.isEmpty) return const [];
     final hasHomeroom = roles.contains(TeacherStaffRole.homeroomTeacher);
     final assignments = <TeacherClassAssignment>[];
-    for (var i = 0; i < classes.length; i++) {
+    for (final className in classes) {
       assignments.add(
         TeacherClassAssignment(
-          className: classes[i],
-          role: i == 0 && hasHomeroom
+          className: className,
+          role: hasHomeroom
               ? TeacherStaffRole.homeroomTeacher
               : TeacherStaffRole.subjectTeacher,
         ),
@@ -366,6 +367,51 @@ class AdminTeacherRecord {
 class TeacherRegistryService {
   TeacherRegistryService._();
   static final instance = TeacherRegistryService._();
+
+  static bool isRegisteredHomeroom(AdminTeacherRecord teacher) =>
+      teacher.roles.contains(TeacherStaffRole.homeroomTeacher);
+
+  static bool isAssignedToClass(AdminTeacherRecord teacher, String className) {
+    for (final assignment in teacher.classAssignments) {
+      if (StudentRegistryService.classNamesMatch(
+        assignment.className,
+        className,
+      )) {
+        return true;
+      }
+    }
+    for (final name in teacher.assignedClassNames) {
+      if (StudentRegistryService.classNamesMatch(name, className)) return true;
+    }
+    return false;
+  }
+
+  /// Registered homeroom teachers have full homeroom access on every class
+  /// they are assigned to. No one person has to be picked as "the" homeroom.
+  static bool actsAsHomeroomFor(AdminTeacherRecord teacher, String className) {
+    if (!teacher.isActive) return false;
+    if (!isAssignedToClass(teacher, className)) return false;
+    if (isRegisteredHomeroom(teacher)) return true;
+    return teacher.classAssignments.any(
+      (assignment) =>
+          StudentRegistryService.classNamesMatch(
+            assignment.className,
+            className,
+          ) &&
+          assignment.role == TeacherStaffRole.homeroomTeacher,
+    );
+  }
+
+  static List<TeacherClassAssignment> homeroomAssignmentsForRegistered(
+    List<TeacherClassAssignment> assignments,
+  ) {
+    return [
+      for (final assignment in assignments)
+        assignment.role == TeacherStaffRole.homeroomTeacher
+            ? assignment
+            : assignment.copyWith(role: TeacherStaffRole.homeroomTeacher),
+    ];
+  }
 
   int _nextId = 1005;
   int _nextSlotId = 1004;
@@ -754,9 +800,13 @@ class TeacherRegistryService {
     final classes = <String>{};
     final teacher = lookupById(id);
     if (teacher != null) {
-      for (final assignment in teacher.classAssignments) {
-        if (assignment.role == TeacherStaffRole.homeroomTeacher) {
-          classes.add(assignment.className);
+      if (isRegisteredHomeroom(teacher)) {
+        classes.addAll(teacher.assignedClassNames);
+      } else {
+        for (final assignment in teacher.classAssignments) {
+          if (assignment.role == TeacherStaffRole.homeroomTeacher) {
+            classes.add(assignment.className);
+          }
         }
       }
     }
@@ -950,8 +1000,7 @@ class TeacherRegistryService {
         final previous = _teachers[index];
         final merged = AdminTeacherRecord.mergePersisted(teacher, previous);
         _teachers[index] = merged;
-        if (merged.classAssignments.length !=
-                teacher.classAssignments.length ||
+        if (merged.classAssignments.length != teacher.classAssignments.length ||
             merged.assignedClass != teacher.assignedClass ||
             merged.staffRoles.length != teacher.staffRoles.length) {
           healed = true;

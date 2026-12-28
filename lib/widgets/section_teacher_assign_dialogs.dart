@@ -7,7 +7,8 @@ import 'package:mayabela/services/section_teacher_assignment_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/widgets/subject_multi_picker.dart';
 
-/// Pick one or more registered teachers as homeroom for this section.
+/// Add registered homeroom teachers to this section. Existing homeroom
+/// teachers stay — this does not pick a single “the” homeroom teacher.
 Future<void> showAssignHomeroomTeacherDialog({
   required BuildContext context,
   required String className,
@@ -16,20 +17,27 @@ Future<void> showAssignHomeroomTeacherDialog({
 }) async {
   final s = AppLocale.instance.strings;
   final schoolId = AuthService.activeSchoolId;
-  final teachers =
-      TeacherRegistryService.instance
-          .staffTeachersForSchool(schoolId)
-          .where((t) => t.isActive)
-          .toList()
-        ..sort((a, b) => a.fullName.compareTo(b.fullName));
-
-  final selected = <String>{
+  final alreadyOnClass = <String>{
+    for (final teacher
+        in TeacherRegistryService.instance.staffTeachersForSchool(schoolId))
+      if (TeacherRegistryService.actsAsHomeroomFor(teacher, className))
+        teacher.teacherId.trim().toUpperCase(),
     for (final raw in [...currentTeacherIds, ?currentTeacherId])
       if (raw.trim().isNotEmpty) raw.trim().toUpperCase(),
   };
-  selected.removeWhere(
-    (id) => !teachers.any((t) => t.teacherId.trim().toUpperCase() == id),
-  );
+  final teachers =
+      TeacherRegistryService.instance
+          .staffTeachersForSchool(schoolId)
+          .where(
+            (t) =>
+                t.isActive &&
+                TeacherRegistryService.isRegisteredHomeroom(t) &&
+                !alreadyOnClass.contains(t.teacherId.trim().toUpperCase()),
+          )
+          .toList()
+        ..sort((a, b) => a.fullName.compareTo(b.fullName));
+
+  final selected = <String>{};
 
   final ok = await showDialog<bool>(
     context: context,
@@ -99,7 +107,7 @@ Future<void> showAssignHomeroomTeacherDialog({
                 child: Text(s.cancel),
               ),
               FilledButton(
-                onPressed: teachers.isEmpty
+                onPressed: teachers.isEmpty || selected.isEmpty
                     ? null
                     : () => Navigator.pop(ctx, true),
                 child: Text(s.save),
@@ -111,7 +119,7 @@ Future<void> showAssignHomeroomTeacherDialog({
     },
   );
 
-  if (ok != true || !context.mounted) return;
+  if (ok != true || selected.isEmpty || !context.mounted) return;
   final outcome = await SectionTeacherAssignmentService.instance
       .setHomeroomTeachers(className: className, teacherIds: selected);
   if (context.mounted) {

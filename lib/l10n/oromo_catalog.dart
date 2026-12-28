@@ -152,8 +152,8 @@ class OromoCatalog {
     'Homeroom Class': 'Kutaa Barsiisaa',
     'Homeroom Teacher': 'Barsiisaa Kutaa',
     'Homeroom Teachers': 'Barsiisota Kutaa',
-    'Select every homeroom teacher for this class. A school may assign more than one.':
-        'Barsiisota kutaa kanaa hunda filadhu. Manneen barnootaa tokkoo ol ramasuu danda\'u.',
+    'Every teacher registered as Homeroom who is assigned to this class already has full homeroom access. Add another registered homeroom teacher if needed — you do not pick one person as “the” homeroom.':
+        'Barsiisaa kutaa ta\'ee galmaa\'ee kutaa kanaaf ramadame hundi hayyama guutuu qaba. Nama tokko qofa filachuun hin barbaachisu.',
     'Homework': 'Hojii Manaa',
     'Homework details': 'Bal\'ina hojii manaa',
     'Homework posted': 'Hojii manaa maxxanfame',
