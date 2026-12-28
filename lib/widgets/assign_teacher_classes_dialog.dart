@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:mayabela/l10n/app_strings.dart';
+import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/class_structure_service.dart';
 import 'package:mayabela/services/persistence/cloud_save_honesty.dart';
 import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
