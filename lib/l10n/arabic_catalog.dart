@@ -883,6 +883,9 @@ class ArabicCatalog {
     'Homeroom comment': 'تعليق معلم الصف',
     'Homeroom or Student Affairs decides': 'يقرر معلم الصف أو شؤون الطلاب',
     'Homeroom Teacher': 'معلم الصف',
+    'Homeroom Teachers': 'معلمو الصف',
+    'Select every homeroom teacher for this class. A school may assign more than one.':
+        'اختر كل معلمي الصف لهذا الفصل. يمكن للمدرسة تعيين أكثر من واحد.',
     'Homeroom teacher ID': 'معرّف معلم الصف',
     'Homework': 'الواجبات',
     'Homework desk': 'مكتب الواجبات',

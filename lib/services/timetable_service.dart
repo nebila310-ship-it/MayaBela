@@ -140,13 +140,18 @@ class TimetableService {
   ClassTimetable _withResolvedHomeroom(ClassTimetable timetable) {
     final homeroom = _resolveHomeroomForClass(timetable.className);
     if (homeroom == null) return timetable;
+    final joinedName =
+        SchoolDataService.instance.homeroomTeacherNameForClass(
+          timetable.className,
+        ) ??
+        homeroom.fullName;
     if (timetable.homeroomTeacherId == homeroom.teacherId &&
-        timetable.homeroomTeacherName == homeroom.fullName) {
+        timetable.homeroomTeacherName == joinedName) {
       return timetable;
     }
     return timetable.copyWith(
       homeroomTeacherId: homeroom.teacherId,
-      homeroomTeacherName: homeroom.fullName,
+      homeroomTeacherName: joinedName,
     );
   }
 
@@ -219,10 +224,8 @@ class TimetableService {
       final name = timetable.className.trim();
       if (name.isEmpty) continue;
       final index = collapsed.indexWhere(
-        (existing) => StudentRegistryService.classNamesMatch(
-          existing.className,
-          name,
-        ),
+        (existing) =>
+            StudentRegistryService.classNamesMatch(existing.className, name),
       );
       if (index < 0) {
         collapsed.add(timetable);

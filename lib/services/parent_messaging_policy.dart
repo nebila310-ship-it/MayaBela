@@ -47,61 +47,106 @@ abstract final class ParentMessagingPolicy {
     return contacts;
   }
 
-  static StaffMemberOption? homeroomStaffForStudent(String? studentId) {
-    if (studentId == null || studentId.trim().isEmpty) return null;
+  static List<StaffMemberOption> homeroomStaffListForStudent(
+    String? studentId,
+  ) {
+    if (studentId == null || studentId.trim().isEmpty) return const [];
     final student = StudentRegistryService.instance.lookupById(
       studentId.trim(),
     );
-    if (student == null) return null;
+    if (student == null) return const [];
+    return _homeroomStaffForClassName(
+      student.className,
+      schoolId: student.schoolId,
+      listedTeacherId: student.homeroomTeacherId,
+    );
+  }
 
-    final homeroomId = student.homeroomTeacherId?.trim();
-    if (homeroomId != null && homeroomId.isNotEmpty) {
-      final teacher = TeacherRegistryService.instance.lookupById(
-        homeroomId,
-        schoolId: student.schoolId,
-      );
-      final option = StaffMemberOption.fromTeacher(teacher);
-      if (option != null) return option;
+  static StaffMemberOption? homeroomStaffForStudent(String? studentId) {
+    final list = homeroomStaffListForStudent(studentId);
+    return list.isEmpty ? null : list.first;
+  }
+
+  static List<StaffMemberOption> homeroomStaffListForClass(
+    String className, {
+    String? homeroomTeacherName,
+    String? schoolId,
+  }) {
+    final fromAssignments = _homeroomStaffForClassName(
+      className,
+      schoolId: schoolId,
+    );
+    if (fromAssignments.isNotEmpty) return fromAssignments;
+
+    for (final student in StudentRegistryService.instance.studentsForClass(
+      className,
+      schoolId: schoolId,
+    )) {
+      final list = homeroomStaffListForStudent(student.studentId);
+      if (list.isNotEmpty) return list;
     }
 
-    for (final teacher in TeacherRegistryService.instance.visibleTeachers(
-      schoolId: student.schoolId,
-    )) {
-      if (!teacher.isActive) continue;
-      for (final assignment in teacher.classAssignments) {
-        if (!StudentRegistryService.classNamesMatch(
-              assignment.className,
-              student.className,
-            ) ||
-            assignment.role != TeacherStaffRole.homeroomTeacher) {
-          continue;
-        }
-        return StaffMemberOption.fromTeacher(teacher);
+    if (homeroomTeacherName != null && homeroomTeacherName.trim().isNotEmpty) {
+      final target = homeroomTeacherName.trim().toLowerCase();
+      for (final teacher in TeacherRegistryService.instance.visibleTeachers(
+        schoolId: schoolId,
+      )) {
+        if (teacher.fullName.trim().toLowerCase() != target) continue;
+        final option = StaffMemberOption.fromTeacher(teacher);
+        if (option != null) return [option];
       }
     }
-    return null;
+    return const [];
   }
 
   static StaffMemberOption? homeroomStaffForClass(
     String className, {
     String? homeroomTeacherName,
   }) {
-    for (final student in StudentRegistryService.instance.studentsForClass(
+    final list = homeroomStaffListForClass(
       className,
-    )) {
-      final option = homeroomStaffForStudent(student.studentId);
-      if (option != null) return option;
+      homeroomTeacherName: homeroomTeacherName,
+    );
+    return list.isEmpty ? null : list.first;
+  }
+
+  static List<StaffMemberOption> _homeroomStaffForClassName(
+    String className, {
+    String? schoolId,
+    String? listedTeacherId,
+  }) {
+    final options = <StaffMemberOption>[];
+    final seen = <String>{};
+
+    void add(AdminTeacherRecord? teacher) {
+      if (teacher == null || !teacher.isActive) return;
+      final option = StaffMemberOption.fromTeacher(teacher);
+      if (option == null) return;
+      if (seen.add(option.id.trim().toUpperCase())) options.add(option);
     }
 
-    if (homeroomTeacherName != null && homeroomTeacherName.trim().isNotEmpty) {
-      final target = homeroomTeacherName.trim().toLowerCase();
-      for (final teacher in TeacherRegistryService.instance.visibleTeachers()) {
-        if (teacher.fullName.trim().toLowerCase() == target) {
-          return StaffMemberOption.fromTeacher(teacher);
-        }
-      }
+    final listed = listedTeacherId?.trim();
+    if (listed != null && listed.isNotEmpty) {
+      add(
+        TeacherRegistryService.instance.lookupById(listed, schoolId: schoolId),
+      );
     }
-    return null;
+
+    for (final teacher in TeacherRegistryService.instance.visibleTeachers(
+      schoolId: schoolId,
+    )) {
+      if (!teacher.isActive) continue;
+      final isHomeroom = teacher.classAssignments.any(
+        (assignment) =>
+            StudentRegistryService.classNamesMatch(
+              assignment.className,
+              className,
+            ) &&
+            assignment.role == TeacherStaffRole.homeroomTeacher,
+      );
+      if (isHomeroom) add(teacher);
+    }
+    return options;
   }
 
   static bool isAdminStaff(String staffId) {
@@ -129,9 +174,10 @@ abstract final class ParentMessagingPolicy {
   }
 
   static bool isHomeroomStaffForStudent(String staffId, String studentId) {
-    final homeroom = homeroomStaffForStudent(studentId);
-    return homeroom != null &&
-        homeroom.id.trim().toUpperCase() == staffId.trim().toUpperCase();
+    final target = staffId.trim().toUpperCase();
+    return homeroomStaffListForStudent(
+      studentId,
+    ).any((option) => option.id.trim().toUpperCase() == target);
   }
 
   static bool isHomeroomStaffForAnyLinkedChild(String staffId) {

@@ -7,26 +7,29 @@ import 'package:mayabela/services/section_teacher_assignment_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
 import 'package:mayabela/widgets/subject_multi_picker.dart';
 
-/// Pick a registered teacher for this section (homeroom or subject).
+/// Pick one or more registered teachers as homeroom for this section.
 Future<void> showAssignHomeroomTeacherDialog({
   required BuildContext context,
   required String className,
   String? currentTeacherId,
+  Iterable<String> currentTeacherIds = const [],
 }) async {
   final s = AppLocale.instance.strings;
   final schoolId = AuthService.activeSchoolId;
-  final teachers = TeacherRegistryService.instance
-      .staffTeachersForSchool(schoolId)
-      .where((t) => t.isActive)
-      .toList()
-    ..sort((a, b) => a.fullName.compareTo(b.fullName));
+  final teachers =
+      TeacherRegistryService.instance
+          .staffTeachersForSchool(schoolId)
+          .where((t) => t.isActive)
+          .toList()
+        ..sort((a, b) => a.fullName.compareTo(b.fullName));
 
-  String? selected = currentTeacherId?.trim().toUpperCase();
-  if (selected != null &&
-      selected.isNotEmpty &&
-      !teachers.any((t) => t.teacherId == selected)) {
-    selected = null;
-  }
+  final selected = <String>{
+    for (final raw in [...currentTeacherIds, ?currentTeacherId])
+      if (raw.trim().isNotEmpty) raw.trim().toUpperCase(),
+  };
+  selected.removeWhere(
+    (id) => !teachers.any((t) => t.teacherId.trim().toUpperCase() == id),
+  );
 
   final ok = await showDialog<bool>(
     context: context,
@@ -34,7 +37,7 @@ Future<void> showAssignHomeroomTeacherDialog({
       return StatefulBuilder(
         builder: (ctx, setLocal) {
           return AlertDialog(
-            title: Text(s.homeroomTeacher),
+            title: Text(s.homeroomTeachers),
             content: SizedBox(
               width: 420,
               child: Column(
@@ -48,29 +51,44 @@ Future<void> showAssignHomeroomTeacherDialog({
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Text(
+                    s.selectHomeroomTeachersHint,
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   if (teachers.isEmpty)
                     Text(s.noTeachersInSection)
                   else
-                    DropdownButtonFormField<String?>(
-                      initialValue: selected,
-                      decoration: InputDecoration(
-                        labelText: s.teachersTab,
-                        border: const OutlineInputBorder(),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 360),
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: teachers.length,
+                        itemBuilder: (context, index) {
+                          final t = teachers[index];
+                          final id = t.teacherId.trim().toUpperCase();
+                          return CheckboxListTile(
+                            dense: true,
+                            value: selected.contains(id),
+                            title: Text(t.fullName),
+                            subtitle: Text(t.teacherId),
+                            onChanged: (checked) {
+                              setLocal(() {
+                                if (checked == true) {
+                                  selected.add(id);
+                                } else {
+                                  selected.remove(id);
+                                }
+                              });
+                            },
+                          );
+                        },
                       ),
-                      items: [
-                        const DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text('— None —'),
-                        ),
-                        ...teachers.map(
-                          (t) => DropdownMenuItem<String?>(
-                            value: t.teacherId,
-                            child: Text('${t.fullName} (${t.teacherId})'),
-                          ),
-                        ),
-                      ],
-                      onChanged: (v) => setLocal(() => selected = v),
                     ),
                 ],
               ),
@@ -81,7 +99,7 @@ Future<void> showAssignHomeroomTeacherDialog({
                 child: Text(s.cancel),
               ),
               FilledButton(
-                onPressed: teachers.isEmpty && selected == null
+                onPressed: teachers.isEmpty
                     ? null
                     : () => Navigator.pop(ctx, true),
                 child: Text(s.save),
@@ -95,7 +113,7 @@ Future<void> showAssignHomeroomTeacherDialog({
 
   if (ok != true || !context.mounted) return;
   final outcome = await SectionTeacherAssignmentService.instance
-      .setHomeroomTeacher(className: className, teacherId: selected);
+      .setHomeroomTeachers(className: className, teacherIds: selected);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       CloudSaveHonesty.snackBar(
@@ -115,11 +133,12 @@ Future<void> showAssignSubjectTeacherDialog({
 }) async {
   final s = AppLocale.instance.strings;
   final schoolId = AuthService.activeSchoolId;
-  final teachers = TeacherRegistryService.instance
-      .staffTeachersForSchool(schoolId)
-      .where((t) => t.isActive)
-      .toList()
-    ..sort((a, b) => a.fullName.compareTo(b.fullName));
+  final teachers =
+      TeacherRegistryService.instance
+          .staffTeachersForSchool(schoolId)
+          .where((t) => t.isActive)
+          .toList()
+        ..sort((a, b) => a.fullName.compareTo(b.fullName));
 
   String? selected = teacherId?.trim().toUpperCase();
   if (selected != null &&

@@ -12,18 +12,19 @@ class AdminClassesPalette {
   static const gradient = [primary, secondary, accent];
 
   static LinearGradient get pageGradient => LinearGradient(
-        colors: [
-          primary.withValues(alpha: 0.07),
-          accent.withValues(alpha: 0.04),
-          const Color(0xFFF4F7FE),
-        ],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
+    colors: [
+      primary.withValues(alpha: 0.07),
+      accent.withValues(alpha: 0.04),
+      const Color(0xFFF4F7FE),
+    ],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
 }
 
 /// Gradient app bar used across Classes → Grades → Sections flow.
-class AdminClassesAppBar extends StatelessWidget implements PreferredSizeWidget {
+class AdminClassesAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   const AdminClassesAppBar({
     super.key,
     required this.title,
@@ -36,7 +37,8 @@ class AdminClassesAppBar extends StatelessWidget implements PreferredSizeWidget 
   final List<Widget> actions;
 
   @override
-  Size get preferredSize => Size.fromHeight(subtitle != null ? 88 : kToolbarHeight);
+  Size get preferredSize =>
+      Size.fromHeight(subtitle != null ? 88 : kToolbarHeight);
 
   @override
   Widget build(BuildContext context) {
@@ -165,13 +167,19 @@ class AdminGradeCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: AdminClassesPalette.primary.withValues(alpha: 0.35),
+                        color: AdminClassesPalette.primary.withValues(
+                          alpha: 0.35,
+                        ),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.stairs_rounded, color: Colors.white, size: 28),
+                  child: const Icon(
+                    Icons.stairs_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -298,7 +306,8 @@ class AdminSectionCard extends StatelessWidget {
                               fontSize: 16,
                             ),
                           ),
-                          if (homeroomName != null && homeroomLabel != null) ...[
+                          if (homeroomName != null &&
+                              homeroomLabel != null) ...[
                             const SizedBox(height: 4),
                             Row(
                               children: [
@@ -316,7 +325,7 @@ class AdminSectionCard extends StatelessWidget {
                                       color: Colors.green.shade800,
                                       fontWeight: FontWeight.w600,
                                     ),
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -409,7 +418,10 @@ class AdminSectionHero extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
@@ -563,22 +575,22 @@ class AdminClassesPersonTile extends StatelessWidget {
                 children: [
                   leading ??
                       Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          color.withValues(alpha: 0.85),
-                          color.withValues(alpha: 0.55),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              color.withValues(alpha: 0.85),
+                              color.withValues(alpha: 0.55),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(icon, color: Colors.white, size: 22),
                       ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(icon, color: Colors.white, size: 22),
-                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -623,7 +635,11 @@ class AdminClassesPersonTile extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(width: 4),
-                  Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
+                  Icon(
+                    Icons.chevron_right,
+                    color: Colors.grey.shade400,
+                    size: 20,
+                  ),
                 ],
               ),
             ),
@@ -680,7 +696,10 @@ class AdminClassesEmptyState extends StatelessWidget {
                 onPressed: onAction,
                 style: FilledButton.styleFrom(
                   backgroundColor: AdminClassesPalette.primary,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 14,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

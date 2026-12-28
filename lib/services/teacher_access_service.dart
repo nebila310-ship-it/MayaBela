@@ -56,8 +56,9 @@ class TeacherAccessService {
     final id = teacherId;
     if (id.isEmpty) return const [];
     _ensureAssignmentsSynced();
-    final fromData =
-        SchoolDataService.instance.getClassAssignmentsForTeacher(id);
+    final fromData = SchoolDataService.instance.getClassAssignmentsForTeacher(
+      id,
+    );
     if (fromData.isNotEmpty) return fromData;
 
     final names = <String>{
@@ -101,16 +102,20 @@ class TeacherAccessService {
   TeacherClassAssignment? _registryAssignmentFor(String className) {
     final record = _record;
     if (record == null) return null;
-    try {
-      return record.classAssignments.firstWhere(
-        (assignment) => StudentRegistryService.classNamesMatch(
-          assignment.className,
-          className,
-        ),
-      );
-    } catch (_) {
-      return null;
+    TeacherClassAssignment? subject;
+    for (final assignment in record.classAssignments) {
+      if (!StudentRegistryService.classNamesMatch(
+        assignment.className,
+        className,
+      )) {
+        continue;
+      }
+      if (assignment.role == TeacherStaffRole.homeroomTeacher) {
+        return assignment;
+      }
+      subject ??= assignment;
     }
+    return subject;
   }
 
   List<SubjectTeachingSlot> teachingSlotsFor(String className) {
@@ -177,9 +182,26 @@ class TeacherAccessService {
   }
 
   bool isHomeroomFor(String className) {
-    if (assignmentFor(className)?.isHomeroom == true) return true;
-    return _registryAssignmentFor(className)?.role ==
-        TeacherStaffRole.homeroomTeacher;
+    if (myClasses.any(
+      (assignment) =>
+          StudentRegistryService.classNamesMatch(
+            assignment.className,
+            className,
+          ) &&
+          assignment.isHomeroom,
+    )) {
+      return true;
+    }
+    final record = _record;
+    if (record == null) return false;
+    return record.classAssignments.any(
+      (assignment) =>
+          StudentRegistryService.classNamesMatch(
+            assignment.className,
+            className,
+          ) &&
+          assignment.role == TeacherStaffRole.homeroomTeacher,
+    );
   }
 
   bool get hasAnyHomeroomClass {
@@ -277,9 +299,9 @@ class TeacherAccessService {
     required String subject,
   }) {
     if (className.trim().isEmpty || subject.trim().isEmpty) return false;
-    return teachableSubjects(className).any(
-      (name) => subjectsMatch(name, subject),
-    );
+    return teachableSubjects(
+      className,
+    ).any((name) => subjectsMatch(name, subject));
   }
 
   bool canEditSubject(
