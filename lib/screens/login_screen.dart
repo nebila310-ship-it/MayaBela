@@ -39,6 +39,7 @@ import 'package:mayabela/widgets/login_brand_header.dart';
 import 'package:mayabela/widgets/dom_backed_text_field.dart';
 import 'package:mayabela/web_erp/login/web_login_shell.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -1521,7 +1522,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: Text(
-                      'v1.0.4-bus',
+                      'v1.0.4',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.35),
                         fontSize: 11,

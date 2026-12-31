@@ -11,6 +11,8 @@ void main() {
     final screen = File('lib/screens/login_screen.dart').readAsStringSync();
     expect(screen, isNot(contains("key: const ValueKey('apk-app-version')")));
     expect(screen, isNot(contains("'App \$kMayaBelaVersion'")));
+    expect(screen, contains("'v1.0.4'"));
+    expect(screen, isNot(contains('v1.0.4-bus')));
   });
 
   test('sitemap is not stored and images are not any https host', () {
