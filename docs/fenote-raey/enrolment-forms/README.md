@@ -4,6 +4,7 @@ Paper forms that match **MayaBela** registration screens. Families and staff fil
 
 | Form | Software screen | File |
 |---|---|---|
+| Student — simple sheet + filled example | Admin → Add Student | [Fenote_Raey_Student_Registration_Sheet.pdf](Fenote_Raey_Student_Registration_Sheet.pdf) |
 | Student | Admin → Add Student | [Fenote_Raey_Student_Enrolment_Form.pdf](Fenote_Raey_Student_Enrolment_Form.pdf) |
 | Teacher | Admin → Add Teacher | [Fenote_Raey_Teacher_Enrolment_Form.pdf](Fenote_Raey_Teacher_Enrolment_Form.pdf) |
 | Administrative staff | Admin → Add Administration Staff | [Fenote_Raey_Administrative_Staff_Enrolment_Form.pdf](Fenote_Raey_Administrative_Staff_Enrolment_Form.pdf) |
@@ -15,6 +16,7 @@ MayaBela reads this workbook on **Students**, **Classroom Teachers**, **Administ
 Regenerate after field changes:
 
 ```bash
+python3 tools/generate_fenote_student_register_sheet.py
 python3 tools/generate_fenote_enrolment_forms.py
 python3 tools/generate_fenote_enrolment_excel.py
 ```

@@ -777,6 +777,8 @@ def main() -> None:
     teacher_form(teacher)
     admin_form(admin)
     pack(OUT / "Fenote_Raey_Enrolment_Forms_Pack.pdf", [student, teacher, admin])
+    sheet = ROOT / "tools" / "generate_fenote_student_register_sheet.py"
+    subprocess.check_call([sys.executable, str(sheet)])
     for p in (student, teacher, admin):
         print(p, "pages ready")
 
