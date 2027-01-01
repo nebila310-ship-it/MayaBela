@@ -216,6 +216,17 @@ class TimetableService {
     }
   }
 
+  /// Drops the published timetable for a class that is being deleted.
+  Future<void> removeForClass(String className) async {
+    final target = className.trim();
+    if (target.isEmpty) return;
+    if (getTimetable(target) == null) return;
+    _removeMatching(target);
+    try {
+      await TimetablePersistenceService.instance.saveFromService();
+    } catch (_) {}
+  }
+
   List<ClassTimetable> _collapseAliasedTimetables(
     Iterable<ClassTimetable> timetables,
   ) {

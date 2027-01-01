@@ -2178,8 +2178,8 @@ class ArabicCatalog {
         'حساب المدرسة هذا معلّق. تواصل مع دعم مايا سكول.',
     'This school subscription has expired. Contact Maya School to renew.':
         'انتهى اشتراك هذه المدرسة. تواصل مع مايا سكول للتجديد.',
-    'This section still has students or teachers. Move them first.':
-        'هذه الشعبة ما زالت تضم طلاباً أو معلمين. انقلهم أولاً.',
+    'This section still has students. Move them first.':
+        'هذه الشعبة ما زالت تضم طلاباً. انقلهم أولاً.',
     'This staff member has no login account yet':
         'هذا الموظف ليس لديه حساب دخول بعد',
     'This student is not in this class': 'هذا الطالب ليس في هذا الصف',
