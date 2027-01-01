@@ -12,7 +12,7 @@ name: Deploy Cloudflare Pages
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, cursor/cloudflare-wrangler-pin-ff2b]
     paths:
       - "lib/**"
       - "web/**"
@@ -73,4 +73,6 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Default wrangler@3.90.0 pulls unpublished ws@8.23.4 and 404s.
+          wranglerVersion: "4.176.0"
           command: pages deploy build/web --project-name=mayabela --branch=main --commit-dirty=true
