@@ -3,3 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: geolocation=(), microphone=(), camera=()
+
+/sales-template.pdf
+  Content-Type: application/pdf
+  Content-Disposition: attachment; filename="MaJo_Bridge_Commission_Sales_Proposal_Template.pdf"

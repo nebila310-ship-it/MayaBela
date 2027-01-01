@@ -4,6 +4,7 @@ Public marketing and demo-request site for **Majo Bridge OS**. It does **not** r
 
 - Product / login: `https://www.majobridge.com`
 - This site: `https://smartschool.majobridge.com`
+- Commission sales template (unlisted): `https://smartschool.majobridge.com/sales-proposal.html`
 - Demo and pricing CTAs open WhatsApp `+251 912 798 279`
 
 ## Local preview
