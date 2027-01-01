@@ -1,12 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:mayabela/models/class_timetable.dart';
 import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/auth_service.dart';
 import 'package:mayabela/services/class_structure_service.dart';
+import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
+import 'package:mayabela/services/timetable_service.dart';
 import 'package:mayabela/widgets/teacher_class_assignment_editor.dart';
 
 void main() {
@@ -142,5 +145,92 @@ void main() {
       SchoolRegistryService.instance.sectionsForSchool(schoolId),
       contains('Grade 7 A, B'),
     );
+  });
+
+  test('admin can delete a newly created empty section', () async {
+    expect(await structure.addSectionForGrade('Grade 8', 'C'), isTrue);
+    expect(structure.sectionsForGrade('Grade 8'), contains('C'));
+
+    expect(await structure.deleteSection('Grade 8C'), isTrue);
+
+    expect(structure.sectionsForGrade('Grade 8'), isNot(contains('C')));
+    expect(
+      SchoolRegistryService.instance.sectionsForSchool(schoolId),
+      isNot(contains('Grade 8C')),
+    );
+    expect(
+      SchoolDataService.instance.getAllClassNames().any(
+        (name) => StudentRegistryService.classNamesMatch(name, 'Grade 8C'),
+      ),
+      isFalse,
+    );
+  });
+
+  test('deleting a section unassigns teachers and drops the timetable', () async {
+    expect(await structure.addSectionForGrade('Grade 8', 'D'), isTrue);
+    final teacher = TeacherRegistryService.instance.addTeacher(
+      schoolId: schoolId,
+      fullName: 'Delete Section Teacher',
+      email: 'delete-section@test.local',
+      phone: '0911000888',
+      assignedClass: 'Grade 8D',
+      roles: const [TeacherStaffRole.homeroomTeacher],
+      loginUsername: 'delete_section_teacher',
+      classAssignments: const [
+        TeacherClassAssignment(
+          className: 'Grade 8D',
+          role: TeacherStaffRole.homeroomTeacher,
+        ),
+      ],
+    );
+    SchoolDataService.instance.setTeacherAssignmentsFromRegistry(teacher);
+    TimetableService.instance.cacheTimetable(
+      ClassTimetable(
+        className: 'Grade 8D',
+        homeroomTeacherId: teacher.teacherId,
+        homeroomTeacherName: teacher.fullName,
+        days: const {},
+        updatedAt: DateTime(2027, 1, 1),
+      ),
+    );
+
+    expect(structure.teachersForSection('Grade 8', 'D'), isNotEmpty);
+    expect(await structure.deleteSection('Grade 8D'), isTrue);
+
+    final updated = TeacherRegistryService.instance.lookupById(
+      teacher.teacherId,
+    );
+    expect(updated, isNotNull);
+    expect(
+      updated!.assignedClassNames.any(
+        (name) => StudentRegistryService.classNamesMatch(name, 'Grade 8D'),
+      ),
+      isFalse,
+    );
+    expect(structure.sectionsForGrade('Grade 8'), isNot(contains('D')));
+    expect(structure.teachersForSection('Grade 8', 'D'), isEmpty);
+    expect(TimetableService.instance.getTimetable('Grade 8D'), isNull);
+
+    TeacherRegistryService.instance.removeTeacher(teacher.teacherId);
+  });
+
+  test('does not delete a section that still has a student', () async {
+    expect(await structure.addSectionForGrade('Grade 8', 'E'), isTrue);
+    StudentRegistryService.instance.applyPersistedStudents(
+      [
+        AdminStudentRecord(
+          studentId: 'STU-SEC-E',
+          fullName: 'Section E Student',
+          grade: 'Grade 8',
+          className: 'Grade 8E',
+          schoolId: schoolId,
+          dateOfBirth: DateTime(2012, 2, 2),
+        ),
+      ],
+      replace: true,
+    );
+
+    expect(await structure.deleteSection('Grade 8E'), isFalse);
+    expect(structure.sectionsForGrade('Grade 8'), contains('E'));
   });
 }

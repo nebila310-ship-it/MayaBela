@@ -1,9 +1,11 @@
 import 'package:mayabela/models/enrollment.dart';
 import 'package:mayabela/services/auth_service.dart';
+import 'package:mayabela/services/persistence/teacher_persistence_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/school_registry_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
+import 'package:mayabela/services/timetable_service.dart';
 
 class ClassTeacherInfo {
   const ClassTeacherInfo({required this.teacher, required this.isHomeroom});
@@ -150,6 +152,86 @@ class ClassStructureService {
     }
     SchoolDataService.instance.removeEmptyClassShell(target);
     return true;
+  }
+
+  /// Deletes a created class section from Academics.
+  ///
+  /// Refuses while students are enrolled. Assigned teachers are unassigned
+  /// first so leftover assignments cannot keep the section listed.
+  Future<bool> deleteSection(String className) async {
+    final target = className.trim();
+    if (target.isEmpty) return false;
+    final parts = StudentRegistryService.parseClassNameParts(target);
+    final grade = parts?.grade.trim() ?? '';
+    final section = (parts != null && parts.section.trim().isNotEmpty)
+        ? parts.section.trim()
+        : target;
+    if (studentsInSection(grade, section).isNotEmpty) return false;
+
+    await _unassignTeachersFromClass(target, grade: grade, section: section);
+    await TimetableService.instance.removeForClass(target);
+    SchoolDataService.instance.removeEmptyClassShell(target, force: true);
+    if (grade.isNotEmpty) {
+      await SchoolRegistryService.instance.removeSectionForGrade(
+        schoolId: _schoolId ?? '',
+        grade: grade,
+        section: section,
+      );
+    }
+    SchoolDataService.instance.removeEmptyClassShell(target, force: true);
+    return studentsInSection(grade, section).isEmpty &&
+        !sectionsForGrade(grade).any(
+          (label) => label.toLowerCase() == section.toLowerCase(),
+        );
+  }
+
+  Future<void> _unassignTeachersFromClass(
+    String className, {
+    required String grade,
+    required String section,
+  }) async {
+    final assigned = List<ClassTeacherInfo>.from(
+      teachersForSection(grade, section),
+    );
+    if (assigned.isEmpty) return;
+
+    var changed = false;
+    for (final info in assigned) {
+      final teacher = TeacherRegistryService.instance.lookupById(
+        info.teacher.teacherId,
+      );
+      if (teacher == null) continue;
+      final nextAssignments = teacher.classAssignments
+          .where(
+            (assignment) => !StudentRegistryService.classNamesMatch(
+              assignment.className,
+              className,
+            ),
+          )
+          .toList();
+      final nextAssignedClass = nextAssignments.isNotEmpty
+          ? nextAssignments.map((a) => a.className).toSet().join(', ')
+          : teacher.assignedClass
+                .split(',')
+                .map((part) => part.trim())
+                .where(
+                  (name) =>
+                      name.isNotEmpty &&
+                      !StudentRegistryService.classNamesMatch(name, className),
+                )
+                .join(', ');
+      final updated = teacher.copyWith(
+        classAssignments: nextAssignments,
+        assignedClass: nextAssignedClass,
+      );
+      TeacherRegistryService.instance.updateTeacher(updated);
+      SchoolDataService.instance.setTeacherAssignmentsFromRegistry(updated);
+      changed = true;
+    }
+    if (!changed) return;
+    try {
+      await TeacherPersistenceService.instance.saveRegistryFromService();
+    } catch (_) {}
   }
 
   /// Deletes leftover `A, B` / `A B` sections that nobody uses.

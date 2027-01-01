@@ -16,6 +16,51 @@ import 'package:mayabela/widgets/school_grade_level_picker.dart';
 import 'package:mayabela/widgets/section_teacher_assign_dialogs.dart';
 import 'package:mayabela/web_erp/widgets/web_erp_related_tools.dart';
 
+/// Confirms and deletes a class section. Returns `true` when removed,
+/// `false` when students still block it, and `null` when cancelled.
+Future<bool?> confirmAndDeleteClassSection(
+  BuildContext context, {
+  required String grade,
+  required String section,
+  required String className,
+}) async {
+  final s = AppLocale.instance.strings;
+  final structure = ClassStructureService.instance;
+  if (structure.studentsInSection(grade, section).isNotEmpty) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(s.sectionNotEmpty)));
+    return false;
+  }
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(s.removeSection),
+      content: Text(s.confirmRemoveSection(className)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(s.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(s.delete),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return null;
+  final removed = await structure.deleteSection(className);
+  if (!context.mounted) return removed;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(removed ? s.sectionRemoved : s.sectionNotEmpty),
+      backgroundColor: removed ? Colors.green.shade700 : null,
+    ),
+  );
+  return removed;
+}
+
 /// Admin: Classes → Grades → Sections → roster.
 class AdminGradesScreen extends StatelessWidget {
   const AdminGradesScreen({super.key, this.embedded = false});
@@ -132,43 +177,13 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen> {
   }
 
   Future<void> _removeSection(String section, String className) async {
-    final s = AppLocale.instance.strings;
-    final structure = ClassStructureService.instance;
-    final students = structure.studentsInSection(widget.grade, section);
-    final teachers = structure.teachersForSection(widget.grade, section);
-    if (students.isNotEmpty || teachers.isNotEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(s.sectionNotEmpty)));
-      return;
-    }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.removeSection),
-        content: Text(s.confirmRemoveSection(className)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(s.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s.delete),
-          ),
-        ],
-      ),
+    final removed = await confirmAndDeleteClassSection(
+      context,
+      grade: widget.grade,
+      section: section,
+      className: className,
     );
-    if (ok != true || !mounted) return;
-    final removed = await structure.removeEmptyUnassignedClass(className);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(removed ? s.sectionRemoved : s.sectionNotEmpty),
-        backgroundColor: removed ? Colors.green.shade700 : null,
-      ),
-    );
+    if (!mounted || removed == null) return;
     setState(() {});
   }
 
@@ -289,8 +304,7 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen> {
                                 ? s.homeroomTeachers
                                 : s.homeroomTeacher)
                           : null,
-                      onDelete:
-                          canManage && students.isEmpty && teachers.isEmpty
+                      onDelete: canManage
                           ? () => _removeSection(section, className)
                           : null,
                       deleteTooltip: s.removeSection,
@@ -435,13 +449,36 @@ class _AdminSectionDetailScreenState extends State<AdminSectionDetailScreen> {
         ? null
         : homeroomNames.join(' · ');
     final canAssign = ModuleAccess.canAssignTeachers;
+    final canManage = ModuleAccess.canManage('academic');
 
     return ListenableBuilder(
       listenable: AppLocale.instance,
       builder: (context, _) {
         final s = AppLocale.instance.strings;
         return AdminClassesPage(
-          appBar: AdminClassesAppBar(title: className),
+          appBar: AdminClassesAppBar(
+            title: className,
+            actions: [
+              if (canManage)
+                IconButton(
+                  tooltip: s.removeSection,
+                  onPressed: () async {
+                    final removed = await confirmAndDeleteClassSection(
+                      context,
+                      grade: widget.grade,
+                      section: widget.section,
+                      className: className,
+                    );
+                    if (removed == true && context.mounted) {
+                      Navigator.pop(context);
+                    } else if (removed == false && mounted) {
+                      _refresh();
+                    }
+                  },
+                  icon: Icon(Icons.delete_outline, color: Colors.red.shade100),
+                ),
+            ],
+          ),
           body: ListView(
             padding: listPagePadding(context),
             children: [

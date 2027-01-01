@@ -7675,15 +7675,20 @@ class SchoolDataService {
   void ensureClassExists(String className) => _ensureClassShell(className);
 
   /// Drops an empty class shell so Academics no longer lists leftover names.
-  void removeEmptyClassShell(String className) {
+  ///
+  /// [force] also drops leftover roster rows (debug seeds / stale refs) after
+  /// the caller has already confirmed the section has no enrolled students.
+  void removeEmptyClassShell(String className, {bool force = false}) {
     final target = className.trim();
     if (target.isEmpty) return;
 
     bool matches(String raw) => _classNamesMatch(raw, target);
 
     final rosterKey = _classRosters.keys.where(matches).toList();
-    for (final key in rosterKey) {
-      if (_classRosters[key]?.isNotEmpty == true) return;
+    if (!force) {
+      for (final key in rosterKey) {
+        if (_classRosters[key]?.isNotEmpty == true) return;
+      }
     }
 
     for (final key in rosterKey) {
