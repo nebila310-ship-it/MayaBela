@@ -28,6 +28,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
   Set<String> _delegates = {};
   final _customLabel = TextEditingController();
   final _filter = TextEditingController();
+  final _roleFilter = TextEditingController();
 
   AppStrings get s => AppLocale.instance.strings;
 
@@ -35,6 +36,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
   void initState() {
     super.initState();
     _filter.addListener(() => setState(() {}));
+    _roleFilter.addListener(() => setState(() {}));
     _bootstrap();
   }
 
@@ -42,6 +44,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
   void dispose() {
     _customLabel.dispose();
     _filter.dispose();
+    _roleFilter.dispose();
     super.dispose();
   }
 
@@ -67,6 +70,19 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
 
   List<StaffRole> get _roles =>
       SchoolRoleCatalogService.instance.rolesForAssign();
+
+  List<StaffRole> get _visibleRoles {
+    final q = _roleFilter.text.trim().toLowerCase();
+    if (q.isEmpty) return _roles;
+    return [
+      for (final role in _roles)
+        if (role.key.contains(q) ||
+            role.labelEn.toLowerCase().contains(q) ||
+            role.labelAm.toLowerCase().contains(q) ||
+            role.labelOm.toLowerCase().contains(q))
+          role,
+    ];
+  }
 
   StaffRole? get _selected {
     final key = _selectedKey;
@@ -380,11 +396,29 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
               ),
             ),
           ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: TextField(
+              controller: _roleFilter,
+              decoration: InputDecoration(
+                isDense: true,
+                prefixIcon: const Icon(Icons.search, size: 20),
+                hintText: tr('Search staff roles'),
+                suffixIcon: _roleFilter.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: tr('Clear'),
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: _roleFilter.clear,
+                      ),
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
           Expanded(
             child: ListView(
               children: [
-                for (final role in _roles)
+                for (final role in _visibleRoles)
                   ListTile(
                     selected: role.key == _selectedKey,
                     title: Text(staffRoleLabel(role, s)),
@@ -433,7 +467,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                     controller: _customLabel,
                     decoration: InputDecoration(
                       labelText: tr('Add custom role'),
-                      hintText: tr('e.g. Discipline Officer'),
+                      hintText: tr('e.g. Campus Coordinator'),
                       isDense: true,
                     ),
                   ),

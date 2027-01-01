@@ -10,7 +10,7 @@ export 'package:mayabela/widgets/staff_role_labels.dart';
 /// Table-style role picker (same mental model as the staff directory Role column).
 /// Prefer this over stacked checkboxes so the chosen role is obvious.
 /// On narrow/phone widths, uses tappable list rows instead of a DataTable.
-class StaffRolePickerTable extends StatelessWidget {
+class StaffRolePickerTable extends StatefulWidget {
   const StaffRolePickerTable({
     super.key,
     required this.roles,
@@ -32,11 +32,46 @@ class StaffRolePickerTable extends StatelessWidget {
   final bool Function(StaffRole role)? isRoleEnabled;
   final String emptyHint;
 
+  @override
+  State<StaffRolePickerTable> createState() => _StaffRolePickerTableState();
+}
+
+class _StaffRolePickerTableState extends State<StaffRolePickerTable> {
+  final _query = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _query.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  List<StaffRole> get _visibleRoles {
+    final q = _query.text.trim().toLowerCase();
+    if (q.isEmpty) return widget.roles;
+    return [
+      for (final role in widget.roles)
+        if (_roleMatches(role, q)) role,
+    ];
+  }
+
+  bool _roleMatches(StaffRole role, String q) {
+    return role.key.contains(q) ||
+        role.labelEn.toLowerCase().contains(q) ||
+        role.labelAm.toLowerCase().contains(q) ||
+        role.labelOm.toLowerCase().contains(q);
+  }
+
   void _toggle(StaffRole role) {
-    final enabled = isRoleEnabled?.call(role) ?? true;
+    final enabled = widget.isRoleEnabled?.call(role) ?? true;
     if (!enabled) return;
-    final next = Set<String>.from(selected);
-    if (multiSelect) {
+    final next = Set<String>.from(widget.selected);
+    if (widget.multiSelect) {
       if (next.contains(role.key)) {
         next.remove(role.key);
       } else {
@@ -51,7 +86,7 @@ class StaffRolePickerTable extends StatelessWidget {
           ..add(role.key);
       }
     }
-    onChanged(next);
+    widget.onChanged(next);
   }
 
   String _typeLabel(StaffRole role) {
@@ -69,17 +104,21 @@ class StaffRolePickerTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocale.instance.strings;
-    if (roles.isEmpty) {
+    if (widget.roles.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(emptyHint, style: TextStyle(color: Colors.grey.shade600)),
+        child: Text(
+          widget.emptyHint,
+          style: TextStyle(color: Colors.grey.shade600),
+        ),
       );
     }
 
-    final selectedLabel = selected.isEmpty
+    final selectedLabel = widget.selected.isEmpty
         ? 'None selected'
-        : staffRolesSummary(selected.toList(), s);
+        : staffRolesSummary(widget.selected.toList(), s);
     final narrow = WebViewport.isNarrow(context);
+    final visible = _visibleRoles;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,34 +126,38 @@ class StaffRolePickerTable extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: selected.isEmpty
+            color: widget.selected.isEmpty
                 ? Colors.orange.shade50
-                : accent.withValues(alpha: 0.08),
+                : widget.accent.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: selected.isEmpty
+              color: widget.selected.isEmpty
                   ? Colors.orange.shade200
-                  : accent.withValues(alpha: 0.35),
+                  : widget.accent.withValues(alpha: 0.35),
             ),
           ),
           child: Row(
             children: [
               Icon(
-                selected.isEmpty
+                widget.selected.isEmpty
                     ? Icons.warning_amber_rounded
                     : Icons.check_circle_outline,
                 size: 18,
-                color: selected.isEmpty ? Colors.orange.shade800 : accent,
+                color: widget.selected.isEmpty
+                    ? Colors.orange.shade800
+                    : widget.accent,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  multiSelect
+                  widget.multiSelect
                       ? 'Selected role(s): $selectedLabel'
                       : 'Selected role: $selectedLabel',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: selected.isEmpty ? Colors.orange.shade900 : null,
+                    color: widget.selected.isEmpty
+                        ? Colors.orange.shade900
+                        : null,
                   ),
                 ),
               ),
@@ -122,24 +165,48 @@ class StaffRolePickerTable extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
+        TextField(
+          controller: _query,
+          decoration: InputDecoration(
+            isDense: true,
+            prefixIcon: const Icon(Icons.search, size: 20),
+            hintText: 'Search roles (IT, nurse, unit leader…)',
+            suffixIcon: _query.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.clear, size: 18),
+                    onPressed: _query.clear,
+                  ),
+          ),
+        ),
+        const SizedBox(height: 8),
         Text(
-          multiSelect
+          widget.multiSelect
               ? 'Tap a row to add or remove a role.'
               : 'Tap one row to choose the role for this staff member.',
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 4),
-        if (narrow)
+        if (visible.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'No matching roles. Try another search, or add a custom role.',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+          )
+        else if (narrow)
           Column(
             children: [
-              for (final role in roles)
+              for (final role in visible)
                 Builder(
                   builder: (context) {
-                    final enabled = isRoleEnabled?.call(role) ?? true;
-                    final isSelected = selected.contains(role.key);
+                    final enabled = widget.isRoleEnabled?.call(role) ?? true;
+                    final isSelected = widget.selected.contains(role.key);
                     return Material(
                       color: isSelected
-                          ? accent.withValues(alpha: 0.12)
+                          ? widget.accent.withValues(alpha: 0.12)
                           : enabled
                               ? null
                               : Colors.grey.shade100,
@@ -162,7 +229,11 @@ class StaffRolePickerTable extends StatelessWidget {
                           ),
                         ),
                         trailing: isSelected
-                            ? Icon(Icons.check_circle, color: accent, size: 22)
+                            ? Icon(
+                                Icons.check_circle,
+                                color: widget.accent,
+                                size: 22,
+                              )
                             : Icon(
                                 Icons.circle_outlined,
                                 color: Colors.grey.shade400,
@@ -188,27 +259,28 @@ class StaffRolePickerTable extends StatelessWidget {
                 DataColumn(label: Text('Status')),
               ],
               rows: [
-                for (final role in roles)
+                for (final role in visible)
                   DataRow(
-                    selected: selected.contains(role.key),
+                    selected: widget.selected.contains(role.key),
                     color: WidgetStateProperty.resolveWith((states) {
                       if (states.contains(WidgetState.selected)) {
-                        return accent.withValues(alpha: 0.12);
+                        return widget.accent.withValues(alpha: 0.12);
                       }
                       if (states.contains(WidgetState.disabled)) {
                         return Colors.grey.shade100;
                       }
                       return null;
                     }),
-                    onSelectChanged: (isRoleEnabled?.call(role) ?? true)
-                        ? (_) => _toggle(role)
-                        : null,
+                    onSelectChanged:
+                        (widget.isRoleEnabled?.call(role) ?? true)
+                            ? (_) => _toggle(role)
+                            : null,
                     cells: [
                       DataCell(
                         Text(
                           staffRoleLabel(role, s),
                           style: TextStyle(
-                            fontWeight: selected.contains(role.key)
+                            fontWeight: widget.selected.contains(role.key)
                                 ? FontWeight.w700
                                 : FontWeight.w500,
                           ),
@@ -224,11 +296,11 @@ class StaffRolePickerTable extends StatelessWidget {
                         ),
                       ),
                       DataCell(
-                        selected.contains(role.key)
+                        widget.selected.contains(role.key)
                             ? Text(
                                 'Selected',
                                 style: TextStyle(
-                                  color: accent,
+                                  color: widget.accent,
                                   fontWeight: FontWeight.w700,
                                 ),
                               )

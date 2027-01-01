@@ -220,6 +220,27 @@ abstract final class StaffRoles {
   static const transportAdmin =
       'transport_admin'; // Transport Head (legacy key)
   static const staffs = 'staffs';
+  static const unitLeader = 'unit_leader';
+  static const assistantTeacher = 'assistant_teacher';
+  static const assistantPrincipal = 'assistant_principal';
+  static const counselor = 'counselor';
+  static const nurse = 'nurse';
+  static const it = 'it';
+  static const laboratory = 'laboratory';
+  static const secretary = 'secretary';
+  static const cashier = 'cashier';
+  static const receptionist = 'receptionist';
+  static const disciplineOfficer = 'discipline_officer';
+  static const specialNeeds = 'special_needs';
+  static const kgCoordinator = 'kg_coordinator';
+  static const curriculumCoordinator = 'curriculum_coordinator';
+  static const examOfficer = 'exam_officer';
+  static const security = 'security';
+  static const driver = 'driver';
+  static const maintenance = 'maintenance';
+  static const cafeteria = 'cafeteria';
+  static const dataClerk = 'data_clerk';
+  static const sportsCoordinator = 'sports_coordinator';
 
   // Legacy keys kept so existing grants keep working.
   static const academicAdmin = 'academic_admin';
@@ -561,6 +582,273 @@ abstract final class StaffRoles {
       }),
     ),
     StaffRole(
+      key: assistantPrincipal,
+      labelEn: 'Assistant Principal',
+      labelAm: 'ረዳት ርእሰ መምህር',
+      labelOm: 'Gargaaraa Durtaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewStaff,
+        SchoolPermissions.viewAllGrades,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.manageClasses,
+        SchoolPermissions.manageTimetables,
+        SchoolPermissions.sendAnnouncements,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.accessSupport,
+        SchoolPermissions.viewTransport,
+      }),
+    ),
+    StaffRole(
+      key: unitLeader,
+      labelEn: 'Unit Leader',
+      labelAm: 'ዩኒት ሊደር',
+      labelOm: 'Hooggana Yuntii',
+      permissions: _withBaseline({
+        SchoolPermissions.manageClasses,
+        SchoolPermissions.manageSubjects,
+        SchoolPermissions.manageTimetables,
+        SchoolPermissions.viewAllGrades,
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewStaff,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.sendAnnouncements,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: kgCoordinator,
+      labelEn: 'KG Coordinator',
+      labelAm: 'የመዋዕለ ሕጻናት አስተባባሪ',
+      labelOm: 'Qindeessaa Da\'immanii',
+      permissions: _withBaseline({
+        SchoolPermissions.manageClasses,
+        SchoolPermissions.manageSubjects,
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.sendAnnouncements,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: curriculumCoordinator,
+      labelEn: 'Curriculum Coordinator',
+      labelAm: 'የስርዓተ ትምህርት አስተባባሪ',
+      labelOm: 'Qindeessaa Barnootaa',
+      permissions: _withBaseline({
+        SchoolPermissions.manageClasses,
+        SchoolPermissions.manageSubjects,
+        SchoolPermissions.manageLearningMaterials,
+        SchoolPermissions.viewAllGrades,
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: examOfficer,
+      labelEn: 'Exam Officer',
+      labelAm: 'የፈተና ኃላፊ',
+      labelOm: 'Hooggana Qormaataa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewAllGrades,
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.approveGrades,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: assistantTeacher,
+      labelEn: 'Assistant Teacher',
+      labelAm: 'ረዳት መምህር',
+      labelOm: 'Gargaaraa Barsiisaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.manageLearningMaterials,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: counselor,
+      labelEn: 'Counselor',
+      labelAm: 'አማካሪ',
+      labelOm: 'Gorsaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.manageParentLinks,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: disciplineOfficer,
+      labelEn: 'Discipline Officer',
+      labelAm: 'የስነ-ምግባር ኃላፊ',
+      labelOm: 'Hooggana Naamusaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.manageStudents,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.sendAnnouncements,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: specialNeeds,
+      labelEn: 'Special Needs',
+      labelAm: 'የልዩ ፍላጎት',
+      labelOm: 'Fedhii Addaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.manageParentLinks,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: nurse,
+      labelEn: 'School Nurse',
+      labelAm: 'የትምህርት ቤት ነርስ',
+      labelOm: 'Narsii Mana Barumsaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: it,
+      labelEn: 'IT / ICT',
+      labelAm: 'የአይሲቲ ባለሙያ',
+      labelOm: 'Ogeessa ICT',
+      permissions: _withBaseline({
+        SchoolPermissions.manageDigitalOps,
+        SchoolPermissions.viewStaff,
+        SchoolPermissions.accessSupport,
+        SchoolPermissions.viewSystemHealth,
+      }),
+    ),
+    StaffRole(
+      key: laboratory,
+      labelEn: 'Laboratory',
+      labelAm: 'ላቦራቶሪ',
+      labelOm: 'Laabiraatoorii',
+      permissions: _withBaseline({
+        SchoolPermissions.viewInventory,
+        SchoolPermissions.createIssueRequests,
+        SchoolPermissions.manageLearningMaterials,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: secretary,
+      labelEn: 'Secretary',
+      labelAm: 'ጸሐፊ',
+      labelOm: 'Barreessaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewStaff,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: receptionist,
+      labelEn: 'Receptionist',
+      labelAm: 'አቀባበል',
+      labelOm: 'Simannaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.messageParents,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: cashier,
+      labelEn: 'Cashier',
+      labelAm: 'ገንዘብ ያዥ',
+      labelOm: 'Harka Maallaqaa',
+      permissions: _withBaseline({
+        SchoolPermissions.recordPayments,
+        SchoolPermissions.viewFinanceReports,
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: dataClerk,
+      labelEn: 'Records / Data Clerk',
+      labelAm: 'መዝጋቢ',
+      labelOm: 'Galmeessaa Deetaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.viewAllSchoolData,
+        SchoolPermissions.manageStudents,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: sportsCoordinator,
+      labelEn: 'Sports Coordinator',
+      labelAm: 'የስፖርት አስተባባሪ',
+      labelOm: 'Qindeessaa Ispoortii',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.sendAnnouncements,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: security,
+      labelEn: 'Security',
+      labelAm: 'ደህንነት',
+      labelOm: 'Eegumsa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewStaff,
+        SchoolPermissions.viewTransport,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: driver,
+      labelEn: 'Driver',
+      labelAm: 'ሹፌር',
+      labelOm: 'Konkolaachisaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewTransport,
+        SchoolPermissions.viewStudents,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: maintenance,
+      labelEn: 'Maintenance',
+      labelAm: 'ጥገና',
+      labelOm: 'Suphaa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewInventory,
+        SchoolPermissions.createIssueRequests,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
+      key: cafeteria,
+      labelEn: 'Cafeteria',
+      labelAm: 'ምግብ ቤት',
+      labelOm: 'Mana Nyaataa',
+      permissions: _withBaseline({
+        SchoolPermissions.viewInventory,
+        SchoolPermissions.createIssueRequests,
+        SchoolPermissions.accessSupport,
+      }),
+    ),
+    StaffRole(
       key: staffs,
       labelEn: 'Staff',
       labelAm: 'ሰራተኛ',
@@ -637,6 +925,27 @@ abstract final class StaffRoles {
     storekeeper: 'SK',
     transportAdmin: 'TH', // Transport Head
     staffs: 'STF',
+    assistantPrincipal: 'APR',
+    unitLeader: 'UL',
+    kgCoordinator: 'KGC',
+    curriculumCoordinator: 'CRC',
+    examOfficer: 'EXO',
+    assistantTeacher: 'AT',
+    counselor: 'CNS',
+    disciplineOfficer: 'DIS',
+    specialNeeds: 'SEN',
+    nurse: 'NUR',
+    it: 'ICT',
+    laboratory: 'LAB',
+    secretary: 'SCR',
+    receptionist: 'RCP',
+    cashier: 'CSH',
+    dataClerk: 'CLK',
+    sportsCoordinator: 'SPO',
+    security: 'SEC',
+    driver: 'DRV',
+    maintenance: 'MNT',
+    cafeteria: 'CAF',
   };
 
   /// Built-in role encoded in a staff id (`GM-10001` → `general_manager`).

@@ -343,6 +343,27 @@ abstract final class ModuleAccess {
     StaffRoles.storekeeper,
     StaffRoles.transportAdmin,
     StaffRoles.staffs,
+    StaffRoles.assistantPrincipal,
+    StaffRoles.unitLeader,
+    StaffRoles.kgCoordinator,
+    StaffRoles.curriculumCoordinator,
+    StaffRoles.examOfficer,
+    StaffRoles.assistantTeacher,
+    StaffRoles.counselor,
+    StaffRoles.disciplineOfficer,
+    StaffRoles.specialNeeds,
+    StaffRoles.nurse,
+    StaffRoles.it,
+    StaffRoles.laboratory,
+    StaffRoles.secretary,
+    StaffRoles.receptionist,
+    StaffRoles.cashier,
+    StaffRoles.dataClerk,
+    StaffRoles.sportsCoordinator,
+    StaffRoles.security,
+    StaffRoles.driver,
+    StaffRoles.maintenance,
+    StaffRoles.cafeteria,
   };
 
   /// Executive oversight — read-only on operational modules (not in manageBy).
@@ -376,21 +397,34 @@ abstract final class ModuleAccess {
       visibleTo: {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
+        StaffRoles.examOfficer,
+        StaffRoles.curriculumCoordinator,
+        StaffRoles.assistantPrincipal,
         ..._executiveOversight,
       },
-      manageBy: {StaffRoles.vicePresident, StaffRoles.sectionDirector},
+      manageBy: {
+        StaffRoles.vicePresident,
+        StaffRoles.sectionDirector,
+        StaffRoles.examOfficer,
+      },
     ),
     'academic': ModuleRoleAllocation(
       visibleTo: {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
         StaffRoles.departmentHead,
+        StaffRoles.unitLeader,
+        StaffRoles.kgCoordinator,
+        StaffRoles.curriculumCoordinator,
+        StaffRoles.assistantPrincipal,
         ..._executiveOversight,
       },
       manageBy: {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
         StaffRoles.departmentHead,
+        StaffRoles.unitLeader,
+        StaffRoles.kgCoordinator,
       },
     ),
     'approvals': ModuleRoleAllocation(
@@ -398,6 +432,8 @@ abstract final class ModuleAccess {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
         StaffRoles.departmentHead,
+        StaffRoles.unitLeader,
+        StaffRoles.assistantPrincipal,
         ..._executiveOversight,
       },
       manageBy: {
@@ -412,6 +448,15 @@ abstract final class ModuleAccess {
         StaffRoles.sectionDirector,
         StaffRoles.vicePresident,
         StaffRoles.studentAffairs,
+        StaffRoles.counselor,
+        StaffRoles.nurse,
+        StaffRoles.disciplineOfficer,
+        StaffRoles.specialNeeds,
+        StaffRoles.secretary,
+        StaffRoles.dataClerk,
+        StaffRoles.assistantTeacher,
+        StaffRoles.unitLeader,
+        StaffRoles.kgCoordinator,
         ..._executiveOversight,
       },
       manageBy: {StaffRoles.registrar, StaffRoles.sectionDirector},
@@ -422,6 +467,9 @@ abstract final class ModuleAccess {
         StaffRoles.sectionDirector,
         StaffRoles.vicePresident,
         StaffRoles.studentAffairs,
+        StaffRoles.secretary,
+        StaffRoles.dataClerk,
+        StaffRoles.receptionist,
         ..._executiveOversight,
       },
       manageBy: {
@@ -445,6 +493,10 @@ abstract final class ModuleAccess {
         StaffRoles.studentAffairs,
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
+        StaffRoles.counselor,
+        StaffRoles.disciplineOfficer,
+        StaffRoles.specialNeeds,
+        StaffRoles.nurse,
         ..._executiveOversight,
       },
       // VP stays a manager of the aliased care / DoSA desks that share this
@@ -456,6 +508,10 @@ abstract final class ModuleAccess {
       visibleTo: {
         StaffRoles.studentAffairs,
         StaffRoles.vicePresident,
+        StaffRoles.counselor,
+        StaffRoles.nurse,
+        StaffRoles.disciplineOfficer,
+        StaffRoles.specialNeeds,
         ..._executiveOversight,
       },
       manageBy: {
@@ -505,6 +561,7 @@ abstract final class ModuleAccess {
       visibleTo: {
         StaffRoles.accountant,
         StaffRoles.vicePresident,
+        StaffRoles.cashier,
         ..._executiveOversight,
       },
       manageBy: {StaffRoles.accountant, StaffRoles.vicePresident},
@@ -514,6 +571,8 @@ abstract final class ModuleAccess {
         StaffRoles.vicePresident,
         StaffRoles.humanResource,
         StaffRoles.transportAdmin,
+        StaffRoles.driver,
+        StaffRoles.security,
         ..._executiveOversight,
       },
       manageBy: {
@@ -525,12 +584,15 @@ abstract final class ModuleAccess {
     'cctv': ModuleRoleAllocation(
       visibleTo: {
         StaffRoles.staffs,
+        StaffRoles.it,
+        StaffRoles.security,
         StaffRoles.humanResource,
         StaffRoles.vicePresident,
         ..._executiveOversight,
       },
       manageBy: {
         StaffRoles.staffs,
+        StaffRoles.it,
         StaffRoles.generalManager,
         StaffRoles.principal,
       },
@@ -540,6 +602,9 @@ abstract final class ModuleAccess {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
         StaffRoles.qualityAssurance,
+        StaffRoles.unitLeader,
+        StaffRoles.kgCoordinator,
+        StaffRoles.assistantPrincipal,
         ..._executiveOversight,
       },
       manageBy: {StaffRoles.vicePresident, StaffRoles.sectionDirector},
@@ -549,6 +614,8 @@ abstract final class ModuleAccess {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
         StaffRoles.qualityAssurance,
+        StaffRoles.assistantTeacher,
+        StaffRoles.unitLeader,
         ..._executiveOversight,
       },
       manageBy: {StaffRoles.vicePresident, StaffRoles.sectionDirector},
@@ -558,6 +625,8 @@ abstract final class ModuleAccess {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
         StaffRoles.studentAffairs,
+        StaffRoles.counselor,
+        StaffRoles.specialNeeds,
         ..._executiveOversight,
       },
       manageBy: {
@@ -571,6 +640,9 @@ abstract final class ModuleAccess {
         StaffRoles.procurement,
         StaffRoles.storekeeper,
         StaffRoles.vicePresident,
+        StaffRoles.laboratory,
+        StaffRoles.maintenance,
+        StaffRoles.cafeteria,
         ..._executiveOversight,
       },
       manageBy: {
@@ -597,6 +669,9 @@ abstract final class ModuleAccess {
         StaffRoles.vicePresident,
         StaffRoles.sectionDirector,
         StaffRoles.librarian,
+        StaffRoles.assistantTeacher,
+        StaffRoles.laboratory,
+        StaffRoles.curriculumCoordinator,
         ..._executiveOversight,
       },
       manageBy: {
@@ -614,14 +689,18 @@ abstract final class ModuleAccess {
       visibleTo: {
         StaffRoles.sectionDirector,
         StaffRoles.vicePresident,
+        StaffRoles.sportsCoordinator,
+        StaffRoles.unitLeader,
         ..._executiveOversight,
       },
-      manageBy: {StaffRoles.sectionDirector},
+      manageBy: {StaffRoles.sectionDirector, StaffRoles.sportsCoordinator},
     ),
     'calendar': ModuleRoleAllocation(
       visibleTo: {
         StaffRoles.sectionDirector,
         StaffRoles.vicePresident,
+        StaffRoles.sportsCoordinator,
+        StaffRoles.unitLeader,
         ..._executiveOversight,
       },
       manageBy: {StaffRoles.sectionDirector},
@@ -656,16 +735,20 @@ abstract final class ModuleAccess {
       },
       manageBy: <String>{},
     ),
-    'system_health': ModuleRoleAllocation(visibleTo: {StaffRoles.staffs}),
+    'system_health': ModuleRoleAllocation(
+      visibleTo: {StaffRoles.staffs, StaffRoles.it},
+    ),
     'go_live': ModuleRoleAllocation(
       visibleTo: {
         StaffRoles.staffs,
+        StaffRoles.it,
         StaffRoles.vicePresident,
         StaffRoles.registrar,
         ..._executiveOversight,
       },
       manageBy: {
         StaffRoles.staffs,
+        StaffRoles.it,
         StaffRoles.principal,
         StaffRoles.vicePresident,
         StaffRoles.registrar,
@@ -675,11 +758,12 @@ abstract final class ModuleAccess {
     'digital_ops': ModuleRoleAllocation(
       visibleTo: {
         StaffRoles.staffs,
+        StaffRoles.it,
         StaffRoles.humanResource,
         StaffRoles.vicePresident,
         ..._executiveOversight,
       },
-      manageBy: {StaffRoles.staffs, StaffRoles.principal},
+      manageBy: {StaffRoles.staffs, StaffRoles.it, StaffRoles.principal},
     ),
   };
 
