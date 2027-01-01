@@ -48,6 +48,13 @@ void main() {
     expect(storage.debugMemory, contains('access_token'));
   });
 
+  test('cookie I/O budget is long enough for East Africa to Ohio Auth', () {
+    expect(
+      HttpOnlyCookieLocalStorage.ioTimeout,
+      greaterThanOrEqualTo(const Duration(seconds: 10)),
+    );
+  });
+
   test('startup does not wait on the session cookie API', () async {
     final port = _MemoryCookiePort()
       ..sessionJson =

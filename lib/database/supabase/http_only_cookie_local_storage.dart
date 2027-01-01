@@ -19,7 +19,10 @@ class HttpOnlyCookieLocalStorage extends LocalStorage {
     active = this;
   }
 
-  static const ioTimeout = Duration(milliseconds: 2500);
+  /// Cookie I/O after login / restore. Keep above the worker Auth abort
+  /// (10s) so Ethiopia→Ohio refresh can finish instead of dropping the session.
+  /// Must not be used from [initialize] — that still must not block the form.
+  static const ioTimeout = Duration(seconds: 12);
 
   static HttpOnlyCookieLocalStorage? active;
 

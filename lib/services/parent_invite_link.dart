@@ -18,7 +18,7 @@ class ParentInvitePrefill {
 class ParentInviteLink {
   ParentInviteLink._();
 
-  static const liveOrigin = 'https://majobridge.com';
+  static const liveOrigin = 'https://www.majobridge.com';
   static const pagesOrigin = 'https://mayabela.pages.dev';
 
   static String formatDob(DateTime dob) {

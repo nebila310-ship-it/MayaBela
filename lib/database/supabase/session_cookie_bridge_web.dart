@@ -23,24 +23,21 @@ Future<Response> _fetch(String method, {String? body}) {
       .toDart;
 }
 
-const _ioTimeout = Duration(milliseconds: 2500);
-
 Future<void> writeRefreshToken(String token) async {
   try {
-    await _fetch('POST', body: '{"refresh_token":"${_escapeJson(token)}"}')
-        .timeout(_ioTimeout);
+    await _fetch('POST', body: '{"refresh_token":"${_escapeJson(token)}"}');
   } catch (_) {}
 }
 
 Future<void> clearRefreshToken() async {
   try {
-    await _fetch('DELETE').timeout(_ioTimeout);
+    await _fetch('DELETE');
   } catch (_) {}
 }
 
 Future<String?> readSessionJson() async {
   try {
-    final res = await _fetch('GET').timeout(_ioTimeout);
+    final res = await _fetch('GET');
     if (!res.ok) return null;
     final text = (await res.text().toDart).toDart;
     if (text.trim().isEmpty) return null;

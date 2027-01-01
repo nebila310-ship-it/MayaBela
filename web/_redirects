@@ -1,3 +1,7 @@
+# One public host so `__Host-mb-rt` cookies stick. School subdomains
+# (*.majobridge.com) are not this rule.
+https://majobridge.com/*    https://www.majobridge.com/:splat    301
+
 # Pitch deck (static HTML) — must stay above the SPA catch-all.
 /pitch    /pitch/index.html   200
 /pitch/   /pitch/index.html   200
