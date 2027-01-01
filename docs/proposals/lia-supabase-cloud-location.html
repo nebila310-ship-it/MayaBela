@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MaJo Supabase cloud location — reply to Lebawi International Academy</title>
+  <style>
+    :root {
+      --blue: #1a4f9c;
+      --green: #1f8a4c;
+      --ink: #142033;
+      --muted: #4a5568;
+      --line: #d6dde8;
+      --paper: #fff;
+      --wash: #f4f7fb;
+      --ok: #0f7a3a;
+      --ok-bg: #e8f7ee;
+      --warn: #8a5a00;
+      --warn-bg: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      background: #e8eef5;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.45;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+      background: rgba(20, 32, 51, 0.94);
+      color: #fff;
+      font-size: 13px;
+    }
+    .toolbar a {
+      color: #fff;
+      font-weight: 700;
+      background: var(--green);
+      padding: 8px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .sheet {
+      width: 210mm;
+      max-width: 100%;
+      margin: 18px auto;
+      background: var(--paper);
+      box-shadow: 0 8px 28px rgba(20, 32, 51, 0.12);
+      padding: 14mm 15mm 12mm;
+    }
+    .cover-flag {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 3px solid var(--blue);
+      padding-bottom: 12px;
+    }
+    .cover-flag img { width: 92px; height: auto; }
+    .brand-sub {
+      margin: 0;
+      color: var(--green);
+      font-weight: 700;
+      font-size: 9pt;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    .brand-name { margin: 4px 0 0; color: var(--blue); font-size: 13.5pt; }
+    .doc-kicker {
+      margin: 18px 0 6px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      font-size: 9pt;
+      font-weight: 700;
+    }
+    h1.doc-title { margin: 0 0 6px; font-size: 17pt; line-height: 1.2; }
+    .doc-for { margin: 0 0 12px; font-size: 11.5pt; color: var(--blue); font-weight: 700; }
+    h2 {
+      margin: 16px 0 8px;
+      font-size: 12.5pt;
+      color: var(--blue);
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 4px;
+      page-break-after: avoid;
+    }
+    p, li { orphans: 3; widows: 3; }
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 0 0 10px; padding-left: 22px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9pt; }
+    tr { page-break-inside: avoid; }
+    th, td { border: 1px solid var(--line); padding: 6px 7px; vertical-align: top; text-align: left; }
+    th { background: var(--wash); color: var(--blue); }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 10px;
+    }
+    .meta-card {
+      background: var(--wash);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .meta-card strong {
+      display: block;
+      color: var(--blue);
+      font-size: 8.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .banner, .note, .quote {
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0;
+    }
+    .banner { background: var(--ok-bg); border: 1px solid #b7e2c6; }
+    .banner strong { color: var(--ok); }
+    .note { background: var(--warn-bg); border: 1px solid #f0d48a; }
+    .note strong { color: var(--warn); }
+    .quote {
+      background: var(--wash);
+      border: 1px solid var(--line);
+      font-size: 9.5pt;
+    }
+    .quote em { color: var(--muted); font-style: normal; font-size: 8.5pt; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.8pt;
+      background: var(--wash);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    .sig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 22px;
+    }
+    .sig {
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      min-height: 64px;
+    }
+    .sig .who { font-weight: 700; color: var(--blue); }
+    .sig .role { color: var(--muted); font-size: 9pt; margin-top: 4px; }
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 8.3pt;
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+    }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; margin: 0; width: auto; padding: 0; }
+      a { color: inherit; text-decoration: none; }
+    }
+    @page { size: A4; margin: 12mm; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    LIA cloud location reply ·
+    <a href="MaJo_Bridge_LIA_Supabase_Cloud_Location.pdf" download>Download PDF</a>
+  </div>
+  <article class="sheet">
+    <header class="cover-flag">
+      <div>
+        <p class="brand-sub">Official reply</p>
+        <p class="brand-name">Majo Bridge Technologies and Events PLC</p>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:10pt;">
+          Product: <b>MaJo e-School Bridge</b> (MayaBela)<br />
+          +251 911 646 444 · majobridgetech@gmail.com
+        </p>
+      </div>
+      <img src="../../assets/branding/maya_brand.png" alt="MaJo Bridge" />
+    </header>
+
+    <p class="doc-kicker">Data protection · Cloud location · Controller / processor</p>
+    <h1 class="doc-title">Where MaJo’s Supabase cloud server is located</h1>
+    <p class="doc-for">Reply to Lebawi International Academy (LIA)</p>
+
+    <div class="meta-grid">
+      <div class="meta-card">
+        <strong>To</strong>
+        Yidnekachew Ag<br />
+        Lebawi International Academy
+      </div>
+      <div class="meta-card">
+        <strong>From</strong>
+        MaJo Team<br />
+        Majo Bridge Technologies and Events PLC
+      </div>
+      <div class="meta-card">
+        <strong>Date</strong>
+        14 December 2026, East Africa Time (Africa/Nairobi)
+      </div>
+      <div class="meta-card">
+        <strong>Reference</strong>
+        LIA question of 11 December 2026, 12:05 PM<br />
+        Document: MB-LIA-CLOUD-LOC-2026-12-14
+      </div>
+    </div>
+
+    <p>
+      Thank you for the question of 11 December 2026. LIA is the <b>Data Controller</b>.
+      MaJo is the <b>Data Processor</b>. We process LIA personal data only to operate the
+      school ERP LIA contracted, and only on LIA’s instructions.
+    </p>
+
+    <div class="quote">
+      <em>LIA asked:</em>
+      Please clarify where the Service Provider’s self-hosted cloud server is physically
+      located, including the country, hosting facility, and service provider (if any).
+      If the server is located outside Ethiopia, please explain whether LIA data will be
+      transferred across borders and identify the safeguards MaJo will implement to ensure
+      an appropriate level of protection for personal data, particularly user accounts,
+      credentials, and parent-facing copies of children’s data. As LIA is the Data
+      Controller and MaJo the Data Processor, please clarify how the parties will ensure
+      compliance with applicable cross-border data transfer and data protection requirements.
+    </div>
+
+    <div class="banner">
+      <strong>Short answer.</strong>
+      LIA will use <b>LIA’s physical server in Ethiopia</b> together with
+      <b>MaJo’s production Supabase cloud in Ireland</b>. The live cloud database,
+      authentication, storage, and APIs are hosted by <b>Supabase</b> on
+      <b>Amazon Web Services, region West EU (Ireland) / <code>eu-west-1</code></b>
+      (Dublin-area AWS data centres). That cloud copy is outside Ethiopia, so
+      personal data processed there is a <b>cross-border transfer from Ethiopia to Ireland</b>.
+    </div>
+
+    <h2>1. Where the two servers sit</h2>
+    <p>
+      This reply describes MaJo’s live Supabase project
+      <code>hwkiihonthueadbhcvfi</code>
+      (<code>https://hwkiihonthueadbhcvfi.supabase.co</code>), which is the cloud
+      the school ERP, parent app, and staff logins use.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Machine</th>
+          <th>Role</th>
+          <th>Country</th>
+          <th>Hosting facility</th>
+          <th>Service provider</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>LIA physical server</td>
+          <td>Campus copy / local operations on LIA premises</td>
+          <td><b>Ethiopia</b></td>
+          <td>LIA campus server room</td>
+          <td>LIA IT (MaJo installs and supports the stack)</td>
+        </tr>
+        <tr>
+          <td>MaJo cloud (database, Auth, Storage, APIs)</td>
+          <td>Live application database used by the ERP, parent app, and staff logins</td>
+          <td><b>Ireland</b></td>
+          <td>Amazon Web Services, region <b>West EU (Ireland) / <code>eu-west-1</code></b> (Dublin-area AWS data centres)</td>
+          <td><b>Supabase</b> (platform). Infrastructure is <b>AWS</b>. Project <code>hwkiihonthueadbhcvfi</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      There is no Ethiopian AWS or Supabase region. Public website files may be
+      served from a content-delivery network. <b>Student records, user accounts,
+      credentials, and parent-facing copies of children’s data live in the
+      Supabase / AWS Ireland database</b>, not on the website CDN.
+    </p>
+
+    <h2>2. Cross-border transfer — yes</h2>
+    <p>
+      Because the live cloud sits in Ireland, <b>LIA personal data processed in
+      the MaJo cloud is transferred from Ethiopia to Ireland (European Union / EEA)</b>.
+      That includes:
+    </p>
+    <ul>
+      <li>user accounts and login credentials (password hashes and session tokens in Supabase Auth);</li>
+      <li>staff and student identity records;</li>
+      <li>parent-facing copies of children’s data (linked-child grades, attendance, fees due, messages, and bus information for that child).</li>
+    </ul>
+    <p>
+      The campus server does not stop that transfer: while the live app is pointed
+      at MaJo’s Supabase URL, a cloud copy exists in Ireland.
+    </p>
+
+    <h2>3. Safeguards MaJo implements</h2>
+    <table>
+      <thead>
+        <tr><th>Measure</th><th>What it does for LIA data</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Roles</td>
+          <td>LIA (controller) → MaJo (processor) → Supabase (sub-processor) on AWS Ireland. MaJo processes only to run the contracted ERP and does not use children’s rows to train a public model.</td>
+        </tr>
+        <tr>
+          <td>In transit</td>
+          <td>HTTPS / TLS between apps, the campus, and <code>*.supabase.co</code>.</td>
+        </tr>
+        <tr>
+          <td>At rest</td>
+          <td>Postgres, Auth, and Storage in the Ireland region; AWS / Supabase encryption at rest.</td>
+        </tr>
+        <tr>
+          <td>Credentials</td>
+          <td>Passwords stored as bcrypt hashes, not plain text; login rate limits; privileged MFA for Admin and Finance; service-role keys stay on the server, not in the app.</td>
+        </tr>
+        <tr>
+          <td>School isolation</td>
+          <td>Every row is tagged with LIA’s <code>school_id</code>. Row-level security and JWT school claims keep LIA off other schools on the same project.</td>
+        </tr>
+        <tr>
+          <td>Parent-facing copies</td>
+          <td>A parent account sees linked children only. Health, safeguarding, counselling, payroll, and HR files are not shown on parent or student logins.</td>
+        </tr>
+        <tr>
+          <td>Need-to-know at school</td>
+          <td>Teachers see assigned-class academic data. They do not receive other teachers’ child-named notices.</td>
+        </tr>
+        <tr>
+          <td>Ireland / EU law on the host</td>
+          <td>The cloud copy is in the EEA and is subject to GDPR at the infrastructure layer (AWS Ireland + Supabase), in addition to Ethiopian law on LIA as controller.</td>
+        </tr>
+        <tr>
+          <td>Campus copy</td>
+          <td>LIA’s physical server remains in Ethiopia for local use and resilience. It does not replace the Ireland cloud while the live app uses our Supabase URL.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. How the parties stay compliant</h2>
+    <ol>
+      <li>LIA, as Controller, authorises this transfer as part of using MaJo’s hosted ERP together with the campus server.</li>
+      <li>MaJo, as Processor, will process only on LIA’s instructions, keep LIA data logically isolated, and not move the project to another country without LIA’s written instruction.</li>
+      <li>The parties record this in the agreement / DPA: <b>cloud region = Ireland (AWS <code>eu-west-1</code> / Supabase); campus server = Ethiopia; transfer = Ethiopia → Ireland</b>.</li>
+      <li>Any later region change, extra sub-processor, or copy of children’s data outside Ireland or Ethiopia needs LIA’s written instruction first.</li>
+      <li>At contract end, MaJo will export or delete LIA’s <code>app_documents</code> rows and storage objects on LIA’s instruction.</li>
+    </ol>
+    <div class="note">
+      <strong>Governing law.</strong>
+      The law of the Federal Democratic Republic of Ethiopia applies, including the
+      Personal Data Protection Proclamation No. 1321/2024. Ireland is used because
+      that is where MaJo’s live Supabase database is hosted — not because LIA data
+      is stored on MaJo laptops or on a United States multi-region default.
+    </div>
+
+    <p>
+      We remain available to walk this letter with LIA IT and to attach it to the
+      processing record.
+    </p>
+
+    <div class="sig-grid">
+      <div class="sig">
+        <div class="who">For Majo Bridge Technologies and Events PLC</div>
+        <div class="role">MaJo Team · 14 December 2026, East Africa Time</div>
+      </div>
+      <div class="sig">
+        <div class="who">Acknowledged for Lebawi International Academy</div>
+        <div class="role">Name / title · Date</div>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      MB-LIA-CLOUD-LOC-2026-12-14 · MaJo e-School Bridge · Reply to LIA question of
+      11 December 2026 · Cloud: Supabase project <code>hwkiihonthueadbhcvfi</code>
+      on AWS <code>eu-west-1</code> (Ireland) · Campus: LIA physical server, Ethiopia.
+      Contacts: +251 911 646 444 · majobridgetech@gmail.com · nabilmaya6464@gmail.com.
+      This letter is not a certificate and not a change of contract until the parties attach it.
+    </p>
+  </article>
+</body>
+</html>
