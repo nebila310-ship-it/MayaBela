@@ -97,7 +97,15 @@ void main() {
       expect(rights['students'], ModuleRight.read);
       expect(rights['examinations'], ModuleRight.edit);
       expect(rights['homework'], ModuleRight.edit);
+      expect(rights['timetable'], ModuleRight.edit);
       expect(rights['institution'], ModuleRight.none);
+    });
+
+    test('principal edits timetables while academic stays read', () {
+      final principal = StaffRoles.lookup(StaffRoles.principal)!;
+      final rights = RoleModuleCatalog.defaultsForRole(principal);
+      expect(rights['timetable'], ModuleRight.edit);
+      expect(rights['academic'], ModuleRight.read);
     });
 
     test('section summary is partial when sub-modules mix rights', () {

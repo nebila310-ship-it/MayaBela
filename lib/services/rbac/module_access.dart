@@ -104,6 +104,10 @@ abstract final class ModuleAccess {
         SchoolPermissions.manageTimetables,
       ],
     ),
+    'timetable': ModuleRule(
+      view: [SchoolPermissions.manageTimetables],
+      manage: [SchoolPermissions.manageTimetables],
+    ),
     'examinations': ModuleRule(
       view: [SchoolPermissions.viewAllGrades],
       manage: [SchoolPermissions.approveGrades],
@@ -425,6 +429,20 @@ abstract final class ModuleAccess {
         StaffRoles.departmentHead,
         StaffRoles.unitLeader,
         StaffRoles.kgCoordinator,
+      },
+    ),
+    'timetable': ModuleRoleAllocation(
+      visibleTo: {
+        StaffRoles.vicePresident,
+        StaffRoles.sectionDirector,
+        StaffRoles.departmentHead,
+        ..._executiveOversight,
+      },
+      manageBy: {
+        StaffRoles.principal,
+        StaffRoles.vicePresident,
+        StaffRoles.sectionDirector,
+        StaffRoles.departmentHead,
       },
     ),
     'approvals': ModuleRoleAllocation(

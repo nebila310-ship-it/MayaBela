@@ -217,6 +217,9 @@ void main() {
       expect(ModuleAccess.canManage('announcements'), isTrue);
       expect(ModuleAccess.canManage('learning_materials'), isTrue);
       expect(ModuleAccess.canManage('library'), isTrue);
+      expect(ModuleAccess.canView('timetable'), isTrue);
+      expect(ModuleAccess.canManage('timetable'), isTrue);
+      expect(ModuleAccess.isReadOnly('timetable'), isFalse);
       // Allocated to VP with full duty per the matrix.
       expect(ModuleAccess.canManage('finance'), isTrue);
       expect(ModuleAccess.canManage('transport'), isTrue);
@@ -311,6 +314,18 @@ void main() {
       expect(
         webErpNavItemsForCurrentUser().map((e) => e.id),
         contains('student_affairs'),
+      );
+    });
+
+    test('edits every class timetable without unlocking Academic Management', () {
+      expect(ModuleAccess.canView('timetable'), isTrue);
+      expect(ModuleAccess.canManage('timetable'), isTrue);
+      expect(ModuleAccess.isReadOnly('timetable'), isFalse);
+      expect(ModuleAccess.canView('academic'), isTrue);
+      expect(ModuleAccess.canManage('academic'), isFalse);
+      expect(
+        webErpNavItemsForCurrentUser().map((e) => e.id),
+        contains('timetable'),
       );
     });
   });
@@ -439,7 +454,7 @@ void main() {
       expect(ModuleAccess.normalize('transport_buses'), 'transport');
       expect(ModuleAccess.normalize('transport_live_gps'), 'transport');
       expect(ModuleAccess.normalize('add_driver'), 'transport');
-      expect(ModuleAccess.normalize('timetable'), 'academic');
+      expect(ModuleAccess.normalize('timetable'), 'timetable');
       expect(ModuleAccess.normalize('grade_workflow_settings'), 'examinations');
       expect(ModuleAccess.normalize('student_portal_settings'), 'school');
       expect(ModuleAccess.normalize('student_password_resets'), 'students');

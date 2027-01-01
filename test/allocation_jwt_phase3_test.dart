@@ -103,6 +103,7 @@ void main() {
       'manage_staff_accounts',
       'manage_qa_findings',
       'manage_digital_ops',
+      'manage_timetables',
     ]) {
       expect(vp, contains('"$perm"'), reason: 'vice_president missing $perm');
     }

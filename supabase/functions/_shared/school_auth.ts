@@ -195,6 +195,7 @@ export const STAFF_ROLE_PERMISSIONS: Record<string, string[]> = {
     "message_parents",
     "assign_teachers",
     "manage_classes",
+    "manage_timetables",
     "manage_students",
     "manage_parent_links",
     "manage_fees",
