@@ -1,11 +1,15 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   acceptedStudentFirstLoginPasswords,
+  accountDocId,
   bcryptHash,
   chooseLoginSecrets,
   hasUsableLoginSecret,
+  isDualDeskUsername,
+  pickDeskAccount,
   shouldReplaceLoginSecret,
   studentMayUsePortalTempPassword,
+  usernamesMatch,
   verifySecret,
 } from "./school_auth.ts";
 
@@ -131,4 +135,53 @@ Deno.test("profile upsert keeps an existing secret unless Reset password", () =>
     true,
   );
   assertEquals(hasUsableLoginSecret([{}], { fullName: "A" }), false);
+});
+
+Deno.test("dual-desk usernames keep a distinct school document id", () => {
+  assertEquals(isDualDeskUsername("0911888123.staff"), true);
+  assertEquals(isDualDeskUsername("0911888123"), false);
+  assertEquals(
+    accountDocId("DUAL-S1", "0911888123"),
+    "DUAL-S1__0911888123",
+  );
+  assertEquals(
+    accountDocId("DUAL-S1", "0911888123.staff"),
+    "DUAL-S1__0911888123.staff",
+  );
+  assertEquals(usernamesMatch("0911888123", "0911888123.staff"), false);
+  assertEquals(usernamesMatch("0911888123.staff", "0911888123.staff"), true);
+});
+
+Deno.test("login tile picks the complementary teacher vs staff desk", () => {
+  const classroom = {
+    id: "DUAL-S1__0911888123",
+    data: {
+      username: "0911888123",
+      roleKey: "teacher",
+      staffRoles: [],
+      linkedTeacherId: "TCH-0001",
+    },
+  };
+  const staff = {
+    id: "DUAL-S1__0911888123.staff",
+    data: {
+      username: "0911888123.staff",
+      roleKey: "teacher",
+      staffRoles: ["human_resource"],
+      linkedTeacherId: "HR-0001",
+    },
+  };
+  const both = [classroom, staff];
+  assertEquals(
+    pickDeskAccount(both, false, "0911888123")?.data.linkedTeacherId,
+    "TCH-0001",
+  );
+  assertEquals(
+    pickDeskAccount(both, true, "0911888123")?.data.linkedTeacherId,
+    "HR-0001",
+  );
+  assertEquals(
+    pickDeskAccount(both, false, "0911888123.staff")?.data.linkedTeacherId,
+    "HR-0001",
+  );
 });

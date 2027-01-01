@@ -691,10 +691,16 @@ class _AdminAddTeacherScreenState extends State<AdminAddTeacherScreen> {
       return;
     }
 
-    final loginKey = PhoneUtils.loginKey(_phone.text.trim());
-    final phoneStatus = await AuthService.preparePhoneForStaffRegistration(
-      loginKey,
+    final loginKey = AuthService.loginUsernameForNewTeacherDesk(
+      phone: _phone.text.trim(),
       schoolId: schoolId,
+      asStaff: _isStaff,
+    );
+    final phoneStatus = await AuthService.preparePhoneForStaffRegistration(
+      _phone.text.trim(),
+      schoolId: schoolId,
+      email: resolvedEmail,
+      asStaff: _isStaff,
     );
     if (phoneStatus == 'exists') {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -787,6 +793,8 @@ class _AdminAddTeacherScreenState extends State<AdminAddTeacherScreen> {
         phone: _phone.text.trim(),
         linkedTeacherId: teacher.teacherId,
         password: tempPassword,
+        asStaff: _isStaff,
+        loginUsername: loginKey,
       );
 
       if (authError != null) {

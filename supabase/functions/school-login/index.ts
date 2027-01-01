@@ -10,6 +10,7 @@ import {
   ethiopianLoginKey,
   findAccountDoc,
   loadLoginSecrets,
+  loginSecretUsername,
   loadSecret,
   normalizeUsername,
   permissionsForRoles,
@@ -73,6 +74,12 @@ serve(async (req) => {
     const password = body?.password;
     const roleKey = body?.roleKey;
     const schoolIdInput = String(body?.schoolId || "").trim().toUpperCase();
+    const loginDesk = String(body?.loginDesk || "").trim().toLowerCase();
+    const preferStaff = loginDesk === "staff"
+      ? true
+      : loginDesk === "teacher"
+      ? false
+      : null;
 
     if (!usernameInput || !password || !roleKey) {
       return errorResponse(
@@ -102,6 +109,7 @@ serve(async (req) => {
       usernameInput,
       roleKey,
       schoolIdInput || null,
+      { preferStaff },
     );
 
     const schoolDoc = await assertSchoolAccessible(sb, schoolIdInput);
@@ -153,7 +161,8 @@ serve(async (req) => {
     }
 
     const storedUsername = String(found.data.username || "").trim();
-    const username = ethiopianLoginKey(storedUsername) ||
+    const username = loginSecretUsername(found.data, found.id) ||
+      ethiopianLoginKey(storedUsername) ||
       normalizeUsername(storedUsername || found.id);
     const profile = profileFromAccount(username, found.data);
     const profileSchoolId = String(profile.schoolId || "").trim().toUpperCase();

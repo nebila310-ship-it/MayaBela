@@ -27,6 +27,7 @@ import 'package:mayabela/services/school_auth_cloud_service.dart';
 import 'package:mayabela/services/student_account_service.dart';
 import 'package:mayabela/services/student_portal_audit_service.dart';
 import 'package:mayabela/models/student_portal.dart';
+import 'package:mayabela/services/cloud/school_account_ids.dart';
 import 'package:mayabela/utils/email_utils.dart';
 import 'package:mayabela/utils/phone_utils.dart';
 import 'package:mayabela/utils/student_id_utils.dart';
@@ -237,6 +238,61 @@ class AuthService {
     return loginRole;
   }
 
+  /// Teacher vs Administration Staff share `roleKey=teacher` in the account.
+  /// The tile tells school-login which desk to open when one phone is reused.
+  static String? loginDeskForRole(String loginRole) {
+    if (loginRole == roleStaff) return 'staff';
+    if (loginRole == roleTeacher) return 'teacher';
+    return null;
+  }
+
+  static bool? preferStaffFromLoginDesk(String? loginDesk) {
+    switch (loginDesk?.trim().toLowerCase()) {
+      case 'staff':
+        return true;
+      case 'teacher':
+        return false;
+      default:
+        return null;
+    }
+  }
+
+  /// Login username for a new classroom or administration-staff desk.
+  /// The first use of a phone keeps the phone key; the complementary second
+  /// desk gets `.staff` or `.teacher` so cloud document ids stay distinct.
+  static String loginUsernameForNewTeacherDesk({
+    required String phone,
+    required String schoolId,
+    required bool asStaff,
+    String? excludingTeacherId,
+  }) {
+    final phoneKey = PhoneUtils.loginKey(phone);
+    final sid = schoolId.trim().toUpperCase();
+    final exclude = excludingTeacherId?.trim().toUpperCase() ?? '';
+    final registryHits = TeacherRegistryService.instance
+        .teachersForSchool(sid)
+        .where(
+          (t) =>
+              PhoneUtils.matches(t.phone, phoneKey) &&
+              (exclude.isEmpty || t.teacherId.toUpperCase() != exclude),
+        )
+        .toList();
+    final userHits = _users.values
+        .where(
+          (u) =>
+              u.roleKey == roleTeacher &&
+              (u.schoolId ?? '').trim().toUpperCase() == sid &&
+              PhoneUtils.matches(u.phone, phoneKey) &&
+              (exclude.isEmpty ||
+                  (u.linkedTeacherId ?? '').trim().toUpperCase() != exclude),
+        )
+        .toList();
+    if (registryHits.isEmpty && userHits.isEmpty) return phoneKey;
+    return asStaff
+        ? dualDeskStaffUsername(phoneKey)
+        : dualDeskClassroomUsername(phoneKey);
+  }
+
   /// Identifier sent to school-login. Emails and Ethiopian mobiles are
   /// normalized; mixed usernames like `Sami1013` / `STU-1013` stay intact.
   ///
@@ -245,6 +301,7 @@ class AuthService {
   static String normalizeLoginIdentifier(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
+    if (isDualDeskUsername(trimmed)) return trimmed.toLowerCase();
     final email = EmailUtils.normalize(trimmed);
     if (email != null) return email;
     final phone = PhoneUtils.normalizeLocal(trimmed);
@@ -390,8 +447,17 @@ class AuthService {
     for (final teacher in TeacherRegistryService.instance.getAllTeachers()) {
       final phone = teacher.phone?.trim();
       if (phone == null || phone.isEmpty) continue;
-      final key = PhoneUtils.loginKey(phone);
+      final storedLogin = teacher.loginUsername?.trim().toLowerCase() ?? '';
+      final key = storedLogin.isNotEmpty
+          ? storedLogin
+          : PhoneUtils.loginKey(phone);
       if (_users.containsKey(key) && _users[key]!.roleKey != roleTeacher) {
+        continue;
+      }
+      final existingOwner = _users[key]?.linkedTeacherId?.trim().toUpperCase();
+      if (existingOwner != null &&
+          existingOwner.isNotEmpty &&
+          existingOwner != teacher.teacherId.trim().toUpperCase()) {
         continue;
       }
       final pass = (teacher.initialPassword?.trim().isNotEmpty ?? false)
@@ -1147,8 +1213,7 @@ class AuthService {
       final matchesId =
           user.linkedTeacherId?.toUpperCase() ==
           teacher.teacherId.toUpperCase();
-      final matchesPhone = PhoneUtils.matches(user.phone, teacher.phone ?? '');
-      if (!matchesId && !matchesPhone) continue;
+      if (!matchesId) continue;
       user.linkedTeacherId = teacher.teacherId;
       user.fullName = teacher.fullName;
       _users[user.username] = user;
@@ -1243,6 +1308,7 @@ class AuthService {
     required String password,
     String? schoolId,
     String? totp,
+    String? loginDesk,
   }) async {
     lastCloudLoginDetail = null;
     if (username.trim().isEmpty || password.isEmpty) {
@@ -1260,6 +1326,7 @@ class AuthService {
         roleKey: roleKey,
         username: username,
         password: password,
+        loginDesk: loginDesk,
       );
       if (localError == null) {
         await SessionPrefsService.instance.saveActiveSession();
@@ -1278,6 +1345,7 @@ class AuthService {
         roleKey: roleKey,
         username: username,
         password: password,
+        loginDesk: loginDesk,
       );
       if (localError == null) {
         await SessionPrefsService.instance.saveActiveSession();
@@ -1303,6 +1371,7 @@ class AuthService {
         password: password,
         schoolId: schoolId,
         totp: totp,
+        loginDesk: loginDesk,
       );
       lastCloudLoginDetail = cloud.errorMessage;
       if (cloud.ok) {
@@ -1335,6 +1404,7 @@ class AuthService {
           username: username,
           password: password,
           schoolId: schoolId,
+          loginDesk: loginDesk,
         );
         if (localError == null) {
           await SessionPrefsService.instance.saveActiveSession();
@@ -1354,6 +1424,7 @@ class AuthService {
       username: username,
       password: password,
       schoolId: schoolId,
+      loginDesk: loginDesk,
     );
     if (localError == null) {
       await SessionPrefsService.instance.saveActiveSession();
@@ -1366,6 +1437,7 @@ class AuthService {
     required String username,
     required String password,
     String? schoolId,
+    String? loginDesk,
   }) {
     if (username.trim().isEmpty || password.isEmpty) {
       return 'empty';
@@ -1373,7 +1445,12 @@ class AuthService {
 
     final identifier = normalizeLoginIdentifier(username);
 
-    final user = _findUser(identifier, roleKey: roleKey, schoolId: schoolId);
+    final user = _findUser(
+      identifier,
+      roleKey: roleKey,
+      schoolId: schoolId,
+      preferStaff: preferStaffFromLoginDesk(loginDesk),
+    );
     final passwordOk =
         user != null &&
         (_passwordMatches(user, password) ||
@@ -1506,27 +1583,24 @@ class AuthService {
 
   static RegisteredUser? findUser(String identifier) => _findUser(identifier);
 
-  /// Login row for a directory staff member (phone, username, or linked id).
+  /// Login row for a directory staff member (linked id, then username).
   static RegisteredUser? findUserForTeacher(AdminTeacherRecord teacher) {
-    final login = teacher.loginUsername?.trim() ?? '';
-    if (login.isNotEmpty) {
-      final byLogin = findUser(login);
-      if (byLogin != null) return byLogin;
-    }
-    final phone = teacher.phone?.trim() ?? '';
-    if (phone.isNotEmpty) {
-      final byPhone = findUser(phone);
-      if (byPhone != null) return byPhone;
-    }
     final id = teacher.teacherId.trim().toUpperCase();
-    if (id.isEmpty) return null;
     final sid = teacher.schoolId.trim().toUpperCase();
-    for (final user in _users.values) {
-      if ((user.linkedTeacherId ?? '').trim().toUpperCase() != id) continue;
-      if (sid.isNotEmpty && (user.schoolId ?? '').trim().toUpperCase() != sid) {
-        continue;
+    if (id.isNotEmpty) {
+      for (final user in _users.values) {
+        if ((user.linkedTeacherId ?? '').trim().toUpperCase() != id) continue;
+        if (sid.isNotEmpty &&
+            (user.schoolId ?? '').trim().toUpperCase() != sid) {
+          continue;
+        }
+        return user;
       }
-      return user;
+    }
+    final login = teacher.loginUsername?.trim().toLowerCase() ?? '';
+    if (login.isNotEmpty) {
+      final byKey = _users[login];
+      if (byKey != null) return byKey;
     }
     return null;
   }
@@ -1535,6 +1609,7 @@ class AuthService {
     String identifier, {
     String? roleKey,
     String? schoolId,
+    bool? preferStaff,
   }) {
     final trimmed = identifier.trim();
     final lower = trimmed.toLowerCase();
@@ -1560,23 +1635,53 @@ class AuthService {
       }
     }
 
-    RegisteredUser? roleMatch;
-    RegisteredUser? anyMatch;
+    final matches = <RegisteredUser>[];
     for (final user in _users.values) {
       if (!schoolOk(user)) continue;
       final email = user.email;
-      final matches =
+      final matchesId =
           user.username.toLowerCase() == lower ||
           (email != null && email.isNotEmpty && email.toLowerCase() == lower) ||
           PhoneUtils.matches(user.phone, trimmed);
-      if (!matches) continue;
-      if (roleKey != null && user.roleKey == roleKey) {
-        roleMatch ??= user;
-      } else {
-        anyMatch ??= user;
-      }
+      if (!matchesId) continue;
+      matches.add(user);
     }
-    return roleMatch ?? anyMatch;
+    if (matches.isEmpty) return null;
+
+    final exact = matches
+        .where((u) => u.username.toLowerCase() == lower)
+        .toList();
+    // Typed `.staff` / `.teacher` must open that desk. A bare phone still
+    // matches the first desk's username, so the login tile decides.
+    if (isDualDeskUsername(lower) && exact.isNotEmpty) {
+      if (roleKey != null) {
+        final roleExact = exact.where((u) => u.roleKey == roleKey).toList();
+        if (roleExact.isNotEmpty) return roleExact.first;
+      }
+      return exact.first;
+    }
+
+    Iterable<RegisteredUser> inRole = matches;
+    if (roleKey != null) {
+      final roleMatches = matches.where((u) => u.roleKey == roleKey);
+      if (roleMatches.isNotEmpty) inRole = roleMatches;
+    }
+
+    if (preferStaff == true) {
+      final staff = inRole.where((u) => u.staffRoles.isNotEmpty);
+      if (staff.isNotEmpty) return staff.first;
+    } else if (preferStaff == false) {
+      final classroom = inRole.where((u) => u.staffRoles.isEmpty);
+      if (classroom.isNotEmpty) return classroom.first;
+    }
+    if (exact.isNotEmpty) {
+      if (roleKey != null) {
+        final roleExact = exact.where((u) => u.roleKey == roleKey).toList();
+        if (roleExact.isNotEmpty) return roleExact.first;
+      }
+      return exact.first;
+    }
+    return inRole.first;
   }
 
   static bool _accountExists(String identifier) =>
@@ -1653,7 +1758,7 @@ class AuthService {
     String phoneOrUsername, {
     String? schoolId,
   }) async {
-    final key = PhoneUtils.loginKey(phoneOrUsername).trim().toLowerCase();
+    final raw = phoneOrUsername.trim().toLowerCase();
     final sid =
         (schoolId ??
                 _findUser(phoneOrUsername)?.schoolId ??
@@ -1662,9 +1767,31 @@ class AuthService {
             .trim()
             .toUpperCase();
 
-    // Remove every local profile that matches this phone/username.
+    // A second-desk username must not collapse onto the phone twin.
+    if (isDualDeskUsername(raw)) {
+      final user = _users[raw];
+      if (user != null) _removeUserAccount(user);
+      if (user != null) {
+        await AuthPersistenceService.instance.saveAll();
+      }
+      if (raw.isNotEmpty &&
+          sid.isNotEmpty &&
+          SchoolAuthCloudService.instance.isAvailable) {
+        await SchoolAuthCloudService.instance.deleteAccount(
+          username: raw,
+          schoolId: sid,
+        );
+      }
+      return;
+    }
+
+    final key = PhoneUtils.loginKey(phoneOrUsername).trim().toLowerCase();
+
+    // Remove the phone-key account. Dual-desk twins (`.staff` / `.teacher`)
+    // stay until that desk is revoked by its own username.
     final toRemove = <RegisteredUser>[];
     for (final user in _users.values) {
+      if (isDualDeskUsername(user.username)) continue;
       if (user.username.toLowerCase() == key) {
         toRemove.add(user);
         continue;
@@ -1690,16 +1817,102 @@ class AuthService {
     }
   }
 
+  /// Same phone+email may be used at most twice in one school: one classroom
+  /// teacher desk and one administration-staff desk for the same person.
+  static String? staffContactReuseStatus({
+    required String phone,
+    required String schoolId,
+    String? email,
+    required bool asStaff,
+    String? excludingTeacherId,
+  }) {
+    if (!PhoneUtils.isValidLoginPhone(phone)) return 'invalid_phone';
+    final sid = schoolId.trim().toUpperCase();
+    final phoneKey = PhoneUtils.loginKey(phone);
+    final wantEmail = EmailUtils.normalize(email);
+    final exclude = excludingTeacherId?.trim().toUpperCase() ?? '';
+
+    final hits = <String, AdminTeacherRecord>{};
+    for (final teacher
+        in TeacherRegistryService.instance.teachersForSchool(sid)) {
+      if (exclude.isNotEmpty && teacher.teacherId.toUpperCase() == exclude) {
+        continue;
+      }
+      final phoneMatch = PhoneUtils.matches(teacher.phone, phoneKey);
+      final emailMatch =
+          wantEmail != null && EmailUtils.normalize(teacher.email) == wantEmail;
+      if (phoneMatch || emailMatch) {
+        hits[teacher.teacherId] = teacher;
+      }
+    }
+    for (final user in _users.values) {
+      if (user.roleKey != roleTeacher) continue;
+      if ((user.schoolId ?? '').trim().toUpperCase() != sid) continue;
+      final linked = (user.linkedTeacherId ?? '').trim().toUpperCase();
+      if (exclude.isNotEmpty && linked == exclude) continue;
+      if (linked.isNotEmpty && hits.containsKey(linked)) continue;
+      final phoneMatch = PhoneUtils.matches(user.phone, phoneKey);
+      final emailMatch =
+          wantEmail != null && EmailUtils.normalize(user.email) == wantEmail;
+      if (!phoneMatch && !emailMatch) continue;
+      final id = linked.isNotEmpty ? linked : 'user:${user.username.toLowerCase()}';
+      hits[id] = AdminTeacherRecord(
+        teacherId: id,
+        fullName: user.fullName ?? user.username,
+        assignedClass: '',
+        schoolId: sid,
+        email: user.email,
+        phone: user.phone,
+        roles: const [],
+        loginUsername: user.username,
+        staffRoles: user.staffRoles,
+      );
+    }
+
+    if (hits.isEmpty) return null;
+    if (hits.length >= 2) return 'exists';
+    final existing = hits.values.single;
+    if ((existing.phone ?? '').trim().isNotEmpty &&
+        !PhoneUtils.matches(existing.phone, phoneKey)) {
+      return 'exists';
+    }
+    final existingEmail = EmailUtils.normalize(existing.email);
+    if (existingEmail != null &&
+        wantEmail != null &&
+        existingEmail != wantEmail) {
+      return 'exists';
+    }
+    if (existingEmail != null && wantEmail == null) return 'exists';
+    final existingStaff =
+        TeacherRegistryService.recoveredStaffRolesFor(existing).isNotEmpty;
+    if (asStaff == existingStaff) return 'exists';
+    return null;
+  }
+
   /// Frees [phone] when it only belongs to deactivated/removed staff (or an
   /// orphaned teacher login). Returns `null` if the number can be used, or
   /// `'exists'` when an active account still holds it.
+  ///
+  /// The same phone+email may be reused once more in this school when the
+  /// new row is the complementary desk (classroom teacher vs administration
+  /// staff).
   static Future<String?> preparePhoneForStaffRegistration(
     String phone, {
     required String schoolId,
+    String? email,
+    bool asStaff = false,
   }) async {
     if (!PhoneUtils.isValidLoginPhone(phone)) return 'invalid_phone';
     final key = PhoneUtils.loginKey(phone);
     final sid = schoolId.trim().toUpperCase();
+
+    final reuse = staffContactReuseStatus(
+      phone: phone,
+      schoolId: sid,
+      email: email,
+      asStaff: asStaff,
+    );
+    if (reuse != null) return reuse;
 
     final matches = TeacherRegistryService.instance
         .allTeachersIncludingInactive()
@@ -1710,8 +1923,10 @@ class AuthService {
               (t.loginUsername?.trim().toLowerCase() == key),
         )
         .toList();
-    final hasActive = matches.any((t) => t.isActive);
-    if (hasActive) return 'exists';
+    if (matches.any((t) => t.isActive)) {
+      // Complementary second desk — keep the live account.
+      return null;
+    }
 
     final existing = _findUser(key);
     if (existing != null) {
@@ -1767,12 +1982,31 @@ class AuthService {
     required String linkedTeacherId,
     String? email,
     String? password,
+    bool asStaff = false,
+    String? loginUsername,
   }) {
     if (!PhoneUtils.isValidLoginPhone(phone)) return 'invalid_phone';
     final emailError = _requireEmail(email);
     if (emailError != null) return emailError;
-    final key = PhoneUtils.loginKey(phone);
-    if (_accountExists(key)) return 'exists';
+    final reuse = staffContactReuseStatus(
+      phone: phone,
+      schoolId: schoolId,
+      email: email,
+      asStaff: asStaff,
+      excludingTeacherId: linkedTeacherId,
+    );
+    if (reuse != null) return reuse;
+    final key = (loginUsername ??
+            loginUsernameForNewTeacherDesk(
+              phone: phone,
+              schoolId: schoolId,
+              asStaff: asStaff,
+              excludingTeacherId: linkedTeacherId,
+            ))
+        .trim()
+        .toLowerCase();
+    if (key.isEmpty) return 'invalid_phone';
+    if (_users.containsKey(key)) return 'exists';
     final resolved = usableTempPassword(password);
 
     _users[key] = RegisteredUser(

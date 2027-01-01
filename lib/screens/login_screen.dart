@@ -427,6 +427,7 @@ class _LoginScreenState extends State<LoginScreen> {
       username: _loginIdentifierValue(),
       password: password.text,
       schoolId: schoolId.text.trim().toUpperCase(),
+      loginDesk: AuthService.loginDeskForRole(selectedRole),
     );
     if (error == 'mfa_required' && mounted) {
       final code = await _askAuthenticatorCode();
@@ -444,6 +445,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password.text,
         schoolId: schoolId.text.trim().toUpperCase(),
         totp: code,
+        loginDesk: AuthService.loginDeskForRole(selectedRole),
       );
     }
 
