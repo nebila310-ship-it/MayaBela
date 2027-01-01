@@ -547,7 +547,10 @@ function guardStudentScholarship(
     if ("minAverage" in prior) out.minAverage = prior.minAverage;
     if ("createdBy" in prior) out.createdBy = prior.createdBy;
   } else {
-    out.status = "applied";
+    const status = lowerTrim(out.status);
+    out.status = status === "eligible" || status === "draft"
+      ? status
+      : "applied";
   }
   return out;
 }
