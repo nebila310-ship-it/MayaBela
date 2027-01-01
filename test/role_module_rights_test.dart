@@ -296,16 +296,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Staff roles'), findsOneWidget);
-      expect(find.text('Lesson plan workflow'), findsOneWidget);
-      expect(find.text('Reviewed by'), findsOneWidget);
-      expect(find.text('Approved by'), findsOneWidget);
+      expect(find.text('Lesson plan workflow'), findsNothing);
       expect(find.text('All edit'), findsOneWidget);
       expect(find.text('Read'), findsWidgets);
       expect(find.text('Edit'), findsWidgets);
       expect(find.text('None'), findsWidgets);
-
-      await tester.enterText(find.byType(TextField).last, 'markbook');
-      await tester.pumpAndSettle();
+      expect(
+        find.byType(SegmentedButton<ModuleRight>),
+        findsAtLeastNWidgets(8),
+      );
+      expect(find.text('Institution Management'), findsOneWidget);
       expect(find.text('Weighted Markbook'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).last, 'payroll');

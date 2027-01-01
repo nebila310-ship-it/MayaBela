@@ -8,7 +8,6 @@ import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_dashboard_modules.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
 import 'package:mayabela/web_erp/utils/web_viewport.dart';
-import 'package:mayabela/web_erp/widgets/lesson_plan_workflow_config_card.dart';
 import 'package:mayabela/widgets/staff_roles_dialog.dart';
 
 /// Role-permissions screen: grant none / read / edit on every ERP module and
@@ -313,31 +312,22 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
 
     return Padding(
       padding: EdgeInsets.all(narrow ? 12 : 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const LessonPlanWorkflowConfigCard(),
-          const SizedBox(height: 12),
-          Expanded(
-            child: narrow
-                ? ListView(
-                    children: [
-                      SizedBox(height: 280, child: roleList),
-                      const SizedBox(height: 12),
-                      SizedBox(height: 720, child: modulesPane),
-                    ],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(width: 280, child: roleList),
-                      const SizedBox(width: 16),
-                      Expanded(child: modulesPane),
-                    ],
-                  ),
-          ),
-        ],
-      ),
+      child: narrow
+          ? ListView(
+              children: [
+                SizedBox(height: 280, child: roleList),
+                const SizedBox(height: 12),
+                SizedBox(height: 720, child: modulesPane),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 280, child: roleList),
+                const SizedBox(width: 16),
+                Expanded(child: modulesPane),
+              ],
+            ),
     );
   }
 
@@ -507,7 +497,7 @@ class _StaffRoleConfigPageState extends State<StaffRoleConfigPage> {
                       narrow ? 12 : 20,
                       8,
                     ),
-                    child: Text(tr('None hides the desk. Read lets the role open it without changing records. Edit allows changes. A section shows Partial when its sub-modules mix those rights.'),
+                    child: Text(tr('Every module has None / Read / Edit. None hides the desk. Read opens it without changing records. Edit allows changes. A section shows Partial when its sub-modules mix those rights. Lesson plan reviewer and approver are set under Approvals & workflow.'),
                       style: TextStyle(fontSize: 12, height: 1.35),
                     ),
                   ),
@@ -742,25 +732,20 @@ class _ModuleRightRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final locked = onChanged == null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  spec.label,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                if (spec.ownerOnly || spec.alwaysOn)
-                  Text(
-                    spec.ownerOnly ? 'Owner only' : 'Included for every role',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-              ],
-            ),
+          Text(
+            spec.label,
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
+          if (spec.ownerOnly || spec.alwaysOn)
+            Text(
+              spec.ownerOnly ? 'Owner only' : 'Included for every role',
+              style: const TextStyle(fontSize: 11),
+            ),
+          const SizedBox(height: 8),
           _RightSelector(
             value: right,
             enabled: !locked,
@@ -787,39 +772,53 @@ class _RightSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (partial)
           Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: Chip(
-              visualDensity: VisualDensity.compact,
-              label: Text(tr('Partial'), style: TextStyle(fontSize: 11)),
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Chip(
+                visualDensity: VisualDensity.compact,
+                label: Text(tr('Partial'), style: TextStyle(fontSize: 11)),
+              ),
             ),
           ),
-        _chip('None', ModuleRight.none, const Color(0xFF616161)),
-        _chip('Read', ModuleRight.read, const Color(0xFF1565C0)),
-        _chip('Edit', ModuleRight.edit, const Color(0xFF2E7D32)),
+        SegmentedButton<ModuleRight>(
+          showSelectedIcon: false,
+          emptySelectionAllowed: partial,
+          selected: value == null ? const <ModuleRight>{} : {value!},
+          onSelectionChanged: enabled
+              ? (next) {
+                  if (next.isEmpty) return;
+                  onChanged(next.first);
+                }
+              : null,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          segments: const [
+            ButtonSegment(
+              value: ModuleRight.none,
+              label: Text('None'),
+              tooltip: 'Hide this desk',
+            ),
+            ButtonSegment(
+              value: ModuleRight.read,
+              label: Text('Read'),
+              tooltip: 'Open without changing records',
+            ),
+            ButtonSegment(
+              value: ModuleRight.edit,
+              label: Text('Edit'),
+              tooltip: 'Allow changes',
+            ),
+          ],
+        ),
       ],
-    );
-  }
-
-  Widget _chip(String label, ModuleRight right, Color color) {
-    final selected = value == right;
-    return FilterChip(
-      label: Text(
-        label,
-        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-      ),
-      selected: selected,
-      showCheckmark: false,
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      selectedColor: color.withValues(alpha: 0.18),
-      side: BorderSide(color: selected ? color : Colors.grey.shade400),
-      labelStyle: TextStyle(color: selected ? color : Colors.grey.shade800),
-      onSelected: enabled ? (_) => onChanged(right) : null,
     );
   }
 }

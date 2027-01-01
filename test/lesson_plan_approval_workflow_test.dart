@@ -12,7 +12,7 @@ import 'package:mayabela/services/notification_service.dart';
 import 'package:mayabela/services/rbac/module_access.dart';
 import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/rbac/staff_permissions.dart';
-import 'package:mayabela/web_erp/pages/staff_role_config_page.dart';
+import 'package:mayabela/web_erp/widgets/lesson_plan_workflow_config_card.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -308,7 +308,7 @@ void main() {
     expect(plan.isPublished, isTrue);
   });
 
-  testWidgets('owner Role Permissions page shows workflow role pickers',
+  testWidgets('owner Approvals workflow card shows role pickers',
       (tester) async {
     await AppLocale.instance.load();
     signIn(username: 'owner', roleKey: AuthService.roleAdmin);
@@ -319,7 +319,11 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: StaffRoleConfigPage()),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: LessonPlanWorkflowConfigCard(),
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
