@@ -119,7 +119,11 @@ void main() {
     expect(ids, contains('digital_ops'));
     expect(StaffRoles.lookup(StaffRoles.staffs)!.permissions,
         contains(SchoolPermissions.manageDigitalOps));
-    expect(StaffRoles.templates.any((r) => r.key == 'it'), isFalse);
+    expect(StaffRoles.templates.any((r) => r.key == StaffRoles.it), isTrue);
+    expect(
+      StaffRoles.lookup(StaffRoles.it)!.permissions,
+      contains(SchoolPermissions.manageDigitalOps),
+    );
   });
 
   testWidgets('Digital operations desk shows all five phases', (tester) async {
