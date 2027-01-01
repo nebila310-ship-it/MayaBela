@@ -582,6 +582,7 @@ class SchoolAuthCloudService {
     required String password,
     String? schoolId,
     String? totp,
+    String? loginDesk,
   }) async {
     if (!isAvailable) {
       return const SchoolAuthCloudResult(
@@ -610,6 +611,8 @@ class SchoolAuthCloudService {
         if (schoolId != null && schoolId.trim().isNotEmpty)
           'schoolId': schoolId.trim().toUpperCase(),
         if (totp != null && totp.trim().isNotEmpty) 'totp': totp.trim(),
+        if (loginDesk != null && loginDesk.trim().isNotEmpty)
+          'loginDesk': loginDesk.trim().toLowerCase(),
       });
 
       if (data == null || data['error'] != null) {

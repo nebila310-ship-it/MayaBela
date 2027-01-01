@@ -604,10 +604,25 @@ export function ethiopianLoginKey(value: unknown): string {
   return normalized;
 }
 
+/** Second teacher/admin desk for a shared phone+email in one school. */
+export function isDualDeskUsername(value: unknown): boolean {
+  const u = normalizeUsername(value);
+  return u.endsWith(".staff") || u.endsWith(".teacher");
+}
+
+/** Document / secret key that must not collapse `0911….staff` onto the phone. */
+export function accountUsernameKey(username: unknown): string {
+  const raw = normalizeUsername(username);
+  if (isDualDeskUsername(raw)) return raw;
+  return ethiopianLoginKey(username) || raw;
+}
+
 export function usernamesMatch(a: unknown, b: unknown): boolean {
   const na = normalizeUsername(a);
   const nb = normalizeUsername(b);
   if (na && nb && na === nb) return true;
+  // Dual-desk usernames must not collapse onto the phone twin.
+  if (isDualDeskUsername(na) || isDualDeskUsername(nb)) return false;
   const ka = ethiopianLoginKey(a);
   const kb = ethiopianLoginKey(b);
   return !!ka && ka === kb;
@@ -849,7 +864,7 @@ export async function deleteAccountAndSecrets(
   username: string,
   schoolId: string,
 ): Promise<{ deletedAccountIds: string[]; deletedSecretIds: string[] }> {
-  const key = ethiopianLoginKey(username) || normalizeUsername(username);
+  const key = accountUsernameKey(username);
   const sid = String(schoolId || "").trim().toUpperCase();
   const accountIds = new Set<string>([
     key,
@@ -859,17 +874,20 @@ export async function deleteAccountAndSecrets(
   const secretIds = new Set<string>(accountIds);
 
   // Also catch legacy rows keyed only by phone when school-scoped id differs.
-  for (const id of [...accountIds]) {
-    const existing = await getDoc(sb, "app_auth_accounts", id, sid);
-    if (!existing) continue;
-    const phone = String(existing.phone || "").trim();
-    if (phone) {
-      const phoneKey = ethiopianLoginKey(phone) || normalizeUsername(phone);
-      accountIds.add(phoneKey);
-      secretIds.add(phoneKey);
-      if (sid) {
-        accountIds.add(accountDocId(sid, phoneKey));
-        secretIds.add(accountDocId(sid, phoneKey));
+  // Dual-desk usernames must not expand onto the phone twin.
+  if (!isDualDeskUsername(username)) {
+    for (const id of [...accountIds]) {
+      const existing = await getDoc(sb, "app_auth_accounts", id, sid);
+      if (!existing) continue;
+      const phone = String(existing.phone || "").trim();
+      if (phone) {
+        const phoneKey = ethiopianLoginKey(phone) || normalizeUsername(phone);
+        accountIds.add(phoneKey);
+        secretIds.add(phoneKey);
+        if (sid) {
+          accountIds.add(accountDocId(sid, phoneKey));
+          secretIds.add(accountDocId(sid, phoneKey));
+        }
       }
     }
   }
@@ -1077,7 +1095,10 @@ export function loginSecretUsername(
   docId: string,
 ): string {
   const stored = String(account.username || "").trim();
-  return ethiopianLoginKey(stored) || normalizeUsername(stored || docId);
+  if (isDualDeskUsername(stored)) return normalizeUsername(stored);
+  const fromStored = accountUsernameKey(stored);
+  if (fromStored) return fromStored;
+  return accountUsernameKey(docId) || normalizeUsername(docId);
 }
 
 /** Reset password keeps the live profile; it only stamps mustChangePassword. */
@@ -1108,6 +1129,38 @@ function accountRichness(data: Record<string, unknown>): number {
 
 function accountAgeStamp(data: Record<string, unknown>): string {
   return String(data.createdAt || data.updatedAt || "");
+}
+
+export function accountHasStaffDesk(data: Record<string, unknown>): boolean {
+  return normalizeStaffRoles(data.staffRoles).length > 0;
+}
+
+/**
+ * Teacher vs Administration Staff tiles share cloud roleKey `teacher`.
+ * When both desks reuse one phone, pick by the login tile — not richness.
+ */
+export function pickDeskAccount(
+  candidates: Array<{ id: string; data: Record<string, unknown> }>,
+  preferStaff?: boolean | null,
+  identifier?: unknown,
+): { id: string; data: Record<string, unknown> } | null {
+  if (!candidates.length) return null;
+  const raw = normalizeUsername(identifier);
+  if (isDualDeskUsername(raw)) {
+    const exact = candidates.filter((c) =>
+      normalizeUsername(c.data.username) === raw ||
+      normalizeUsername(c.id).endsWith(`__${raw}`)
+    );
+    if (exact.length) return pickRicherAccount(exact);
+  }
+  if (preferStaff === true) {
+    const staff = candidates.filter((c) => accountHasStaffDesk(c.data));
+    if (staff.length) return pickRicherAccount(staff);
+  } else if (preferStaff === false) {
+    const classroom = candidates.filter((c) => !accountHasStaffDesk(c.data));
+    if (classroom.length) return pickRicherAccount(classroom);
+  }
+  return pickRicherAccount(candidates);
 }
 
 /** A SCHOOL__phone ghost from an old Reset password must not beat the live row. */
@@ -1501,7 +1554,7 @@ export async function upsertSecret(
   if (policy) throw new Error(policy);
   const passwordHash = await bcryptHash(plainPassword);
   const sid = String(schoolId || "").trim().toUpperCase();
-  const key = ethiopianLoginKey(username) || normalizeUsername(username);
+  const key = accountUsernameKey(username);
   const docId = sid ? accountDocId(sid, key) : key;
   const existing = await loadSecret(sb, key, sid, docId);
   await upsertDoc(sb, "auth_secrets", docId, {
@@ -1521,7 +1574,9 @@ export async function loadLoginSecrets(
 ): Promise<Record<string, unknown>[]> {
   const key = normalizeUsername(username);
   const phoneKey = ethiopianLoginKey(username);
-  const keys = [...new Set([key, phoneKey].filter((k) => !!k))];
+  const keys = isDualDeskUsername(username)
+    ? [key]
+    : [...new Set([key, phoneKey].filter((k) => !!k))];
   const sid = String(schoolId || "").trim().toUpperCase();
   const ids = new Set<string>();
   if (accountDocIdHint) ids.add(String(accountDocIdHint).trim());
@@ -2147,12 +2202,19 @@ export async function findAccountDoc(
   identifier: string,
   roleKey: string,
   schoolId?: string | null,
+  opts?: { preferStaff?: boolean | null },
 ): Promise<{ id: string; data: Record<string, unknown> } | null> {
   const rawKey = normalizeUsername(identifier);
   const phoneKey = ethiopianLoginKey(identifier);
   const emailKey = normalizeEmail(identifier);
-  const keys = [...new Set([phoneKey, rawKey].filter((k) => !!k))];
+  const keys = isDualDeskUsername(identifier)
+    ? [rawKey]
+    : [...new Set([phoneKey, rawKey].filter((k) => !!k))];
   const sid = String(schoolId || "").trim().toUpperCase();
+  const preferStaff = opts?.preferStaff ?? null;
+  const pick = (
+    list: Array<{ id: string; data: Record<string, unknown> }>,
+  ) => pickDeskAccount(list, preferStaff, identifier);
 
   const roleOk = (data: Record<string, unknown>) =>
     !roleKey || data.roleKey === roleKey;
@@ -2205,10 +2267,6 @@ export async function findAccountDoc(
       );
     }
 
-    if (candidates.length) {
-      return pickRicherAccount(candidates);
-    }
-
     if (roleKey === "student") {
       for (const id of studentRegistryIdCandidates(identifier)) {
         const { data: linkedRows, error: linkedError } = await sb
@@ -2243,20 +2301,22 @@ export async function findAccountDoc(
         accountMatchesLoginIdentifier(doc.data, doc.id, identifier) &&
         roleOk(doc.data)
       ) {
-        return { id: doc.id, data: doc.data };
+        add({ id: doc.id, data: doc.data });
+        continue;
       }
       if (
         emailKey &&
         normalizeEmail(doc.data.email) === emailKey &&
         roleOk(doc.data)
       ) {
-        return { id: doc.id, data: doc.data };
+        add({ id: doc.id, data: doc.data });
+        continue;
       }
       if (
         roleKey === "student" &&
         studentIdsMatch(doc.data.linkedStudentId, identifier)
       ) {
-        return { id: doc.id, data: doc.data };
+        add({ id: doc.id, data: doc.data });
       }
     }
 
@@ -2268,9 +2328,10 @@ export async function findAccountDoc(
         roleOk(legacy) &&
         String(legacy.schoolId || "").trim().toUpperCase() === sid
       ) {
-        return { id: lookupKey, data: legacy };
+        add({ id: lookupKey, data: legacy });
       }
     }
+    if (candidates.length) return pick(candidates);
     return null;
   }
 
@@ -2364,6 +2425,7 @@ export async function resolveExistingAccount(
     linkedTeacherId?: unknown;
     linkedStudentId?: unknown;
     linkedDriverId?: unknown;
+    preferStaff?: boolean | null;
   },
 ): Promise<{ id: string; data: Record<string, unknown> } | null> {
   const candidates: Array<{ id: string; data: Record<string, unknown> }> = [];
@@ -2382,7 +2444,11 @@ export async function resolveExistingAccount(
     const seen = key.toLowerCase();
     if (tried.has(seen)) return;
     tried.add(seen);
-    add(await findAccountDoc(sb, key, opts.roleKey, opts.schoolId));
+    add(
+      await findAccountDoc(sb, key, opts.roleKey, opts.schoolId, {
+        preferStaff: opts.preferStaff,
+      }),
+    );
   };
 
   add(
@@ -2423,11 +2489,24 @@ export async function resolveExistingAccount(
           opts.schoolId,
           mailbox,
           opts.roleKey,
+          { preferStaff: opts.preferStaff },
         ),
       );
     }
   }
-  return pickRicherAccount(candidates);
+
+  const wantTeacher = String(opts.linkedTeacherId || "").trim().toUpperCase();
+  if (wantTeacher) {
+    const exact = candidates.filter((c) =>
+      String(c.data.linkedTeacherId || "").trim().toUpperCase() === wantTeacher
+    );
+    if (exact.length) {
+      return pickDeskAccount(exact, opts.preferStaff, opts.username);
+    }
+    // New complementary desk: do not merge into another person's account.
+    return null;
+  }
+  return pickDeskAccount(candidates, opts.preferStaff, opts.username);
 }
 
 function isStudentRole(role: unknown): boolean {
@@ -2444,6 +2523,7 @@ export async function findAccountByEmail(
   schoolId: string,
   email: string,
   roleKey?: string | null,
+  opts?: { preferStaff?: boolean | null },
 ): Promise<{ id: string; data: Record<string, unknown> } | null> {
   const target = normalizeEmail(email);
   const sid = String(schoolId || "").trim().toUpperCase();
@@ -2480,10 +2560,14 @@ export async function findAccountByEmail(
   }
 
   const wanted = String(roleKey || "").trim();
-  if (wanted) {
-    const preferred = matches.find((m) => m.data.roleKey === wanted);
-    if (preferred) return preferred;
-  }
+  const roleMatches = wanted
+    ? matches.filter((m) => m.data.roleKey === wanted)
+    : matches;
+  const desk = pickDeskAccount(
+    roleMatches.length ? roleMatches : matches,
+    opts?.preferStaff,
+  );
+  if (desk) return desk;
   if (matches[0]) return matches[0];
 
   const school = await getDoc(sb, "school_registry", sid, sid);
@@ -2503,6 +2587,6 @@ export async function findAccountByEmail(
 /** School-scoped account document id (avoids cross-school phone collisions). */
 export function accountDocId(schoolId: string, username: string): string {
   const sid = String(schoolId || "").trim().toUpperCase();
-  const key = ethiopianLoginKey(username) || normalizeUsername(username);
+  const key = accountUsernameKey(username);
   return `${sid}__${key}`;
 }

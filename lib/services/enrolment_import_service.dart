@@ -9,7 +9,6 @@ import 'package:mayabela/services/rbac/school_role_catalog_service.dart';
 import 'package:mayabela/services/school_data_service.dart';
 import 'package:mayabela/services/student_registry_service.dart';
 import 'package:mayabela/services/teacher_registry_service.dart';
-import 'package:mayabela/utils/phone_utils.dart';
 
 /// Writes Fenote enrolment Excel rows into the same registries as Add Student /
 /// Add Teacher / Add Administration Staff. Software issues the IDs.
@@ -183,10 +182,16 @@ class EnrolmentImportService {
               ? staffRolesByIndex[i]
               : const <String>[])
           : const <String>[];
-      final loginKey = PhoneUtils.loginKey(row.phone);
-      final phoneStatus = await AuthService.preparePhoneForStaffRegistration(
-        loginKey,
+      final loginKey = AuthService.loginUsernameForNewTeacherDesk(
+        phone: row.phone,
         schoolId: sid,
+        asStaff: asStaff,
+      );
+      final phoneStatus = await AuthService.preparePhoneForStaffRegistration(
+        row.phone,
+        schoolId: sid,
+        email: row.email,
+        asStaff: asStaff,
       );
       if (phoneStatus == 'exists') {
         skipped.add('${row.fullName} (phone already registered)');
@@ -194,11 +199,6 @@ class EnrolmentImportService {
       }
       if (phoneStatus == 'invalid_phone') {
         skipped.add('${row.fullName} (invalid phone)');
-        continue;
-      }
-      final existingPhone = registry.lookupByPhone(row.phone, schoolId: sid);
-      if (existingPhone != null) {
-        skipped.add('${row.fullName} (same phone)');
         continue;
       }
       if (row.employeeId != null && row.employeeId!.trim().isNotEmpty) {
@@ -236,6 +236,8 @@ class EnrolmentImportService {
         phone: row.phone.trim(),
         linkedTeacherId: createdId,
         password: tempPassword,
+        asStaff: asStaff,
+        loginUsername: loginKey,
       );
       if (authError != null) {
         registry.removeTeacher(createdId);
